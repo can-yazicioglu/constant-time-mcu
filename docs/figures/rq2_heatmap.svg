@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="550" height="494" viewBox="0 0 550 494" font-family="Helvetica, Arial, sans-serif" font-size="12">
+<rect width="550" height="494" fill="#ffffff"/>
+<text x="150" y="18" font-size="13" fill="#1a1a1a">Violating optimisation levels out of 5, clang 23.1.7</text>
+<text x="150" y="34" fill="#555555">D1 trace divergence on secret inputs, levels O1 O2 O3 Os Oz</text>
+<text x="198.0" y="54" text-anchor="middle" fill="#1a1a1a">Cortex-M0+</text>
+<text x="294.0" y="54" text-anchor="middle" fill="#1a1a1a">Cortex-M4</text>
+<text x="390.0" y="54" text-anchor="middle" fill="#1a1a1a">Cortex-M33</text>
+<text x="486.0" y="54" text-anchor="middle" fill="#1a1a1a">RV32IMC</text>
+<text x="142" y="77.0" text-anchor="end" fill="#1a1a1a">ct_sel_and_or</text>
+<g><title>ct_sel_and_or, Cortex-M0+: 5 of 5 levels</title><rect x="151" y="63" width="94" height="20" rx="2" fill="#0f4a96"/><text x="198.0" y="77.0" text-anchor="middle" fill="#ffffff">5</text></g>
+<g><title>ct_sel_and_or, Cortex-M4: 0 of 5 levels</title><rect x="247" y="63" width="94" height="20" rx="2" fill="#f2f2f2"/><text x="294.0" y="77.0" text-anchor="middle" fill="#1a1a1a">0</text></g>
+<g><title>ct_sel_and_or, Cortex-M33: 0 of 5 levels</title><rect x="343" y="63" width="94" height="20" rx="2" fill="#f2f2f2"/><text x="390.0" y="77.0" text-anchor="middle" fill="#1a1a1a">0</text></g>
+<g><title>ct_sel_and_or, RV32IMC: 5 of 5 levels</title><rect x="439" y="63" width="94" height="20" rx="2" fill="#0f4a96"/><text x="486.0" y="77.0" text-anchor="middle" fill="#ffffff">5</text></g>
+<text x="142" y="99.0" text-anchor="end" fill="#1a1a1a">ct_sel_xor</text>
+<g><title>ct_sel_xor, Cortex-M0+: 0 of 5 levels</title><rect x="151" y="85" width="94" height="20" rx="2" fill="#f2f2f2"/><text x="198.0" y="99.0" text-anchor="middle" fill="#1a1a1a">0</text></g>
+<g><title>ct_sel_xor, Cortex-M4: 0 of 5 levels</title><rect x="247" y="85" width="94" height="20" rx="2" fill="#f2f2f2"/><text x="294.0" y="99.0" text-anchor="middle" fill="#1a1a1a">0</text></g>
+<g><title>ct_sel_xor, Cortex-M33: 0 of 5 levels</title><rect x="343" y="85" width="94" height="20" rx="2" fill="#f2f2f2"/><text x="390.0" y="99.0" text-anchor="middle" fill="#1a1a1a">0</text></g>
+<g><title>ct_sel_xor, RV32IMC: 0 of 5 levels</title><rect x="439" y="85" width="94" height="20" rx="2" fill="#f2f2f2"/><text x="486.0" y="99.0" text-anchor="middle" fill="#1a1a1a">0</text></g>
+<text x="142" y="121.0" text-anchor="end" fill="#1a1a1a">ct_cswap</text>
+<g><title>ct_cswap, Cortex-M0+: 0 of 5 levels</title><rect x="151" y="107" width="94" height="20" rx="2" fill="#f2f2f2"/><text x="198.0" y="121.0" text-anchor="middle" fill="#1a1a1a">0</text></g>
+<g><title>ct_cswap, Cortex-M4: 0 of 5 levels</title><rect x="247" y="107" width="94" height="20" rx="2" fill="#f2f2f2"/><text x="294.0" y="121.0" text-anchor="middle" fill="#1a1a1a">0</text></g>
+<g><title>ct_cswap, Cortex-M33: 0 of 5 levels</title><rect x="343" y="107" width="94" height="20" rx="2" fill="#f2f2f2"/><text x="390.0" y="121.0" text-anchor="middle" fill="#1a1a1a">0</text></g>
+<g><title>ct_cswap, RV32IMC: 0 of 5 levels</title><rect x="439" y="107" width="94" height="20" rx="2" fill="#f2f2f2"/><text x="486.0" y="121.0" text-anchor="middle" fill="#1a1a1a">0</text></g>
+<text x="142" y="143.0" text-anchor="end" fill="#1a1a1a">ct_cmov_buf</text>
+<g><title>ct_cmov_buf, Cortex-M0+: 0 of 5 levels</title><rect x="151" y="129" width="94" height="20" rx="2" fill="#f2f2f2"/><text x="198.0" y="143.0" text-anchor="middle" fill="#1a1a1a">0</text></g>
+<g><title>ct_cmov_buf, Cortex-M4: 0 of 5 levels</title><rect x="247" y="129" width="94" height="20" rx="2" fill="#f2f2f2"/><text x="294.0" y="143.0" text-anchor="middle" fill="#1a1a1a">0</text></g>
+<g><title>ct_cmov_buf, Cortex-M33: 0 of 5 levels</title><rect x="343" y="129" width="94" height="20" rx="2" fill="#f2f2f2"/><text x="390.0" y="143.0" text-anchor="middle" fill="#1a1a1a">0</text></g>
+<g><title>ct_cmov_buf, RV32IMC: 0 of 5 levels</title><rect x="439" y="129" width="94" height="20" rx="2" fill="#f2f2f2"/><text x="486.0" y="143.0" text-anchor="middle" fill="#1a1a1a">0</text></g>
+<text x="142" y="165.0" text-anchor="end" fill="#1a1a1a">ct_eq</text>
+<g><title>ct_eq, Cortex-M0+: 0 of 5 levels</title><rect x="151" y="151" width="94" height="20" rx="2" fill="#f2f2f2"/><text x="198.0" y="165.0" text-anchor="middle" fill="#1a1a1a">0</text></g>
+<g><title>ct_eq, Cortex-M4: 0 of 5 levels</title><rect x="247" y="151" width="94" height="20" rx="2" fill="#f2f2f2"/><text x="294.0" y="165.0" text-anchor="middle" fill="#1a1a1a">0</text></g>
+<g><title>ct_eq, Cortex-M33: 0 of 5 levels</title><rect x="343" y="151" width="94" height="20" rx="2" fill="#f2f2f2"/><text x="390.0" y="165.0" text-anchor="middle" fill="#1a1a1a">0</text></g>
+<g><title>ct_eq, RV32IMC: 0 of 5 levels</title><rect x="439" y="151" width="94" height="20" rx="2" fill="#f2f2f2"/><text x="486.0" y="165.0" text-anchor="middle" fill="#1a1a1a">0</text></g>
+<text x="142" y="187.0" text-anchor="end" fill="#1a1a1a">ct_lt_mask</text>
+<g><title>ct_lt_mask, Cortex-M0+: 0 of 5 levels</title><rect x="151" y="173" width="94" height="20" rx="2" fill="#f2f2f2"/><text x="198.0" y="187.0" text-anchor="middle" fill="#1a1a1a">0</text></g>
+<g><title>ct_lt_mask, Cortex-M4: 0 of 5 levels</title><rect x="247" y="173" width="94" height="20" rx="2" fill="#f2f2f2"/><text x="294.0" y="187.0" text-anchor="middle" fill="#1a1a1a">0</text></g>
+<g><title>ct_lt_mask, Cortex-M33: 0 of 5 levels</title><rect x="343" y="173" width="94" height="20" rx="2" fill="#f2f2f2"/><text x="390.0" y="187.0" text-anchor="middle" fill="#1a1a1a">0</text></g>
+<g><title>ct_lt_mask, RV32IMC: 0 of 5 levels</title><rect x="439" y="173" width="94" height="20" rx="2" fill="#f2f2f2"/><text x="486.0" y="187.0" text-anchor="middle" fill="#1a1a1a">0</text></g>
+<text x="142" y="209.0" text-anchor="end" fill="#1a1a1a">ct_is_zero_mask</text>
+<g><title>ct_is_zero_mask, Cortex-M0+: 5 of 5 levels</title><rect x="151" y="195" width="94" height="20" rx="2" fill="#0f4a96"/><text x="198.0" y="209.0" text-anchor="middle" fill="#ffffff">5</text></g>
+<g><title>ct_is_zero_mask, Cortex-M4: 0 of 5 levels</title><rect x="247" y="195" width="94" height="20" rx="2" fill="#f2f2f2"/><text x="294.0" y="209.0" text-anchor="middle" fill="#1a1a1a">0</text></g>
+<g><title>ct_is_zero_mask, Cortex-M33: 0 of 5 levels</title><rect x="343" y="195" width="94" height="20" rx="2" fill="#f2f2f2"/><text x="390.0" y="209.0" text-anchor="middle" fill="#1a1a1a">0</text></g>
+<g><title>ct_is_zero_mask, RV32IMC: 0 of 5 levels</title><rect x="439" y="195" width="94" height="20" rx="2" fill="#f2f2f2"/><text x="486.0" y="209.0" text-anchor="middle" fill="#1a1a1a">0</text></g>
+<text x="142" y="231.0" text-anchor="end" fill="#1a1a1a">ct_verify</text>
+<g><title>ct_verify, Cortex-M0+: 0 of 5 levels</title><rect x="151" y="217" width="94" height="20" rx="2" fill="#f2f2f2"/><text x="198.0" y="231.0" text-anchor="middle" fill="#1a1a1a">0</text></g>
+<g><title>ct_verify, Cortex-M4: 0 of 5 levels</title><rect x="247" y="217" width="94" height="20" rx="2" fill="#f2f2f2"/><text x="294.0" y="231.0" text-anchor="middle" fill="#1a1a1a">0</text></g>
+<g><title>ct_verify, Cortex-M33: 0 of 5 levels</title><rect x="343" y="217" width="94" height="20" rx="2" fill="#f2f2f2"/><text x="390.0" y="231.0" text-anchor="middle" fill="#1a1a1a">0</text></g>
+<g><title>ct_verify, RV32IMC: 0 of 5 levels</title><rect x="439" y="217" width="94" height="20" rx="2" fill="#f2f2f2"/><text x="486.0" y="231.0" text-anchor="middle" fill="#1a1a1a">0</text></g>
+<text x="142" y="253.0" text-anchor="end" fill="#1a1a1a">ct_table_scan</text>
+<g><title>ct_table_scan, Cortex-M0+: 5 of 5 levels</title><rect x="151" y="239" width="94" height="20" rx="2" fill="#0f4a96"/><text x="198.0" y="253.0" text-anchor="middle" fill="#ffffff">5</text></g>
+<g><title>ct_table_scan, Cortex-M4: 0 of 5 levels</title><rect x="247" y="239" width="94" height="20" rx="2" fill="#f2f2f2"/><text x="294.0" y="253.0" text-anchor="middle" fill="#1a1a1a">0</text></g>
+<g><title>ct_table_scan, Cortex-M33: 0 of 5 levels</title><rect x="343" y="239" width="94" height="20" rx="2" fill="#f2f2f2"/><text x="390.0" y="253.0" text-anchor="middle" fill="#1a1a1a">0</text></g>
+<g><title>ct_table_scan, RV32IMC: 0 of 5 levels</title><rect x="439" y="239" width="94" height="20" rx="2" fill="#f2f2f2"/><text x="486.0" y="253.0" text-anchor="middle" fill="#1a1a1a">0</text></g>
+<text x="142" y="275.0" text-anchor="end" fill="#1a1a1a">ct_csubq</text>
+<g><title>ct_csubq, Cortex-M0+: 5 of 5 levels</title><rect x="151" y="261" width="94" height="20" rx="2" fill="#0f4a96"/><text x="198.0" y="275.0" text-anchor="middle" fill="#ffffff">5</text></g>
+<g><title>ct_csubq, Cortex-M4: 0 of 5 levels</title><rect x="247" y="261" width="94" height="20" rx="2" fill="#f2f2f2"/><text x="294.0" y="275.0" text-anchor="middle" fill="#1a1a1a">0</text></g>
+<g><title>ct_csubq, Cortex-M33: 0 of 5 levels</title><rect x="343" y="261" width="94" height="20" rx="2" fill="#f2f2f2"/><text x="390.0" y="275.0" text-anchor="middle" fill="#1a1a1a">0</text></g>
+<g><title>ct_csubq, RV32IMC: 0 of 5 levels</title><rect x="439" y="261" width="94" height="20" rx="2" fill="#f2f2f2"/><text x="486.0" y="275.0" text-anchor="middle" fill="#1a1a1a">0</text></g>
+<text x="142" y="297.0" text-anchor="end" fill="#1a1a1a">ct_frommsg_bits</text>
+<g><title>ct_frommsg_bits, Cortex-M0+: 2 of 5 levels</title><rect x="151" y="283" width="94" height="20" rx="2" fill="#519ced"/><text x="198.0" y="297.0" text-anchor="middle" fill="#1a1a1a">2</text></g>
+<g><title>ct_frommsg_bits, Cortex-M4: 0 of 5 levels</title><rect x="247" y="283" width="94" height="20" rx="2" fill="#f2f2f2"/><text x="294.0" y="297.0" text-anchor="middle" fill="#1a1a1a">0</text></g>
+<g><title>ct_frommsg_bits, Cortex-M33: 0 of 5 levels</title><rect x="343" y="283" width="94" height="20" rx="2" fill="#f2f2f2"/><text x="390.0" y="297.0" text-anchor="middle" fill="#1a1a1a">0</text></g>
+<g><title>ct_frommsg_bits, RV32IMC: 0 of 5 levels</title><rect x="439" y="283" width="94" height="20" rx="2" fill="#f2f2f2"/><text x="486.0" y="297.0" text-anchor="middle" fill="#1a1a1a">0</text></g>
+<text x="142" y="319.0" text-anchor="end" fill="#1a1a1a">ct_cmovznz_u64</text>
+<g><title>ct_cmovznz_u64, Cortex-M0+: 5 of 5 levels</title><rect x="151" y="305" width="94" height="20" rx="2" fill="#0f4a96"/><text x="198.0" y="319.0" text-anchor="middle" fill="#ffffff">5</text></g>
+<g><title>ct_cmovznz_u64, Cortex-M4: 0 of 5 levels</title><rect x="247" y="305" width="94" height="20" rx="2" fill="#f2f2f2"/><text x="294.0" y="319.0" text-anchor="middle" fill="#1a1a1a">0</text></g>
+<g><title>ct_cmovznz_u64, Cortex-M33: 0 of 5 levels</title><rect x="343" y="305" width="94" height="20" rx="2" fill="#f2f2f2"/><text x="390.0" y="319.0" text-anchor="middle" fill="#1a1a1a">0</text></g>
+<g><title>ct_cmovznz_u64, RV32IMC: 5 of 5 levels</title><rect x="439" y="305" width="94" height="20" rx="2" fill="#0f4a96"/><text x="486.0" y="319.0" text-anchor="middle" fill="#ffffff">5</text></g>
+<text x="142" y="341.0" text-anchor="end" fill="#1a1a1a">ct_add128</text>
+<g><title>ct_add128, Cortex-M0+: 5 of 5 levels</title><rect x="151" y="327" width="94" height="20" rx="2" fill="#0f4a96"/><text x="198.0" y="341.0" text-anchor="middle" fill="#ffffff">5</text></g>
+<g><title>ct_add128, Cortex-M4: 0 of 5 levels</title><rect x="247" y="327" width="94" height="20" rx="2" fill="#f2f2f2"/><text x="294.0" y="341.0" text-anchor="middle" fill="#1a1a1a">0</text></g>
+<g><title>ct_add128, Cortex-M33: 0 of 5 levels</title><rect x="343" y="327" width="94" height="20" rx="2" fill="#f2f2f2"/><text x="390.0" y="341.0" text-anchor="middle" fill="#1a1a1a">0</text></g>
+<g><title>ct_add128, RV32IMC: 5 of 5 levels</title><rect x="439" y="327" width="94" height="20" rx="2" fill="#0f4a96"/><text x="486.0" y="341.0" text-anchor="middle" fill="#ffffff">5</text></g>
+<text x="142" y="363.0" text-anchor="end" fill="#1a1a1a">ct_ghash_halve</text>
+<g><title>ct_ghash_halve, Cortex-M0+: 5 of 5 levels</title><rect x="151" y="349" width="94" height="20" rx="2" fill="#0f4a96"/><text x="198.0" y="363.0" text-anchor="middle" fill="#ffffff">5</text></g>
+<g><title>ct_ghash_halve, Cortex-M4: 0 of 5 levels</title><rect x="247" y="349" width="94" height="20" rx="2" fill="#f2f2f2"/><text x="294.0" y="363.0" text-anchor="middle" fill="#1a1a1a">0</text></g>
+<g><title>ct_ghash_halve, Cortex-M33: 0 of 5 levels</title><rect x="343" y="349" width="94" height="20" rx="2" fill="#f2f2f2"/><text x="390.0" y="363.0" text-anchor="middle" fill="#1a1a1a">0</text></g>
+<g><title>ct_ghash_halve, RV32IMC: 0 of 5 levels</title><rect x="439" y="349" width="94" height="20" rx="2" fill="#f2f2f2"/><text x="486.0" y="363.0" text-anchor="middle" fill="#1a1a1a">0</text></g>
+<text x="142" y="385.0" text-anchor="end" fill="#1a1a1a">ct_minmax</text>
+<g><title>ct_minmax, Cortex-M0+: 0 of 5 levels</title><rect x="151" y="371" width="94" height="20" rx="2" fill="#f2f2f2"/><text x="198.0" y="385.0" text-anchor="middle" fill="#1a1a1a">0</text></g>
+<g><title>ct_minmax, Cortex-M4: 0 of 5 levels</title><rect x="247" y="371" width="94" height="20" rx="2" fill="#f2f2f2"/><text x="294.0" y="385.0" text-anchor="middle" fill="#1a1a1a">0</text></g>
+<g><title>ct_minmax, Cortex-M33: 0 of 5 levels</title><rect x="343" y="371" width="94" height="20" rx="2" fill="#f2f2f2"/><text x="390.0" y="385.0" text-anchor="middle" fill="#1a1a1a">0</text></g>
+<g><title>ct_minmax, RV32IMC: 0 of 5 levels</title><rect x="439" y="371" width="94" height="20" rx="2" fill="#f2f2f2"/><text x="486.0" y="385.0" text-anchor="middle" fill="#1a1a1a">0</text></g>
+<text x="142" y="407.0" text-anchor="end" fill="#1a1a1a">ct_decompose_wrap</text>
+<g><title>ct_decompose_wrap, Cortex-M0+: 5 of 5 levels</title><rect x="151" y="393" width="94" height="20" rx="2" fill="#0f4a96"/><text x="198.0" y="407.0" text-anchor="middle" fill="#ffffff">5</text></g>
+<g><title>ct_decompose_wrap, Cortex-M4: 0 of 5 levels</title><rect x="247" y="393" width="94" height="20" rx="2" fill="#f2f2f2"/><text x="294.0" y="407.0" text-anchor="middle" fill="#1a1a1a">0</text></g>
+<g><title>ct_decompose_wrap, Cortex-M33: 0 of 5 levels</title><rect x="343" y="393" width="94" height="20" rx="2" fill="#f2f2f2"/><text x="390.0" y="407.0" text-anchor="middle" fill="#1a1a1a">0</text></g>
+<g><title>ct_decompose_wrap, RV32IMC: 0 of 5 levels</title><rect x="439" y="393" width="94" height="20" rx="2" fill="#f2f2f2"/><text x="486.0" y="407.0" text-anchor="middle" fill="#1a1a1a">0</text></g>
+<text x="142" y="429.0" text-anchor="end" fill="#1a1a1a">ct_xts_double</text>
+<g><title>ct_xts_double, Cortex-M0+: 0 of 5 levels</title><rect x="151" y="415" width="94" height="20" rx="2" fill="#f2f2f2"/><text x="198.0" y="429.0" text-anchor="middle" fill="#1a1a1a">0</text></g>
+<g><title>ct_xts_double, Cortex-M4: 0 of 5 levels</title><rect x="247" y="415" width="94" height="20" rx="2" fill="#f2f2f2"/><text x="294.0" y="429.0" text-anchor="middle" fill="#1a1a1a">0</text></g>
+<g><title>ct_xts_double, Cortex-M33: 0 of 5 levels</title><rect x="343" y="415" width="94" height="20" rx="2" fill="#f2f2f2"/><text x="390.0" y="429.0" text-anchor="middle" fill="#1a1a1a">0</text></g>
+<g><title>ct_xts_double, RV32IMC: 0 of 5 levels</title><rect x="439" y="415" width="94" height="20" rx="2" fill="#f2f2f2"/><text x="486.0" y="429.0" text-anchor="middle" fill="#1a1a1a">0</text></g>
+<text x="142" y="470" text-anchor="end" fill="#555555">levels</text>
+<rect x="150" y="458" width="28" height="16" rx="2" fill="#f2f2f2"/><text x="164" y="470" text-anchor="middle" fill="#1a1a1a">0</text>
+<rect x="180" y="458" width="28" height="16" rx="2" fill="#84b9f3"/><text x="194" y="470" text-anchor="middle" fill="#1a1a1a">1</text>
+<rect x="210" y="458" width="28" height="16" rx="2" fill="#519ced"/><text x="224" y="470" text-anchor="middle" fill="#1a1a1a">2</text>
+<rect x="240" y="458" width="28" height="16" rx="2" fill="#257de0"/><text x="254" y="470" text-anchor="middle" fill="#ffffff">3</text>
+<rect x="270" y="458" width="28" height="16" rx="2" fill="#1b64be"/><text x="284" y="470" text-anchor="middle" fill="#ffffff">4</text>
+<rect x="300" y="458" width="28" height="16" rx="2" fill="#0f4a96"/><text x="314" y="470" text-anchor="middle" fill="#ffffff">5</text>
+</svg>

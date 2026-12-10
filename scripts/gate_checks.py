@@ -93,7 +93,7 @@ PLANTED_PREDICTIONS = {
     "P01": "controls_verdicts", "P02": "controls_verdicts", "P03": "controls_outputs",
     "P04": "controls_outputs", "P05": "controls_outputs", "P06": "controls_outputs",
     "P07": "controls_d2", "P08": "controls_d2", "P09": "smoke_flags", "P10": "controls_verdicts",
-    "P11": "controls_outputs", "P12": "determinism",
+    "P11": "controls_outputs", "P12": "determinism", "P13": "literal_pool",
 }
 
 
@@ -111,7 +111,7 @@ def g1_selftest():
     r = _selftest([])
     lines = [ln for ln in r.stdout.splitlines() if ln.startswith(("PASS", "FAIL"))]
     fails = [ln[:120] for ln in lines if ln.startswith("FAIL")]
-    return r.returncode == 0 and len(lines) >= 9, f"{len(lines)} checks, failing: {fails or 'none'}"
+    return r.returncode == 0 and len(lines) >= 10, f"{len(lines)} checks, failing: {fails or 'none'}"
 
 
 def g1_planted_faults():
@@ -139,9 +139,64 @@ def g1_prose():
     return g0_prose()
 
 
+# ---------------------------------------------------------------- gate 2
+
+def _recompute(check=True, plant=None):
+    import os
+    env = dict(os.environ)
+    env.pop("CTMCU_PLANT", None)
+    if plant:
+        env["CTMCU_PLANT"] = plant
+    args = [PY, "-I", "scripts/recompute.py"] + (["--check"] if check else [])
+    return subprocess.run(args, cwd=ROOT, capture_output=True, text=True, env=env)
+
+
+def _rq2_records():
+    path = ROOT / "results" / "cells.jsonl"
+    return [json.loads(x) for x in path.read_text().splitlines() if x.strip()]
+
+
+def g2_matrix_complete_and_valid():
+    r = _recompute()
+    tail = (r.stdout.strip().splitlines() or ["no output"])
+    recs = _rq2_records()
+    bad = [x for x in recs if not x.get("valid")]
+    return r.returncode == 0 and not bad, f"{len(recs)} cells, invalid {len(bad)}, recompute: {tail[-1]}"
+
+
+def g2_d1_d2_consistent():
+    bad = [x for x in _rq2_records() if not x.get("consistent")]
+    return not bad, f"inconsistent cells: {len(bad)}"
+
+
+def g2_real_flags():
+    recs = _rq2_records()
+    bad = [x for x in recs if not x.get("cc1_checked")]
+    isa = [x for x in recs if x.get("isa_problems")]
+    return not bad and not isa, f"cells with unexpected cc1 options: {len(bad)}, with ISA problems: {len(isa)}"
+
+
+def g2_two_runs_identical():
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        out = Path(tmp) / "second.jsonl"
+        r1 = run([PY, "-I", "scripts/ctm.py", "matrix", "rq2", "--budget", "1000", "--out", str(out)])
+        if r1.returncode != 0:
+            return False, r1.stdout[-300:] + r1.stderr[-300:]
+        r2 = run([PY, "-I", "scripts/ctm.py", "compare", "rq2", "results/cells.jsonl", str(out)])
+    return r2.returncode == 0, (r2.stdout.strip().splitlines() or ["no output"])[-1]
+
+
+def g2_recompute_planted():
+    r = _recompute(plant="P14")
+    return r.returncode != 0, "planted miscount P14 " + ("caught" if r.returncode != 0 else "NOT caught")
+
+
 GATES = {
     "0": [g0_sources_marked, g0_background, g0_expectations_committed, g0_toolchains_pinned, g0_sources_pinned, g0_prose],
     "1": [g1_selftest, g1_planted_faults, g1_unit_tests, g1_lint, g1_prose],
+    "2": [g2_matrix_complete_and_valid, g2_d1_d2_consistent, g2_real_flags, g2_two_runs_identical,
+          g2_recompute_planted, g1_selftest, g1_unit_tests, g1_lint, g1_prose],
 }
 
 
