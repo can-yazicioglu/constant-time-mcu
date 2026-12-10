@@ -1,0 +1,122 @@
+#!/usr/bin/env python3
+"""Checks behind scripts/gate.sh. One function per check, grouped by gate.
+
+Each check returns (ok, detail). The runner prints PASS or FAIL per check and
+appends a dated entry to docs/verification-log.md. A check is never weakened
+to make it pass.
+"""
+import datetime
+import hashlib
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+LOG = ROOT / "docs" / "verification-log.md"
+PY = sys.executable
+
+
+def run(cmd, **kw):
+    return subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, **kw)
+
+
+def tracked(path):
+    return run(["git", "ls-files", "--error-unmatch", path]).returncode == 0
+
+
+# ---------------------------------------------------------------- gate 0
+
+def g0_sources_marked():
+    text = (ROOT / "docs" / "sources.md").read_text()
+    sections = re.split(r"\n### ", text)[1:]
+    missing = [s.split("\n")[0] for s in sections if not re.search(r"Mark: \*\*(read in full|read in part|not read)\*\*", s)]
+    if not sections:
+        return False, "no source sections"
+    return not missing, f"{len(sections)} sources, unmarked: {missing or 'none'}"
+
+
+def g0_background():
+    text = (ROOT / "docs" / "background.md").read_text()
+    need = ["## S1.", "## S2.", "## S3.", "## S4.", "## What this repository replicates and what it extends", "## Points this repository is unsure about"]
+    absent = [n for n in need if n not in text]
+    return not absent, f"missing: {absent or 'none'}"
+
+
+def g0_expectations_committed():
+    names = ["config/expected_controls.json", "config/expected_cases.json"]
+    for n in names:
+        json.loads((ROOT / n).read_text())
+    untracked = [n for n in names if not tracked(n)]
+    return not untracked, f"untracked: {untracked or 'none'}"
+
+
+def g0_toolchains_pinned():
+    cfg = json.loads((ROOT / "config" / "toolchains.json").read_text())["toolchains"]
+    bad = []
+    for name, tc in cfg.items():
+        if tc["kind"] == "system":
+            p = Path(tc["path"])
+            if not p.exists() or hashlib.sha256(p.read_bytes()).hexdigest() != tc["sha256"]:
+                bad.append(name)
+            continue
+        info = ROOT / "third_party" / "toolchains" / name / "TOOLCHAIN.json"
+        if not info.exists() or json.loads(info.read_text())["archive_sha256"] != tc["sha256"]:
+            bad.append(name)
+    return not bad, f"{len(cfg)} toolchains, not matching: {bad or 'none'}"
+
+
+def g0_sources_pinned():
+    cfg = json.loads((ROOT / "config" / "sources.json").read_text())
+    bad = []
+    for name, spec in cfg["kyber"].items():
+        for rel, digest in spec["files"].items():
+            p = ROOT / "third_party" / "sources" / name / rel
+            if not p.exists() or hashlib.sha256(p.read_bytes()).hexdigest() != digest:
+                bad.append(f"{name}/{rel}")
+    for name, spec in cfg["barriers"].items():
+        p = ROOT / "third_party" / "sources" / "barriers" / name / Path(spec["url"]).name
+        if not p.exists() or hashlib.sha256(p.read_bytes()).hexdigest() != spec["sha256"]:
+            bad.append(name)
+    return not bad, f"not matching: {bad or 'none'}"
+
+
+def g0_prose():
+    r = run([PY, "-I", "scripts/prose_check.py"])
+    return r.returncode == 0, r.stdout.strip().splitlines()[-1] if r.stdout.strip() else r.stderr.strip()
+
+
+GATES = {
+    "0": [g0_sources_marked, g0_background, g0_expectations_committed, g0_toolchains_pinned, g0_sources_pinned, g0_prose],
+}
+
+
+def main(argv):
+    gate = argv[0] if argv else ""
+    if gate not in GATES:
+        print(f"unknown gate {gate!r}, known: {sorted(GATES)}")
+        return 2
+    results = []
+    for check in GATES[gate]:
+        try:
+            ok, detail = check()
+        except Exception as exc:  # a crash is a failure, never a pass
+            ok, detail = False, f"error: {exc!r}"
+        results.append((check.__name__, ok, detail))
+        print(f"{'PASS' if ok else 'FAIL'} {check.__name__}: {detail}")
+    passed = all(ok for _, ok, _ in results)
+    head = run(["git", "rev-parse", "--short", "HEAD"]).stdout.strip() or "no commit yet"
+    stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    entry = [f"\n## Gate {gate}, {stamp}, {'PASS' if passed else 'FAIL'}", f"Commit before this run: {head}.", ""]
+    entry += [f"- {'PASS' if ok else 'FAIL'} `{name}`: {detail}" for name, ok, detail in results]
+    if not LOG.exists():
+        LOG.write_text("# Verification log\n\nOne entry per run of `scripts/gate.sh`, appended by the script. Entries are never edited afterwards.\n")
+    with LOG.open("a") as f:
+        f.write("\n".join(entry) + "\n")
+    print(f"gate {gate}: {'PASS' if passed else 'FAIL'}")
+    return 0 if passed else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

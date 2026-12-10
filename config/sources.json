@@ -1,0 +1,77 @@
+{
+  "comment": "Third-party sources, fetched at pinned commits and tags by scripts/fetch_sources.py into third_party/sources, which git ignores. Never committed. Hashes recorded at the first fetch on 10 Dec 2026.",
+  "kyber": {
+    "kyber-b628ba7": {
+      "repo": "https://github.com/pq-crystals/kyber",
+      "commit": "b628ba78711bc28327dc7d2d5c074a00f061884e",
+      "licence": "CC0-1.0 OR Apache-2.0",
+      "files": {
+        "LICENSE": "53681bce13fd98721b4cabcd0b6184c6a92d9de813a02536161cc706e4ea9f2e",
+        "ref/poly.c": "9c8ff1a3e597b24a703939550b8cfd0e8b18a934293c50babadaed02c6c37d30",
+        "ref/poly.h": "b59c092caf9ea78b3764c59b1eb7364e51dd1e0a51f5642ab137041400b37c16",
+        "ref/params.h": "5fb787bd1f64284dbab0b4588a638383ccc2bb1e39b22f4400966d423dd00ac9",
+        "ref/ntt.c": "aeeee3cf363ce87b0617693cee82bed181f1bda5ad90cd355e97a5306bbf65d1",
+        "ref/ntt.h": "7897ff95c99aa512a1e29b5414da61966756279e7df0e163c5488e83f426ddb0",
+        "ref/reduce.c": "9528cbf7bd9f72358812b32b02729e687f5475d2fdecbc0d819216adbbcb7708",
+        "ref/reduce.h": "f8a6066958bbf0e0c1937ca8af659e022ab42ea21aeb69e189e2d4ed171be4dd",
+        "ref/cbd.c": "95b6893fd3bf909e57c2522bef413dfdb5c9c677cc1b8c7a246001c64264a238",
+        "ref/cbd.h": "4c7bebcb19ac24916d906689a50c9e264f99fbc7786793b34d50fd08303c0e76",
+        "ref/symmetric.h": "8145673a510046e2449bc5277fb72da8126bdc0b1aa8769bfeb2bfe81e6b6808",
+        "ref/symmetric-shake.c": "d43f66fd77ff2048e7db1430348aeac8a9d4aa7a9744de923aec9807b9846699",
+        "ref/fips202.c": "5df8461d9dc938d6a2960d72b0d331adbfa9beed4116f9d295eef6af238632ee",
+        "ref/fips202.h": "5d93d468f18ecd9efbeb896a28a075e18ed2ff05c79621d75527f9f3f03a0ab4",
+        "ref/verify.c": "461b7d1ea898ffc4dde772cc7a98228c542d4fa7eef98178974b2d3143fa7b29",
+        "ref/verify.h": "dd6db4e50d37b7406f2a015e9b8a76ac0c5c9a9c218c2e6a739970de32eac7e6"
+      }
+    },
+    "kyber-9b8d306": {
+      "repo": "https://github.com/pq-crystals/kyber",
+      "commit": "9b8d30698a3e7449aeb34e62339d4176f11e3c6c",
+      "licence": "CC0-1.0 OR Apache-2.0",
+      "files": {
+        "LICENSE": "53681bce13fd98721b4cabcd0b6184c6a92d9de813a02536161cc706e4ea9f2e",
+        "ref/poly.c": "4378e7247cbc44c25f506699f1767f9e9d9796b0303ee8b6e896cc526f807d96",
+        "ref/poly.h": "b59c092caf9ea78b3764c59b1eb7364e51dd1e0a51f5642ab137041400b37c16",
+        "ref/params.h": "5fb787bd1f64284dbab0b4588a638383ccc2bb1e39b22f4400966d423dd00ac9",
+        "ref/ntt.c": "aeeee3cf363ce87b0617693cee82bed181f1bda5ad90cd355e97a5306bbf65d1",
+        "ref/ntt.h": "7897ff95c99aa512a1e29b5414da61966756279e7df0e163c5488e83f426ddb0",
+        "ref/reduce.c": "9528cbf7bd9f72358812b32b02729e687f5475d2fdecbc0d819216adbbcb7708",
+        "ref/reduce.h": "f8a6066958bbf0e0c1937ca8af659e022ab42ea21aeb69e189e2d4ed171be4dd",
+        "ref/cbd.c": "95b6893fd3bf909e57c2522bef413dfdb5c9c677cc1b8c7a246001c64264a238",
+        "ref/cbd.h": "4c7bebcb19ac24916d906689a50c9e264f99fbc7786793b34d50fd08303c0e76",
+        "ref/symmetric.h": "8145673a510046e2449bc5277fb72da8126bdc0b1aa8769bfeb2bfe81e6b6808",
+        "ref/symmetric-shake.c": "d43f66fd77ff2048e7db1430348aeac8a9d4aa7a9744de923aec9807b9846699",
+        "ref/fips202.c": "5df8461d9dc938d6a2960d72b0d331adbfa9beed4116f9d295eef6af238632ee",
+        "ref/fips202.h": "5d93d468f18ecd9efbeb896a28a075e18ed2ff05c79621d75527f9f3f03a0ab4",
+        "ref/verify.c": "a3884058df632450be7f42dd29ca0c07960a359451c1e8375e2d906b4a46c8f7",
+        "ref/verify.h": "da62699f86b6e8190bb773bb6c78e74f6dfd6b4ccd8e878261e8d7a02338c483"
+      }
+    }
+  },
+  "barriers": {
+    "openssl-openssl-4.1.1": {
+      "url": "https://raw.githubusercontent.com/openssl/openssl/openssl-4.1.1/include/internal/constant_time.h",
+      "sha256": "015d373c478a6a78487d7eb95bbd49ebad1c7fe20af0a2c3bd1702a75a1181e5",
+      "licence": "Apache-2.0",
+      "use": "read only"
+    },
+    "boringssl-0.20261208.0": {
+      "url": "https://raw.githubusercontent.com/google/boringssl/0.20261208.0/crypto/internal.h",
+      "sha256": "710dd2f39a0a7b5b827c3c2077503133d5f23115e17cd5a884dec69c037fb11f",
+      "licence": "Apache-2.0",
+      "use": "read only"
+    },
+    "mbedtls-v3.6.8": {
+      "url": "https://raw.githubusercontent.com/Mbed-TLS/mbedtls/v3.6.8/library/constant_time_impl.h",
+      "sha256": "1604a64abb499acb1fae17c9739b0b2d6e56cb93cd0c7e6fa65d087826ce5587",
+      "licence": "Apache-2.0 OR GPL-2.0-or-later",
+      "use": "read only"
+    },
+    "mlkem-native-v2.1.0": {
+      "url": "https://raw.githubusercontent.com/pq-code-package/mlkem-native/v2.1.0/mlkem/src/verify.h",
+      "sha256": "b11810adac3ded928115f9f78b6784bdacc3827e29809631262b9a8c4d4f9d1a",
+      "licence": "Apache-2.0 OR ISC OR MIT",
+      "use": "read only"
+    }
+  }
+}

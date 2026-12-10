@@ -1,0 +1,9 @@
+{
+  "comment": "Expected verdicts for the controls, written on 10 Dec 2026 before any detector existed. They hold for every profile and every compiler, because the controls are hand-written assembly.",
+  "profiles": ["m0plus", "m4", "m33", "rv32imc", "rv64", "x86_64"],
+  "controls": {
+    "ctl_secret_branch": {"d1": "violation", "d2_explains_divergence": true, "d3_x86_64": "flagged", "outputs_match_reference": true},
+    "ctl_branchless_select": {"d1": "clean", "d2_candidates": 0, "d3_x86_64": "clean", "outputs_match_reference": true},
+    "ctl_public_branch": {"d1": "clean", "d2_candidates_at_least": 1, "d3_x86_64": "clean", "outputs_match_reference": true}
+  }
+}
