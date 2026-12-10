@@ -1,0 +1,46 @@
+/* Controls for x86-64 (System V calling convention). */
+    .intel_syntax noprefix
+    .text
+
+/* ctl_secret_branch(bit, a, b) returns a when bit is not zero, otherwise b.
+   It branches on bit, a secret. */
+    .globl ctl_secret_branch
+    .type ctl_secret_branch, @function
+ctl_secret_branch:
+    test edi, edi
+    je 1f
+    mov eax, esi
+    ret
+1:
+    mov eax, edx
+    ret
+    .size ctl_secret_branch, . - ctl_secret_branch
+
+/* ctl_branchless_select(bit, a, b) returns b ^ (-bit & (a ^ b)) with no branch. */
+    .globl ctl_branchless_select
+    .type ctl_branchless_select, @function
+ctl_branchless_select:
+    mov eax, edi
+    neg eax
+    xor esi, edx
+    and esi, eax
+    xor esi, edx
+    mov eax, esi
+    ret
+    .size ctl_branchless_select, . - ctl_branchless_select
+
+/* ctl_public_branch(s, n) returns s ^ 1 when the top bit of n is set, otherwise s ^ 2.
+   It branches on n, a public input. */
+    .globl ctl_public_branch
+    .type ctl_public_branch, @function
+ctl_public_branch:
+    mov eax, edi
+    test esi, esi
+    js 1f
+    xor eax, 2
+    ret
+1:
+    xor eax, 1
+    ret
+    .size ctl_public_branch, . - ctl_public_branch
+    .section .note.GNU-stack,"",@progbits

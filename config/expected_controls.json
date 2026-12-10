@@ -1,9 +1,41 @@
 {
   "comment": "Expected verdicts for the controls, written on 10 Dec 2026 before any detector existed. They hold for every profile and every compiler, because the controls are hand-written assembly.",
-  "profiles": ["m0plus", "m4", "m33", "rv32imc", "rv64", "x86_64"],
+  "profiles": [
+    "m0plus",
+    "m4",
+    "m33",
+    "rv32imc",
+    "rv64",
+    "x86_64"
+  ],
   "controls": {
-    "ctl_secret_branch": {"d1": "violation", "d2_explains_divergence": true, "d3_x86_64": "flagged", "outputs_match_reference": true},
-    "ctl_branchless_select": {"d1": "clean", "d2_candidates": 0, "d3_x86_64": "clean", "outputs_match_reference": true},
-    "ctl_public_branch": {"d1": "clean", "d2_candidates_at_least": 1, "d3_x86_64": "clean", "outputs_match_reference": true}
+    "ctl_secret_branch": {
+      "d1": "violation",
+      "d2_explains_divergence": true,
+      "d3_x86_64": "flagged",
+      "outputs_matches_reference": true
+    },
+    "ctl_branchless_select": {
+      "d1": "clean",
+      "d2_candidates": 0,
+      "d3_x86_64": "clean",
+      "outputs_matches_reference": true
+    },
+    "ctl_public_branch": {
+      "d1": "clean",
+      "d2_candidates_at_least": 1,
+      "d3_x86_64": "clean",
+      "outputs_matches_reference": true
+    },
+    "ctl_it_select": {
+      "profiles": [
+        "m4",
+        "m33"
+      ],
+      "d1": "clean",
+      "d2_candidates": 0,
+      "outputs_matches_reference": true,
+      "note": "Added on 10 Dec 2026, after a probe showed that Unicorn does not call its code hook for an IT-block instruction whose condition fails, and before the harness existed. The expected verdict follows from the architecture: such an instruction is fetched and behaves as a no-op, so the address sequence does not depend on the condition."
+    }
   }
 }
