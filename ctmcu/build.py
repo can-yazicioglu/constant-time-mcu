@@ -1,0 +1,150 @@
+"""Compile, assemble and link one cell, and read the linked ELF."""
+import hashlib
+import re
+import subprocess
+from dataclasses import dataclass
+from pathlib import Path
+
+from elftools.elf.elffile import ELFFile
+
+from . import toolchains
+from .profiles import PROFILES
+
+ROOT = Path(__file__).resolve().parent.parent
+LINKER_SCRIPT = ROOT / "config" / "ld" / "cell.ld"
+RUNTIME_SRC = ROOT / "runtime" / "rt.c"
+ASSEMBLER = "ubuntu-clang-18.1.3"   # controls and the runtime are built by one fixed compiler
+
+
+def sha256_file(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+class BuildError(Exception):
+    pass
+
+
+def _run(cmd, cwd=None):
+    r = subprocess.run([str(c) for c in cmd], capture_output=True, text=True, cwd=cwd)
+    return r.returncode, r.stdout, r.stderr
+
+
+def compile_c(compiler, profile, level, src, out, extra=(), includes=(), defines=(), warnings=True):
+    """Compile one C file. Returns a record with the flags, the real cc1 line and its check."""
+    flags = toolchains.cell_flags(profile, level, extra)
+    flags += [f"-I{i}" for i in includes] + [f"-D{d}" for d in defines]
+    if warnings:
+        flags += ["-Wall", "-Wextra", "-Werror"]
+    else:
+        flags += ["-w"]
+    cc1 = toolchains.real_invocation(compiler, flags, src)
+    valid, problems = toolchains.check_real_flags(profile, level, extra, cc1)
+    code, _, err = _run([toolchains.compiler_path(compiler), *flags, "-c", src, "-o", out])
+    if code != 0:
+        raise BuildError(f"compile failed ({compiler}, {profile.name}, {level}): {err[-2000:]}")
+    return {
+        "compiler": compiler,
+        "flags": flags,
+        "cc1_checked": valid,
+        "cc1_problems": problems,
+        "cc1_codegen": [a for a in cc1 if not a.startswith(("/", "-main-file-name", "-fdebug-compilation-dir",
+                                                              "-fcoverage-compilation-dir", "-resource-dir",
+                                                              "-internal-isystem", "-internal-externc-isystem"))
+                        and "/" not in a],
+        "globalisel_fallback": "fallback" in err.lower(),
+        "stderr": err.strip()[-500:],
+        "object_sha256": sha256_file(out),
+    }
+
+
+def assemble(profile, src, out):
+    flags = ["--target=" + profile.triple, *profile.cpu_flags]
+    code, _, err = _run([toolchains.compiler_path(ASSEMBLER), *flags, "-c", src, "-o", out])
+    if code != 0:
+        raise BuildError(f"assemble failed ({profile.name}): {err[-2000:]}")
+    return sha256_file(out)
+
+
+def build_runtime(profile, workdir):
+    out = Path(workdir) / f"rt-{profile.name}.o"
+    if not out.exists():
+        flags = ["--target=" + profile.triple, *profile.cpu_flags, "-O1", *toolchains.BASE_FLAGS,
+                 *profile.extra_flags, "-fno-builtin", "-Wall", "-Wextra", "-Werror"]
+        code, _, err = _run([toolchains.compiler_path(ASSEMBLER), *flags, "-c", RUNTIME_SRC, "-o", out])
+        if code != 0:
+            raise BuildError(f"runtime build failed ({profile.name}): {err[-2000:]}")
+    return out
+
+
+UNDEF = re.compile(r"undefined symbol: (\S+)")
+
+
+def link(profile, objects, out, entry, workdir):
+    rt = build_runtime(profile, workdir)
+    cmd = [toolchains.LINKER, "-T", LINKER_SCRIPT, "-e", entry, "-o", out, *objects, rt]
+    code, _, err = _run(cmd)
+    if code != 0:
+        missing = sorted(set(UNDEF.findall(err)))
+        raise BuildError(f"link failed ({profile.name}), undefined: {missing}: {err[-1500:]}")
+    return out
+
+
+@dataclass
+class Symbol:
+    name: str
+    addr: int        # without the Thumb bit
+    size: int
+    kind: str
+
+
+@dataclass
+class Image:
+    path: Path
+    segments: list   # (vaddr, bytes, memsz)
+    symbols: dict    # name to Symbol
+    text_start: int
+    text_bytes: bytes
+
+    def code(self, sym):
+        off = sym.addr - self.text_start
+        return self.text_bytes[off: off + sym.size]
+
+    def symbol_at(self, addr):
+        for s in self.symbols.values():
+            if s.kind == "STT_FUNC" and s.addr <= addr < s.addr + s.size:
+                return s.name
+        return None
+
+
+def read_image(path, profile):
+    with open(path, "rb") as f:
+        elf = ELFFile(f)
+        segments = []
+        for seg in elf.iter_segments():
+            if seg["p_type"] == "PT_LOAD":
+                segments.append((seg["p_vaddr"], seg.data(), seg["p_memsz"]))
+        symbols = {}
+        symtab = elf.get_section_by_name(".symtab")
+        for s in symtab.iter_symbols():
+            kind = s["st_info"]["type"]
+            if kind in ("STT_FUNC", "STT_OBJECT") and s.name:
+                addr = s["st_value"]
+                if profile.thumb and kind == "STT_FUNC":
+                    addr &= ~1
+                symbols[s.name] = Symbol(s.name, addr, s["st_size"], kind)
+        text = elf.get_section_by_name(".text")
+        return Image(Path(path), segments, symbols, text["sh_addr"], text.data())
+
+
+def object_function_size(obj_path, name, profile):
+    """Size of a function in the object file, as the compiler emitted it."""
+    with open(obj_path, "rb") as f:
+        elf = ELFFile(f)
+        for s in elf.get_section_by_name(".symtab").iter_symbols():
+            if s.name == name and s["st_info"]["type"] == "STT_FUNC":
+                return s["st_size"]
+    return None
+
+
+def profile(name):
+    return PROFILES[name]
