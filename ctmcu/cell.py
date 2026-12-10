@@ -15,7 +15,21 @@ ROOT = Path(__file__).resolve().parent.parent
 CORPUS_INCLUDE = ROOT / "corpus"
 RUNTIME_INCLUDE = ROOT / "runtime" / "include"
 KYBER_FILES = ("poly.c", "ntt.c", "reduce.c", "cbd.c", "fips202.c", "symmetric-shake.c", "verify.c")
-VARIANT_DEFINES = {"plain": [], "asm_barrier": ["CTM_VARIANT_ASM"], "volatile_barrier": ["CTM_VARIANT_VOLATILE"]}
+VARIANT_DEFINES = {"plain": [], "asm_barrier": ["CTM_VARIANT_ASM"], "volatile_barrier": ["CTM_VARIANT_VOLATILE"],
+                   "flags_gm": [], "flags_gm_ctgrep": []}
+# Flag sets from the papers, spelled as there (docs/sources.md, S3 Section V and S4 Section 7.3).
+# The x86 cmov option controls an x86-only pass, so it is passed on x86-64 only.
+GM_X86 = ("-mllvm --x86-cmov-converter=false",)
+GM_FLAGS = ("-mllvm --disable-cgp-select2branch=true", "-mllvm --unswitch-threshold=1", "-fno-vectorize")
+CTGREP_FLAGS = ("-mllvm --disable-select-optimize=true", "-mllvm --fast-isel=false")
+
+
+def variant_flags(variant, profile):
+    """The compiler flags that a variant adds, for one profile."""
+    if variant not in ("flags_gm", "flags_gm_ctgrep"):
+        return ()
+    flags = (GM_X86 if profile.arch == "x86" else ()) + GM_FLAGS
+    return flags + (CTGREP_FLAGS if variant == "flags_gm_ctgrep" else ())
 
 
 def cell_id(spec):
@@ -72,7 +86,8 @@ def build_cell(spec, workdir):
     elif fn.tier == "A":
         obj = work / f"{fn.name}-{prof.name}-{spec['compiler']}-{spec['level']}-{spec['variant']}.o"
         rec = build.compile_c(spec["compiler"], prof, spec["level"], ROOT / fn.source, obj,
-                              extra=tuple(spec.get("extra", ())), includes=(CORPUS_INCLUDE,),
+                              extra=variant_flags(spec["variant"], prof) + tuple(spec.get("extra", ())),
+                              includes=(CORPUS_INCLUDE,),
                               defines=VARIANT_DEFINES[spec["variant"]])
         record.update(rec)
         objects = [obj]

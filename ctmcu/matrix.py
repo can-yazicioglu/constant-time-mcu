@@ -31,10 +31,20 @@ def rq2_specs():
     return out
 
 
+def rq3_specs():
+    """RQ3 cells: the protection variants of every function that breaks in RQ2. The plain
+    cells are the RQ2 cells."""
+    m = json.loads((ROOT / "config" / "matrix.json").read_text())["rq3"]
+    return [{"function": f, "profile": p, "compiler": c, "level": lv, "variant": v, "extra": []}
+            for f in m["functions"] for c in m["compilers"] for p in m["profiles"] for lv in m["levels"]
+            for v in m["variants"]]
+
+
 def case_specs():
     """RQ1 cells: every configuration of config/expected_cases.json for both the pre-fix and
     the post-fix code, all four compilers on x86-64, Clang 18 on RV64 with and without
-    GlobalISel, and the extension to the four microcontroller profiles."""
+    GlobalISel, and the extension to the four microcontroller profiles. The pre-fix code is
+    also built with the S3 flag set on x86-64 (expectations E9 and E10)."""
     m = json.loads((ROOT / "config" / "matrix.json").read_text())["rq2"]
     out = []
 
@@ -46,6 +56,10 @@ def case_specs():
         for comp in m["compilers"]:
             for flags in X86_FLAG_SETS:
                 add(code, "x86_64", comp, flags)
+        if code == CODES[0]:
+            for comp in m["compilers"]:
+                for lv in ("-O3", "-Os"):
+                    add(code, "x86_64", comp, (lv,) + cell.GM_X86 + cell.GM_FLAGS)
         for lv in m["levels"]:
             add(code, "rv64", "ubuntu-clang-18.1.3", (lv,))
             add(code, "rv64", "ubuntu-clang-18.1.3", (lv, "-fglobal-isel"))

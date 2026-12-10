@@ -1,5 +1,5 @@
 {
-  "comment": "The minimum-set matrix of RQ2 and the protection variants of RQ3. scripts/recompute.py reads this file to know which cells must exist.",
+  "comment": "The matrix of RQ2 and the protection variants of RQ3. scripts/recompute.py reads this file to know which cells must exist. The RQ3 functions are the RQ2 functions with at least one violation, which gate 4 checks against results/cells.jsonl.",
   "rq2": {
     "functions": ["ct_sel_and_or", "ct_sel_xor", "ct_cswap", "ct_cmov_buf", "ct_eq", "ct_lt_mask", "ct_is_zero_mask",
                   "ct_verify", "ct_table_scan", "ct_csubq", "ct_frommsg_bits", "ct_cmovznz_u64", "ct_add128",
@@ -8,5 +8,13 @@
     "profiles": ["m0plus", "m4", "m33", "rv32imc"],
     "levels": ["-O1", "-O2", "-O3", "-Os", "-Oz"],
     "variants": ["plain"]
+  },
+  "rq3": {
+    "functions": ["ct_sel_and_or", "ct_is_zero_mask", "ct_table_scan", "ct_csubq", "ct_frommsg_bits",
+                  "ct_cmovznz_u64", "ct_add128", "ct_ghash_halve", "ct_decompose_wrap", "ct_xts_double"],
+    "compilers": ["llvm-15.0.6", "llvm-17.0.6", "ubuntu-clang-18.1.3", "llvm-23.1.7"],
+    "profiles": ["m0plus", "m4", "m33", "rv32imc"],
+    "levels": ["-O1", "-O2", "-O3", "-Os", "-Oz"],
+    "variants": ["asm_barrier", "volatile_barrier", "flags_gm", "flags_gm_ctgrep"]
   }
 }

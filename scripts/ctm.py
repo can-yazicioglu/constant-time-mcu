@@ -3,10 +3,10 @@
 
 Usage:
   python3 -I scripts/ctm.py selftest [CHECK ...]
-  python3 -I scripts/ctm.py matrix rq2|rq1 [--budget SECONDS] [--out FILE]
-  python3 -I scripts/ctm.py compare rq2|rq1 FILE_A FILE_B
+  python3 -I scripts/ctm.py matrix rq2|rq1|rq3 [--budget SECONDS] [--out FILE]
+  python3 -I scripts/ctm.py compare rq2|rq1|rq3 FILE_A FILE_B
 
-rq2 results go to results/cells.jsonl. rq1 results go to private/cases.jsonl first and
+rq2 results go to results/cells.jsonl, rq3 results to results/protections.jsonl. rq1 results go to private/cases.jsonl first and
 are copied to results/ only if no cell of the post-fix library code shows a violation.
 With --out, rq1 results stay in the given file and nothing is copied.
 """
@@ -27,10 +27,13 @@ def main(argv):
         return selftest.main(rest)
     if command in ("matrix", "compare"):
         from ctmcu import matrix
-        if not rest or rest[0] not in ("rq2", "rq1"):
-            print("known sets: rq2, rq1")
+        sets = {"rq2": (matrix.rq2_specs, ROOT / "results" / "cells.jsonl"),
+                "rq1": (matrix.case_specs, ROOT / "private" / "cases.jsonl"),
+                "rq3": (matrix.rq3_specs, ROOT / "results" / "protections.jsonl")}
+        if not rest or rest[0] not in sets:
+            print("known sets: " + ", ".join(sets))
             return 2
-        specs = matrix.rq2_specs() if rest[0] == "rq2" else matrix.case_specs()
+        specs = sets[rest[0]][0]()
         if command == "compare":
             diffs = matrix.compare(specs, rest[1], rest[2])
             for d in diffs[:20]:
@@ -38,8 +41,7 @@ def main(argv):
             print(f"compare: {'IDENTICAL' if not diffs else 'DIFFERENT'} ({len(specs)} cells, {len(diffs)} differences)")
             return 0 if not diffs else 1
         budget = float(rest[rest.index("--budget") + 1]) if "--budget" in rest else 480
-        default = ROOT / "results" / "cells.jsonl" if rest[0] == "rq2" else ROOT / "private" / "cases.jsonl"
-        out = rest[rest.index("--out") + 1] if "--out" in rest else str(default)
+        out = rest[rest.index("--out") + 1] if "--out" in rest else str(sets[rest[0]][1])
         finished, missing, secs = matrix.run(specs, out, budget_s=budget)
         print(f"matrix {rest[0]}: {finished} cells run in {secs} s, {missing} still missing")
         if rest[0] == "rq1" and not missing and "--out" not in rest:
