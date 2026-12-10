@@ -3,6 +3,8 @@
 
 Usage:
   python3 -I scripts/ctm.py selftest [CHECK ...]
+  python3 -I scripts/ctm.py matrix rq2 [--budget SECONDS] [--out FILE]
+  python3 -I scripts/ctm.py compare rq2 FILE_A FILE_B
 """
 import sys
 from pathlib import Path
@@ -19,6 +21,23 @@ def main(argv):
     if command == "selftest":
         from ctmcu import selftest
         return selftest.main(rest)
+    if command in ("matrix", "compare"):
+        from ctmcu import matrix
+        if not rest or rest[0] != "rq2":
+            print("only rq2 is defined")
+            return 2
+        specs = matrix.rq2_specs()
+        if command == "compare":
+            diffs = matrix.compare(specs, rest[1], rest[2])
+            for d in diffs[:20]:
+                print(d)
+            print(f"compare: {'IDENTICAL' if not diffs else 'DIFFERENT'} ({len(specs)} cells, {len(diffs)} differences)")
+            return 0 if not diffs else 1
+        budget = float(rest[rest.index("--budget") + 1]) if "--budget" in rest else 480
+        out = rest[rest.index("--out") + 1] if "--out" in rest else str(ROOT / "results" / "cells.jsonl")
+        finished, missing, secs = matrix.run(specs, out, budget_s=budget)
+        print(f"matrix rq2: {finished} cells run in {secs} s, {missing} still missing")
+        return 0
     print(f"unknown command {command}")
     return 2
 
