@@ -11,3 +11,12 @@ Commit before this run: 5d080fb.
 - PASS `g0_toolchains_pinned`: 4 toolchains, not matching: none
 - PASS `g0_sources_pinned`: not matching: none
 - PASS `g0_prose`: prose check: PASS (0 problems)
+
+## Gate 1, 2026-12-10 23:17 UTC, PASS
+Commit before this run: f905691.
+
+- PASS `g1_selftest`: 9 checks, failing: none
+- PASS `g1_planted_faults`: 12 faults, each failing its predicted check: all caught
+- PASS `g1_unit_tests`: 33 passed in 0.33s
+- PASS `g1_lint`: All checks passed!
+- PASS `g1_prose`: prose check: PASS (0 problems)

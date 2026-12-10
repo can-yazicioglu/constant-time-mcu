@@ -1,0 +1,176 @@
+"""Self-tests of the harness. Each check prints PASS or FAIL and returns a bool.
+
+Run one check: python -I -m ctmcu.selftest NAME. The exit code is 0 for PASS and 1 for
+FAIL. The gates use these checks directly, and run them again with each planted fault
+switched on, where the predicted check must FAIL.
+"""
+import json
+import sys
+import tempfile
+from pathlib import Path
+
+from . import build, cell, emulate, inputs, native, static, toolchains
+from .functions import BY_NAME, CONTROLS, TIER_A
+from .profiles import PROFILES
+
+ROOT = Path(__file__).resolve().parent.parent
+EXPECTED = json.loads((ROOT / "config" / "expected_controls.json").read_text())
+SMOKE_PROFILES = ("m0plus", "m4", "m33", "rv32imc")
+
+
+def _controls_for(profile):
+    names = [c.name for c in CONTROLS if c.name != "ctl_it_select"]
+    if profile in EXPECTED["controls"]["ctl_it_select"]["profiles"]:
+        names.append("ctl_it_select")
+    return names
+
+
+def _run_controls():
+    out = []
+    for prof in EXPECTED["profiles"]:
+        for name in _controls_for(prof):
+            out.append(cell.run({"function": name, "profile": prof}))
+    return out
+
+
+def check_controls_verdicts():
+    bad = []
+    for r in _run_controls():
+        want = EXPECTED["controls"][r["function"]]["d1"]
+        if r["d1"] != want:
+            bad.append(f"{r['profile']} {r['function']}: {r['d1']} instead of {want}")
+    return not bad, bad
+
+
+def check_controls_outputs():
+    bad = []
+    for r in _run_controls():
+        if r["outputs_checked"] != r["d1_runs"] or r["output_mismatches"] or r["d1_errors"]:
+            bad.append(f"{r['profile']} {r['function']}: checked {r['outputs_checked']} of {r['d1_runs']}, "
+                       f"mismatches {r['output_mismatches'][:1]}, errors {r['d1_errors'][:1]}")
+    return not bad, bad
+
+
+def check_controls_d2():
+    bad = []
+    for r in _run_controls():
+        exp = EXPECTED["controls"][r["function"]]
+        n = len(r["d2_candidates"])
+        if "d2_candidates" in exp and n != exp["d2_candidates"]:
+            bad.append(f"{r['profile']} {r['function']}: {n} candidates instead of {exp['d2_candidates']}")
+        if "d2_candidates_at_least" in exp and n < exp["d2_candidates_at_least"]:
+            bad.append(f"{r['profile']} {r['function']}: {n} candidates, fewer than {exp['d2_candidates_at_least']}")
+        if not r["consistent"]:
+            bad.append(f"{r['profile']} {r['function']}: D1 and D2 disagree ({r['consistency_note']})")
+    return not bad, bad
+
+
+def check_controls_d3():
+    bad = []
+    prof = PROFILES["x86_64"]
+    with tempfile.TemporaryDirectory() as tmp:
+        obj = Path(tmp) / "controls.o"
+        build.assemble(prof, ROOT / prof.asm_source, obj)
+        for name in _controls_for("x86_64"):
+            r = native.run_d3(BY_NAME[name], [obj], tmp)
+            want = EXPECTED["controls"][name]["d3_x86_64"]
+            if r["d3"] != want or r["d3_output_mismatches"]:
+                bad.append(f"{name}: D3 {r['d3']} instead of {want}, output mismatches {r['d3_output_mismatches']}")
+    return not bad, bad
+
+
+def _smoke_cells():
+    out = []
+    for comp in toolchains.COMPILERS:
+        for prof in SMOKE_PROFILES:
+            out.append(cell.run({"function": "ct_sel_and_or", "profile": prof, "compiler": comp,
+                                 "level": "-O1", "variant": "plain"}))
+    return out
+
+
+def check_smoke_flags():
+    bad = [f"{r['compiler']} {r['profile']}: {r['cc1_problems']}" for r in _smoke_cells() if not r["cc1_checked"]]
+    return not bad, bad
+
+
+def check_smoke_outputs():
+    bad = []
+    for r in _smoke_cells():
+        if not r["valid"] or not r["consistent"]:
+            bad.append(f"{r['compiler']} {r['profile']}: valid {r['valid']}, consistent {r['consistent']}")
+    return not bad, bad
+
+
+def check_determinism():
+    bad = []
+    for f in CONTROLS + TIER_A:
+        if inputs.generate(f) != inputs.generate(f):
+            bad.append(f"inputs of {f.name} differ between two calls")
+    spec = {"function": "ct_sel_and_or", "profile": "rv32imc", "compiler": "llvm-23.1.7", "level": "-O2",
+            "variant": "plain"}
+    a, b = cell.run(spec), cell.run(spec)
+    for key in ("object_sha256", "d1", "d1_divergence", "insns_min", "insns_max", "d2_candidates"):
+        if a[key] != b[key]:
+            bad.append(f"{key} differs between two builds and runs")
+    return not bad, bad
+
+
+def check_it_normalisation_needed():
+    """Without the IT normalisation the IT control would be flagged, so the
+    normalisation is what makes it clean, not a blind spot of the detector."""
+    prof = PROFILES["m4"]
+    fn = BY_NAME["ctl_it_select"]
+    with tempfile.TemporaryDirectory() as tmp:
+        image, _ = cell.build_cell({"function": fn.name, "profile": "m4"}, tmp)
+        sym = image.symbols[fn.name]
+        raw_traces = []
+        for values in inputs.generate(fn)[:4]:
+            args, buffers = cell._args_and_buffers(fn, values)
+            _, _, trace = emulate.run(prof, image, sym.addr, args, buffers, it_blocks={})
+            raw_traces.append(trace)
+        differs = any(emulate.first_divergence(raw_traces[0], t) is not None for t in raw_traces[1:])
+    return differs, [] if differs else ["raw IT traces do not differ, the normalisation test proves nothing"]
+
+
+def check_isa_m0plus():
+    """An object with Thumb-2 instructions must be refused for Cortex-M0+."""
+    m4 = PROFILES["m4"]
+    with tempfile.TemporaryDirectory() as tmp:
+        obj = Path(tmp) / "it.o"
+        build.assemble(m4, ROOT / "controls" / "arm_it.S", obj)
+        elf = Path(tmp) / "it.elf"
+        build.link(m4, [obj], elf, "ctl_it_select", tmp)
+        image = build.read_image(elf, PROFILES["m0plus"])
+        d2 = static.analyse_function(PROFILES["m0plus"], image, "ctl_it_select")
+    ok = bool(d2["isa_problems"])
+    return ok, [] if ok else ["IT block accepted for Cortex-M0+"]
+
+
+CHECKS = {
+    "controls_verdicts": check_controls_verdicts,
+    "controls_outputs": check_controls_outputs,
+    "controls_d2": check_controls_d2,
+    "controls_d3": check_controls_d3,
+    "smoke_flags": check_smoke_flags,
+    "smoke_outputs": check_smoke_outputs,
+    "determinism": check_determinism,
+    "it_normalisation_needed": check_it_normalisation_needed,
+    "isa_m0plus": check_isa_m0plus,
+}
+
+
+def main(argv):
+    names = argv or list(CHECKS)
+    ok_all = True
+    for name in names:
+        try:
+            ok, details = CHECKS[name]()
+        except Exception as exc:  # a crash counts as a failure
+            ok, details = False, [f"error: {exc!r}"]
+        ok_all &= ok
+        print(f"{'PASS' if ok else 'FAIL'} {name}" + (f": {details[:3]}" if details else ""))
+    return 0 if ok_all else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

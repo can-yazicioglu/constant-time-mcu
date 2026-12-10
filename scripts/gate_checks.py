@@ -87,8 +87,61 @@ def g0_prose():
     return r.returncode == 0, r.stdout.strip().splitlines()[-1] if r.stdout.strip() else r.stderr.strip()
 
 
+# ---------------------------------------------------------------- gate 1
+
+PLANTED_PREDICTIONS = {
+    "P01": "controls_verdicts", "P02": "controls_verdicts", "P03": "controls_outputs",
+    "P04": "controls_outputs", "P05": "controls_outputs", "P06": "controls_outputs",
+    "P07": "controls_d2", "P08": "controls_d2", "P09": "smoke_flags", "P10": "controls_verdicts",
+    "P11": "controls_outputs", "P12": "determinism",
+}
+
+
+def _selftest(names, plant=None):
+    import os
+    env = dict(os.environ)
+    env.pop("CTMCU_PLANT", None)
+    if plant:
+        env["CTMCU_PLANT"] = plant
+    return subprocess.run([PY, "-I", "scripts/ctm.py", "selftest", *names], cwd=ROOT, capture_output=True,
+                          text=True, env=env)
+
+
+def g1_selftest():
+    r = _selftest([])
+    lines = [ln for ln in r.stdout.splitlines() if ln.startswith(("PASS", "FAIL"))]
+    fails = [ln[:120] for ln in lines if ln.startswith("FAIL")]
+    return r.returncode == 0 and len(lines) >= 9, f"{len(lines)} checks, failing: {fails or 'none'}"
+
+
+def g1_planted_faults():
+    missed = []
+    for fault, check in PLANTED_PREDICTIONS.items():
+        r = _selftest([check], plant=fault)
+        if r.returncode == 0:
+            missed.append(f"{fault} not caught by {check}")
+    return not missed, f"{len(PLANTED_PREDICTIONS)} faults, each failing its predicted check: {missed or 'all caught'}"
+
+
+def g1_unit_tests():
+    r = run([PY, "-m", "pytest", "-q", "tests"])
+    last = (r.stdout.strip().splitlines() or ["no output"])[-1]
+    return r.returncode == 0, last
+
+
+def g1_lint():
+    ruff = ROOT / ".venv" / "bin" / "ruff"
+    r = run([str(ruff), "check", "ctmcu", "scripts", "tests", "--select", "E,F,W", "--ignore", "E501"])
+    return r.returncode == 0, (r.stdout.strip().splitlines() or ["no output"])[-1]
+
+
+def g1_prose():
+    return g0_prose()
+
+
 GATES = {
     "0": [g0_sources_marked, g0_background, g0_expectations_committed, g0_toolchains_pinned, g0_sources_pinned, g0_prose],
+    "1": [g1_selftest, g1_planted_faults, g1_unit_tests, g1_lint, g1_prose],
 }
 
 
