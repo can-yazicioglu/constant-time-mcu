@@ -192,11 +192,84 @@ def g2_recompute_planted():
     return r.returncode != 0, "planted miscount P14 " + ("caught" if r.returncode != 0 else "NOT caught")
 
 
+# ---------------------------------------------------------------- gate 3
+
+def _rq1_records():
+    path = ROOT / "results" / "cases.jsonl"
+    return [json.loads(x) for x in path.read_text().splitlines() if x.strip()] if path.exists() else []
+
+
+def _recompute_more():
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import recompute_more
+    return recompute_more
+
+
+def g3_cases_complete_and_valid():
+    recs = _rq1_records()
+    r = run([PY, "-I", "-c", "import sys; sys.path.insert(0, '.'); from ctmcu import matrix; "
+                             "print(len(matrix.case_specs()))"])
+    want = int(r.stdout.strip() or -1)
+    bad = [x for x in recs if not x.get("valid") or x.get("output_mismatches") or x.get("d3_output_mismatches")]
+    return len(recs) == want and not bad, f"{len(recs)} of {want} cells, invalid or with wrong outputs: {len(bad)}"
+
+
+def g3_consistent_and_real_flags():
+    recs = _rq1_records()
+    inc = [x for x in recs if not x.get("consistent")]
+    cc1 = [x for x in recs if not x.get("cc1_checked") or x.get("cc1_problems")]
+    isa = [x for x in recs if x.get("isa_problems")]
+    gis = [x for x in recs if x.get("globalisel_fallback")]
+    ok = bool(recs) and not (inc or cc1 or isa or gis)
+    return ok, (f"D1 and D2 inconsistent: {len(inc)}, unexpected cc1 options: {len(cc1)}, ISA problems: {len(isa)}, "
+                f"GlobalISel fallbacks: {len(gis)}")
+
+
+def g3_expectations():
+    groups = _recompute_more().by_status(ROOT)
+    done, differs = groups.get("reproduced", []), groups.get("differs", [])
+    return bool(done) and not differs, (f"reproduced: {', '.join(done) or 'none'}, differs: {', '.join(differs) or 'none'}, "
+                                        f"without expectation: {', '.join(groups.get('no expectation', [])) or 'none'}")
+
+
+def g3_d1_d3_agree():
+    x86 = [x for x in _rq1_records() if x["profile"] == "x86_64"]
+    bad = [x for x in x86 if (x.get("d1") == "violation") != (x.get("d3") == "flagged")
+           or x.get("d3_runs") != x.get("d1_runs")]
+    return bool(x86) and not bad, f"{len(x86)} x86-64 cells, D1 and D3 disagree in {len(bad)}"
+
+
+def g3_no_private_finding():
+    post = [x for x in _rq1_records() if x["code"] == "kyber-9b8d306"]
+    bad = [x for x in post if x.get("d1") != "clean" or x.get("d3") == "flagged"]
+    return bool(post) and not bad, f"{len(post)} post-fix cells, not clean: {len(bad)}"
+
+
+def g3_two_runs_identical():
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        out = Path(tmp) / "second.jsonl"
+        r1 = run([PY, "-I", "scripts/ctm.py", "matrix", "rq1", "--budget", "1000", "--out", str(out)])
+        if r1.returncode != 0:
+            return False, r1.stdout[-300:] + r1.stderr[-300:]
+        r2 = run([PY, "-I", "scripts/ctm.py", "compare", "rq1", "results/cases.jsonl", str(out)])
+    return r2.returncode == 0, (r2.stdout.strip().splitlines() or ["no output"])[-1]
+
+
+def g3_recompute_planted():
+    r = _recompute(plant="P15")
+    return r.returncode != 0, "planted misreading P15 " + ("caught" if r.returncode != 0 else "NOT caught")
+
+
 GATES = {
     "0": [g0_sources_marked, g0_background, g0_expectations_committed, g0_toolchains_pinned, g0_sources_pinned, g0_prose],
     "1": [g1_selftest, g1_planted_faults, g1_unit_tests, g1_lint, g1_prose],
     "2": [g2_matrix_complete_and_valid, g2_d1_d2_consistent, g2_real_flags, g2_two_runs_identical,
           g2_recompute_planted, g1_selftest, g1_unit_tests, g1_lint, g1_prose],
+    "3": [g3_cases_complete_and_valid, g3_consistent_and_real_flags, g3_expectations, g3_d1_d3_agree,
+          g3_no_private_finding, g3_two_runs_identical, g3_recompute_planted, g2_matrix_complete_and_valid,
+          g2_d1_d2_consistent, g2_real_flags, g2_recompute_planted, g1_selftest, g1_planted_faults,
+          g1_unit_tests, g1_lint, g1_prose],
 }
 
 
