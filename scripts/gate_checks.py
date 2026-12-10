@@ -261,6 +261,79 @@ def g3_recompute_planted():
     return r.returncode != 0, "planted misreading P15 " + ("caught" if r.returncode != 0 else "NOT caught")
 
 
+# ---------------------------------------------------------------- gate 4
+
+def _rq3_records():
+    path = ROOT / "results" / "protections.jsonl"
+    return [json.loads(x) for x in path.read_text().splitlines() if x.strip()] if path.exists() else []
+
+
+def _key(r):
+    return (r["function"], r["profile"], r["compiler"], r["level"])
+
+
+def g4_protections_complete_and_valid():
+    v = _recompute_more().stats(ROOT)
+    recs = _rq3_records()
+    bad = [x for x in recs if not x.get("valid") or not x.get("consistent") or x.get("isa_problems")
+           or not x.get("cc1_checked")]
+    ok = v["rq3_present"] == v["rq3_expected_cells"] == len(recs) and not bad
+    return ok, f"{len(recs)} of {v['rq3_expected_cells']} cells, invalid, inconsistent or with unexpected flags: {len(bad)}"
+
+
+def g4_functions_are_the_breaking_ones():
+    m = json.loads((ROOT / "config" / "matrix.json").read_text())
+    cells = _rq2_records()
+    broke = [f for f in m["rq2"]["functions"] if any(c["function"] == f and c.get("d1") == "violation" for c in cells)]
+    return broke == m["rq3"]["functions"], f"RQ2 functions with a violation: {len(broke)}, RQ3 functions: {len(m['rq3']['functions'])}"
+
+
+# Written out here again, independently of ctmcu/cell.py, from docs/sources.md.
+FLAG_OPTIONS = {"flags_gm": ["--disable-cgp-select2branch=true", "--unswitch-threshold=1"],
+                "flags_gm_ctgrep": ["--disable-cgp-select2branch=true", "--unswitch-threshold=1",
+                                    "--disable-select-optimize=true", "--fast-isel=false"]}
+DEFINES = {"asm_barrier": "CTM_VARIANT_ASM", "volatile_barrier": "CTM_VARIANT_VOLATILE"}
+
+
+def g4_variants_reach_the_compiler():
+    bad = []
+    for x in _rq3_records():
+        cc1 = x.get("cc1_codegen") or []
+        mllvm = [cc1[i + 1] for i, a in enumerate(cc1) if a == "-mllvm" and i + 1 < len(cc1)]
+        defines = [cc1[i + 1] for i, a in enumerate(cc1) if a == "-D" and i + 1 < len(cc1)]
+        want = FLAG_OPTIONS.get(x["variant"], [])
+        if any(o not in mllvm for o in want) or (want and "-vectorize-loops" in cc1):
+            bad.append(x["cell_id"])
+        if [d for d in defines if d.startswith("CTM_VARIANT")] != ([DEFINES[x["variant"]]] if x["variant"] in DEFINES else []):
+            bad.append(x["cell_id"])
+        if "--x86-cmov-converter=false" in mllvm:
+            bad.append(x["cell_id"])
+    return not bad, f"cells whose cc1 line lacks an intended option or define, or has an extra one: {len(bad)}"
+
+
+def g4_volatile_barrier_changes_code():
+    plain = {_key(r): r for r in _rq2_records()}
+    vol = [x for x in _rq3_records() if x["variant"] == "volatile_barrier"]
+    same = [x for x in vol if x.get("object_sha256") == plain[_key(x)].get("object_sha256")]
+    return bool(vol) and not same, f"volatile barrier cells with the same object code as plain: {len(same)} of {len(vol)}"
+
+
+def g4_two_runs_identical():
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        out = Path(tmp) / "second.jsonl"
+        r1 = run([PY, "-I", "scripts/ctm.py", "matrix", "rq3", "--budget", "1000", "--out", str(out)])
+        if r1.returncode != 0:
+            return False, r1.stdout[-300:] + r1.stderr[-300:]
+        r2 = run([PY, "-I", "scripts/ctm.py", "compare", "rq3", "results/protections.jsonl", str(out)])
+    return r2.returncode == 0, (r2.stdout.strip().splitlines() or ["no output"])[-1]
+
+
+def g4_recompute_planted():
+    r = _recompute(plant="P16")
+    return r.returncode != 0, "planted miscount P16 " + ("caught" if r.returncode != 0 else "NOT caught")
+
+
 GATES = {
     "0": [g0_sources_marked, g0_background, g0_expectations_committed, g0_toolchains_pinned, g0_sources_pinned, g0_prose],
     "1": [g1_selftest, g1_planted_faults, g1_unit_tests, g1_lint, g1_prose],
@@ -270,6 +343,12 @@ GATES = {
           g3_no_private_finding, g3_two_runs_identical, g3_recompute_planted, g2_matrix_complete_and_valid,
           g2_d1_d2_consistent, g2_real_flags, g2_recompute_planted, g1_selftest, g1_planted_faults,
           g1_unit_tests, g1_lint, g1_prose],
+    "4": [g4_protections_complete_and_valid, g4_functions_are_the_breaking_ones, g4_variants_reach_the_compiler,
+          g4_volatile_barrier_changes_code, g4_two_runs_identical, g4_recompute_planted,
+          g3_cases_complete_and_valid, g3_consistent_and_real_flags, g3_expectations, g3_d1_d3_agree,
+          g3_no_private_finding, g3_two_runs_identical, g3_recompute_planted,
+          g2_matrix_complete_and_valid, g2_d1_d2_consistent, g2_real_flags, g2_two_runs_identical,
+          g2_recompute_planted, g1_selftest, g1_planted_faults, g1_unit_tests, g1_lint, g1_prose],
 }
 
 

@@ -6,6 +6,7 @@ config/*.json, and it does not import the harness.
 import json
 import os
 from collections import Counter, defaultdict
+from statistics import median
 
 PROFILE_LABEL = {"m0plus": "Cortex-M0+", "m4": "Cortex-M4", "m33": "Cortex-M33", "rv32imc": "RV32IMC",
                  "x86_64": "x86-64", "rv64": "RV64IMAC"}
@@ -121,7 +122,147 @@ def outputs(root):
         values[f"rq1_status_{x['id']}"] = x["status"]
 
     path = root / "docs" / "results" / "rq1.md"
-    return {path: _markdown(rows, values, index, matrix, cases)}, values
+    files = {path: _markdown(rows, values, index, matrix, cases)}
+    more_files, more_values = rq3_outputs(root, cells)
+    files.update(more_files)
+    values.update(more_values)
+    return files, values
+
+
+VARIANT_LABEL = {"plain": "plain", "asm_barrier": "empty asm barrier", "volatile_barrier": "volatile barrier",
+                 "flags_gm": "S3 flags", "flags_gm_ctgrep": "S3 and S4 flags"}
+
+
+def _pct(new, old):
+    return 100.0 * (new - old) / old
+
+
+def _fmt_pct(x):
+    return f"{x:+.1f}%"
+
+
+def rq3_outputs(root, cells):
+    """RQ3: violations and costs of the protection variants against the plain RQ2 cells."""
+    prot = _load(root / "results" / "protections.jsonl")
+    m = json.loads((root / "config" / "matrix.json").read_text())["rq3"]
+    variants = ["plain"] + m["variants"]
+
+    def k(r):
+        return (r["function"], r["profile"], r["compiler"], r["level"])
+
+    plain = {k(r): r for r in cells if r.get("function") in m["functions"] and r.get("variant") == "plain"
+             and not r.get("extra")}
+    var = {(r["variant"],) + k(r): r for r in prot if not r.get("extra")}
+    keys = [(f, p, c, lv) for f in m["functions"] for p in m["profiles"] for c in m["compilers"] for lv in m["levels"]]
+
+    def get(v, key):
+        return plain.get(key) if v == "plain" else var.get((v,) + key)
+
+    viol = Counter()
+    present = 0
+    for v in variants:
+        for key in keys:
+            r = get(v, key)
+            if r is not None:
+                present += v != "plain"
+                if r.get("d1") == "violation":
+                    viol[(v, key[0], key[1])] += 1
+    if os.environ.get("CTMCU_PLANT") == "P16":   # planted fault: miscount by one
+        viol[("plain", m["functions"][0], m["profiles"][0])] += 1
+
+    values = {"rq3_cells": len(prot), "rq3_expected_cells": len(keys) * len(m["variants"]),
+              "rq3_present": present,
+              "rq3_invalid": sum(1 for r in prot if not r.get("valid")),
+              "rq3_inconsistent": sum(1 for r in prot if not r.get("consistent")),
+              "rq3_functions": len(m["functions"]), "rq3_variants": len(m["variants"])}
+    for v in variants:
+        values[f"rq3_violations_{v}"] = sum(n for (vv, f, p), n in viol.items() if vv == v)
+        for p in m["profiles"]:
+            values[f"rq3_violations_{v}_{p}"] = sum(n for (vv, f, pp), n in viol.items() if vv == v and pp == p)
+    for v in m["variants"]:
+        removed = kept = introduced = same_verdict = same_object = 0
+        for key in keys:
+            a, b = plain.get(key), var.get((v,) + key)
+            if a is None or b is None:
+                continue
+            pa, pb = a.get("d1") == "violation", b.get("d1") == "violation"
+            removed += pa and not pb
+            kept += pa and pb
+            introduced += pb and not pa
+            same_verdict += a.get("d1") == b.get("d1")
+            same_object += a.get("object_sha256") == b.get("object_sha256")
+        values.update({f"rq3_removed_{v}": removed, f"rq3_kept_{v}": kept, f"rq3_introduced_{v}": introduced,
+                       f"rq3_same_verdict_{v}": same_verdict, f"rq3_same_object_{v}": same_object})
+        for p in m["profiles"]:
+            size, insns = [], []
+            for key in keys:
+                if key[1] != p:
+                    continue
+                a, b = plain.get(key), var.get((v,) + key)
+                if a is None or b is None:
+                    continue
+                size.append(_pct(b["code_size_object"], a["code_size_object"]))
+                insns.append(_pct(b["insns_max"], a["insns_max"]))
+            values[f"rq3_size_median_{v}_{p}"] = _fmt_pct(median(size)) if size else "n/a"
+            values[f"rq3_size_max_{v}_{p}"] = _fmt_pct(max(size)) if size else "n/a"
+            values[f"rq3_insns_median_{v}_{p}"] = _fmt_pct(median(insns)) if insns else "n/a"
+            values[f"rq3_insns_max_{v}_{p}"] = _fmt_pct(max(insns)) if insns else "n/a"
+    per_fn = {}
+    for f in m["functions"]:
+        base = sum(viol[("plain", f, p)] for p in m["profiles"])
+        left = max(sum(viol[(v, f, p)] for p in m["profiles"]) for v in ("asm_barrier", "volatile_barrier"))
+        per_fn[f] = "all removed" if left == 0 else ("none removed" if left == base else "some removed")
+    for word in ("all removed", "some removed", "none removed"):
+        values["rq3_barrier_functions_" + word.split()[0]] = sum(1 for x in per_fn.values() if x == word)
+
+    path = root / "docs" / "results" / "rq3.md"
+    return {path: _rq3_markdown(m, variants, viol, values, per_fn)}, values
+
+
+def _rq3_markdown(m, variants, viol, v, per_fn):
+    n_prof = len(m["functions"]) * len(m["compilers"]) * len(m["levels"])
+    out = ["# RQ3 results: protections and their cost", "",
+           "Generated by `scripts/recompute.py` from `results/cells.jsonl` (plain form) and "
+           "`results/protections.jsonl` (variants). Do not edit by hand.", "",
+           f"Functions: the {v['rq3_functions']} Tier A functions with at least one violation in RQ2. Variant cells: "
+           f"{v['rq3_cells']}. Invalid: {v['rq3_invalid']}. Cells where D1 and D2 disagree: {v['rq3_inconsistent']}.", "",
+           "Variants: empty asm barrier (`CTM_VARIANT_ASM`), volatile barrier (`CTM_VARIANT_VOLATILE`), S3 flags "
+           "(`-mllvm --disable-cgp-select2branch=true -mllvm --unswitch-threshold=1 -fno-vectorize`, the x86 cmov "
+           "option is left out on these targets) and S3 and S4 flags (adds `-mllvm --disable-select-optimize=true "
+           "-mllvm --fast-isel=false`). The barrier sits where each function's source puts `CTM_BARRIER32` or "
+           "`CTM_BARRIER64`.", "",
+           f"## Violating cells per variant and profile (of {n_prof} per profile)", "",
+           "| Variant | " + " | ".join(PROFILE_LABEL[p] for p in m["profiles"]) + " |",
+           "|---|" + "---|" * len(m["profiles"])]
+    for var in variants:
+        out.append(f"| {VARIANT_LABEL[var]} | " + " | ".join(
+            str(v[f"rq3_violations_{var}_{p}"]) for p in m["profiles"]) + " |")
+    out += ["", "## Change against the plain form, over all profiles", "",
+            "| Variant | Violations removed | Violations kept | Violations introduced | Same verdict as plain | "
+            "Same object code as plain |", "|---|---|---|---|---|---|"]
+    total = len(m["functions"]) * len(m["profiles"]) * len(m["compilers"]) * len(m["levels"])
+    for var in m["variants"]:
+        out.append(f"| {VARIANT_LABEL[var]} | {v[f'rq3_removed_{var}']} | {v[f'rq3_kept_{var}']} | "
+                   f"{v[f'rq3_introduced_{var}']} | {v[f'rq3_same_verdict_{var}']} of {total} | "
+                   f"{v[f'rq3_same_object_{var}']} of {total} |")
+    out += ["", "## Violating cells per function (of "
+            f"{len(m['compilers']) * len(m['levels'])} per profile)", "",
+            "Columns: plain, empty asm barrier, volatile barrier, S3 flags, S3 and S4 flags.", "",
+            "| Function | " + " | ".join(PROFILE_LABEL[p] for p in m["profiles"]) + " | Barriers |",
+            "|---|" + "---|" * len(m["profiles"]) + "---|"]
+    for f in m["functions"]:
+        cols = [" ".join(str(viol[(var, f, p)]) for var in variants) for p in m["profiles"]]
+        out.append(f"| `{f}` | " + " | ".join(cols) + f" | {per_fn[f]} |")
+    out += ["", "## Cost against the plain form", "",
+            "Median and largest change per profile over all cells, for the code size of the function in the object "
+            "file and for the largest number of executed instructions over the D1 runs.", "",
+            "| Variant | Measure | " + " | ".join(PROFILE_LABEL[p] for p in m["profiles"]) + " |",
+            "|---|---|" + "---|" * len(m["profiles"])]
+    for var in m["variants"]:
+        for meas, key in (("code size", "size"), ("executed instructions", "insns")):
+            out.append(f"| {VARIANT_LABEL[var]} | {meas} | " + " | ".join(
+                f"{v[f'rq3_{key}_median_{var}_{p}']} (max {v[f'rq3_{key}_max_{var}_{p}']})" for p in m["profiles"]) + " |")
+    return "\n".join(out) + "\n"
 
 
 def _verdict(r):
@@ -157,9 +298,9 @@ def _markdown(rows, v, index, matrix, cases):
         out.append(f"| {x['id']} | {code} | {PROFILE_LABEL[e['profile']]} | {comps} | {flags} | {want} | "
                    f"{e['source']} | {x['observed']} | {x['status']} |")
 
-    flag_sets = sorted({tuple([r["level"]] + list(r.get("extra") or [])) for r in cases if r["profile"] == "x86_64"},
-                       key=lambda f: (len(f), f))
     for code, title in ((PRE, "before the fix"), (POST, "after the fix")):
+        flag_sets = sorted({tuple([r["level"]] + list(r.get("extra") or [])) for r in cases
+                            if r["profile"] == "x86_64" and r["code"] == code}, key=lambda f: (len(f), f))
         out += ["", f"## x86-64, every compiler and flag set, {title}", "",
                 "| Flag set | " + " | ".join(COMPILER_LABEL[c] for c in matrix["compilers"]) + " |",
                 "|---|" + "---|" * len(matrix["compilers"])]

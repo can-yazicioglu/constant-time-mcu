@@ -62,3 +62,36 @@ def test_no_expectation():
     exp = dict(EXP, d1="none")
     exp.pop("d3")
     assert status(full(), exp) == "no expectation"
+
+
+def rq3_setup(tmp_path, plain_d1, variant_d1, size=(10, 12), insns=(20, 25)):
+    import json
+    m = {"rq2": {}, "rq3": {"functions": ["f"], "compilers": ["c"], "profiles": ["m0plus"], "levels": ["-O1", "-O2"],
+                            "variants": ["asm_barrier"]}}
+    (tmp_path / "config").mkdir()
+    (tmp_path / "results").mkdir()
+    (tmp_path / "config" / "matrix.json").write_text(json.dumps(m))
+    cells, prot = [], []
+    for lv, a, b in zip(["-O1", "-O2"], plain_d1, variant_d1):
+        base = {"function": "f", "profile": "m0plus", "compiler": "c", "level": lv, "extra": [], "valid": True,
+                "consistent": True}
+        cells.append(dict(base, variant="plain", d1=a, object_sha256="x", code_size_object=size[0], insns_max=insns[0]))
+        prot.append(dict(base, variant="asm_barrier", d1=b, object_sha256="y", code_size_object=size[1],
+                         insns_max=insns[1]))
+    (tmp_path / "results" / "protections.jsonl").write_text("\n".join(json.dumps(r) for r in prot) + "\n")
+    return cells
+
+
+def test_rq3_counts(tmp_path):
+    cells = rq3_setup(tmp_path, ["violation", "clean"], ["clean", "violation"])
+    _, v = rm.rq3_outputs(tmp_path, cells)
+    assert (v["rq3_removed_asm_barrier"], v["rq3_kept_asm_barrier"], v["rq3_introduced_asm_barrier"]) == (1, 0, 1)
+    assert v["rq3_violations_plain_m0plus"] == 1 and v["rq3_violations_asm_barrier_m0plus"] == 1
+    assert v["rq3_size_median_asm_barrier_m0plus"] == "+20.0%"
+    assert v["rq3_insns_median_asm_barrier_m0plus"] == "+25.0%"
+
+
+def test_rq3_barrier_summary(tmp_path):
+    cells = rq3_setup(tmp_path, ["violation", "violation"], ["violation", "clean"])
+    _, v = rm.rq3_outputs(tmp_path, cells)
+    assert v["rq3_barrier_functions_some"] == 1 and v["rq3_barrier_functions_all"] == 0
