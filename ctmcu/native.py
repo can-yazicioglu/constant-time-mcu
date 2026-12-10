@@ -75,7 +75,7 @@ def run_d3(function, objects, workdir):
     src = work / f"d3_{function.name}.c"
     src.write_text(_driver_source(function, runs))
     exe = work / f"d3_{function.name}"
-    r = subprocess.run([DRIVER_CC, "-O1", "-g", "-w", "-o", str(exe), str(src), *map(str, objects)],
+    r = subprocess.run([DRIVER_CC, "-O1", "-g", "-w", "-fno-pie", "-no-pie", "-o", str(exe), str(src), *map(str, objects)],
                        capture_output=True, text=True)
     if r.returncode != 0:
         raise build.BuildError(f"D3 driver build failed: {r.stderr[-1500:]}")
@@ -85,8 +85,11 @@ def run_d3(function, objects, workdir):
     lines = vg.stderr.splitlines()
     for i, line in enumerate(lines):
         if ERR.search(line):
-            where = next((ln.strip() for ln in lines[i + 1:i + 3] if " at 0x" in ln or " by 0x" in ln), "")
-            reports.append(f"{ERR.search(line).group(1)} {where}")
+            where = next((ln for ln in lines[i + 1:i + 3] if " at 0x" in ln or " by 0x" in ln), "")
+            # keep the address and the function, drop the process id and the temporary path
+            m = re.search(r"(?:at|by) (0x[0-9A-Fa-f]+): (\S+)", where)
+            reports.append(f"{ERR.search(line).group(1)} at {m.group(1)} in {m.group(2)}" if m
+                           else ERR.search(line).group(1))
     outputs = vg.stdout.splitlines()
     mismatches = 0
     idx = 0

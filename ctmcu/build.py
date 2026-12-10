@@ -80,6 +80,10 @@ def build_runtime(profile, workdir):
 UNDEF = re.compile(r"undefined symbol: (\S+)")
 
 
+def runtime_sha256(profile, workdir):
+    return sha256_file(build_runtime(profile, workdir))
+
+
 def link(profile, objects, out, entry, workdir):
     rt = build_runtime(profile, workdir)
     cmd = [toolchains.LINKER, "-T", LINKER_SCRIPT, "-e", entry, "-o", out, *objects, rt]

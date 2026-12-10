@@ -4,7 +4,6 @@ A run stops submitting new cells when its time budget is used up, so that each
 foreground step stays short. Running it again continues with the missing cells.
 """
 import json
-import os
 import time
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
@@ -12,7 +11,11 @@ from pathlib import Path
 from . import cell
 
 ROOT = Path(__file__).resolve().parent.parent
-SPEC_KEYS = ("function", "profile", "compiler", "level", "variant", "extra")
+SPEC_KEYS = ("function", "code", "profile", "compiler", "level", "variant", "extra")
+KYBER_FN = "pqcrystals_kyber512_ref_poly_frommsg"
+CODES = ("kyber-b628ba7", "kyber-9b8d306")
+X86_FLAG_SETS = (("-Os",), ("-O1",), ("-O2", "-fno-vectorize"), ("-O3", "-fno-vectorize"), ("-O2",), ("-O3",),
+                 ("-Oz",), ("-O3", "-fno-vectorize", "-fno-unroll-loops"), ("-Os", "-fno-vectorize", "-fno-unroll-loops"))
 
 
 def rq2_specs():
@@ -25,6 +28,31 @@ def rq2_specs():
                     for v in m["variants"]:
                         out.append({"function": f, "profile": p, "compiler": c, "level": lv, "variant": v,
                                     "extra": []})
+    return out
+
+
+def case_specs():
+    """RQ1 cells: every configuration of config/expected_cases.json for both the pre-fix and
+    the post-fix code, all four compilers on x86-64, Clang 18 on RV64 with and without
+    GlobalISel, and the extension to the four microcontroller profiles."""
+    m = json.loads((ROOT / "config" / "matrix.json").read_text())["rq2"]
+    out = []
+
+    def add(code, prof, comp, flags):
+        out.append({"function": KYBER_FN, "code": code, "profile": prof, "compiler": comp, "level": flags[0],
+                    "variant": "plain", "extra": list(flags[1:])})
+
+    for code in CODES:
+        for comp in m["compilers"]:
+            for flags in X86_FLAG_SETS:
+                add(code, "x86_64", comp, flags)
+        for lv in m["levels"]:
+            add(code, "rv64", "ubuntu-clang-18.1.3", (lv,))
+            add(code, "rv64", "ubuntu-clang-18.1.3", (lv, "-fglobal-isel"))
+        for comp in m["compilers"]:
+            for prof in m["profiles"]:
+                for lv in m["levels"]:
+                    add(code, prof, comp, (lv,))
     return out
 
 
@@ -44,7 +72,7 @@ def _sanitise(rec):
 
 def _work(spec):
     try:
-        return _sanitise(cell.run(spec))
+        return _sanitise(cell.run(spec, d3=spec["profile"] == "x86_64"))
     except Exception as exc:  # a failed build or run is recorded, never dropped
         out = dict(spec)
         out.update({"cell_id": cell.cell_id(spec), "valid": False, "d1": "error", "error": repr(exc)[:500]})
@@ -97,7 +125,8 @@ def run(specs, path, budget_s=480, workers=2):
 
 
 def compare(specs, path_a, path_b, keys=("object_sha256", "d1", "d1_divergence", "insns_min", "insns_max",
-                                         "d2_candidates", "valid", "consistent")):
+                                         "d2_candidates", "d2_not_executed", "valid", "consistent", "d3",
+                                         "d3_reports")):
     a, b = load(path_a), load(path_b)
     diffs = []
     for s in specs:
@@ -111,5 +140,16 @@ def compare(specs, path_a, path_b, keys=("object_sha256", "d1", "d1_divergence",
     return diffs
 
 
-if __name__ == "__main__":
-    print(os.cpu_count())
+
+def release_cases(private_path, public_path):
+    """Copy the RQ1 results to results/ only if the post-fix code shows no violation in any
+    cell. Otherwise stop: a violation there would be a finding that is not in any source,
+    and it stays private until the maintainers have been told and have answered."""
+    recs = load(private_path)
+    current = [r for r in recs.values() if r.get("code") == CODES[1] and r.get("d1") != "clean"]
+    if current:
+        print(f"STOP: {len(current)} post-fix cells are not clean. Results stay in private/.")
+        return 3
+    write_sorted(public_path, recs)
+    print(f"released {len(recs)} RQ1 cells to {public_path}")
+    return 0

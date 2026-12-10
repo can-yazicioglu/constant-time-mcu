@@ -13,6 +13,8 @@ from .profiles import PROFILES
 
 ROOT = Path(__file__).resolve().parent.parent
 CORPUS_INCLUDE = ROOT / "corpus"
+RUNTIME_INCLUDE = ROOT / "runtime" / "include"
+KYBER_FILES = ("poly.c", "ntt.c", "reduce.c", "cbd.c", "fips202.c", "symmetric-shake.c", "verify.c")
 VARIANT_DEFINES = {"plain": [], "asm_barrier": ["CTM_VARIANT_ASM"], "volatile_barrier": ["CTM_VARIANT_VOLATILE"]}
 
 
@@ -74,10 +76,27 @@ def build_cell(spec, workdir):
                               defines=VARIANT_DEFINES[spec["variant"]])
         record.update(rec)
         objects = [obj]
+    elif fn.tier == "case":
+        src_dir = ROOT / "third_party" / "sources" / spec["code"] / "ref"
+        objects, recs = [], []
+        tag = f"{spec['code']}-{prof.name}-{spec['compiler']}-{spec['level']}-{len(spec.get('extra', []))}"
+        for name in KYBER_FILES:
+            obj = work / f"{Path(name).stem}-{tag}.o"
+            recs.append(build.compile_c(spec["compiler"], prof, spec["level"], src_dir / name, obj,
+                                        extra=tuple(spec.get("extra", ())), includes=(src_dir, RUNTIME_INCLUDE),
+                                        defines=("KYBER_K=2",), warnings=False))
+            objects.append(obj)
+        record.update(recs[0])
+        record["cc1_checked"] = all(r["cc1_checked"] for r in recs)
+        record["cc1_problems"] = sorted({p for r in recs for p in r["cc1_problems"]})
+        record["objects_sha256"] = [r["object_sha256"] for r in recs]
+        record["globalisel_fallback"] = recs[0]["globalisel_fallback"]
     else:
         raise ValueError(f"unknown tier for {fn.name}")
+    record["_objects"] = [str(o) for o in objects]
     elf = work / (objects[0].stem + ".elf")
     build.link(prof, objects, elf, fn.name, work)
+    record["runtime_sha256"] = build.runtime_sha256(prof, work)
     image = build.read_image(elf, prof)
     record["code_size_object"] = build.object_function_size(objects[0], fn.name, prof)
     return image, record
@@ -129,6 +148,9 @@ def evaluate(spec, image, record, objects_note=None):
 
     consistency = _consistency(fn, sym, d2, kinds, verdict, divergence)
     lengths = [len(t) for t in traces]
+    executed = set()
+    for t in traces:
+        executed.update(t)
     record.update({
         "d1": verdict,
         "d1_divergence": divergence,
@@ -139,6 +161,8 @@ def evaluate(spec, image, record, objects_note=None):
         "insns_min": min(lengths) if lengths else None,
         "insns_max": max(lengths) if lengths else None,
         "d2_candidates": [f"{c['addr']:#x} {c['insn']} [{c['kind']}]" for c in d2["candidates"]],
+        "d2_not_executed": [f"{c['addr']:#x} {c['insn']} [{c['kind']}]" for c in d2["candidates"]
+                            if c["addr"] not in executed],
         "d2_predicated": len(d2["predicated"]),
         "d2_conditional_selects": len(d2["conditional_selects"]),
         "d2_calls": d2["calls"],
@@ -169,11 +193,15 @@ def _consistency(fn, sym, d2, kinds, verdict, divergence):
     return False, "D1 did not complete"
 
 
-def run(spec, workdir=None):
+def run(spec, workdir=None, d3=False):
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(workdir or tmp)
         image, record = build_cell(spec, work)
         record = evaluate(spec, image, record)
+        objects = record.pop("_objects")
+        if d3 and spec["profile"] == "x86_64":
+            from . import native
+            record.update(native.run_d3(BY_NAME[spec["function"]], objects, work))
     out = dict(spec)
     out["cell_id"] = cell_id(spec)
     out["harness"] = HARNESS_VERSION

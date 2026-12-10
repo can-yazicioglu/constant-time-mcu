@@ -13,6 +13,11 @@
    below has no branch. The shifts branch on the shift amount, which is a constant or a
    public loop index wherever this repository uses them.
 
+   Some third-party files contain divisions (ARMv6-M has no divide instruction) or, at
+   -Oz on RV32, 64-bit shifts that the compiler turns into calls. The helpers for these
+   exist only so that such files link. They branch on their operands. No function under
+   test calls them, and D2 would list the call if one did.
+
    This file is compiled once per profile by the system clang at -O1 with -fno-builtin,
    so the helpers are the same for every compiler under test. */
 #include <stddef.h>
@@ -64,7 +69,52 @@ int bcmp(const void *a, const void *b, size_t n)
     return memcmp(a, b, n);
 }
 
+#if UINTPTR_MAX == 0xffffffffu
+uint64_t __ashldi3(uint64_t x, int n)
+{
+    uint32_t lo = (uint32_t)x, hi = (uint32_t)(x >> 32);
+    if (n >= 32) {
+        hi = lo << (n - 32);
+        lo = 0;
+    } else if (n > 0) {
+        hi = (hi << n) | (lo >> (32 - n));
+        lo <<= n;
+    }
+    return ((uint64_t)hi << 32) | lo;
+}
+
+uint64_t __lshrdi3(uint64_t x, int n)
+{
+    uint32_t lo = (uint32_t)x, hi = (uint32_t)(x >> 32);
+    if (n >= 32) {
+        lo = hi >> (n - 32);
+        hi = 0;
+    } else if (n > 0) {
+        lo = (lo >> n) | (hi << (32 - n));
+        hi >>= n;
+    }
+    return ((uint64_t)hi << 32) | lo;
+}
+#endif
+
 #if defined(__arm__)
+/* Restoring division, quotient in the low and remainder in the high word, which the
+   Arm EABI returns in r0 and r1. */
+static uint64_t udivmod32(uint32_t n, uint32_t d)
+{
+    uint32_t q = 0, r = 0;
+    for (int i = 31; i >= 0; i--) {
+        r = (r << 1) | ((n >> i) & 1u);
+        if (r >= d) {
+            r -= d;
+            q |= 1u << i;
+        }
+    }
+    return ((uint64_t)r << 32) | q;
+}
+uint32_t __aeabi_uidiv(uint32_t n, uint32_t d) { return (uint32_t)udivmod32(n, d); }
+uint64_t __aeabi_uidivmod(uint32_t n, uint32_t d) { return udivmod32(n, d); }
+
 void __aeabi_memcpy(void *d, const void *s, size_t n) { memcpy(d, s, n); }
 void __aeabi_memcpy4(void *d, const void *s, size_t n) { memcpy(d, s, n); }
 void __aeabi_memcpy8(void *d, const void *s, size_t n) { memcpy(d, s, n); }
