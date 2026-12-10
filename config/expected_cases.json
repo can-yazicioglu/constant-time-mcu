@@ -1,5 +1,5 @@
 {
-  "comment": "Expected results for the replicated public case, written on 10 Dec 2026 before the detector ran. Sources are listed in docs/sources.md. 'none' means no source makes a statement, so the result is reported without an expectation.",
+  "comment": "Expected results for the replicated public case, written on 10 Dec 2026 before the detector ran. Sources are listed in docs/sources.md. 'none' means no source makes a statement, so the result is reported without an expectation. E9 and E10 were added on 11 Dec 2026, before their cells ran, as a positive control for the flag variants of RQ3: the S3 flag set on the case for which S3 reports that it works.",
   "case": "clangover",
   "function": "poly_frommsg (Kyber reference, KYBER_K=2)",
   "expectations": [
@@ -10,6 +10,8 @@
     {"id": "E5", "code": "kyber-9b8d306", "profile": "x86_64", "compilers": ["llvm-15.0.6", "llvm-17.0.6", "ubuntu-clang-18.1.3"], "flags": [["-Os"], ["-O1"], ["-O2", "-fno-vectorize"], ["-O3", "-fno-vectorize"], ["-O2"], ["-O3"]], "d1": "clean", "d3": "clean", "source": "S6 (fix commit), no link-time optimisation"},
     {"id": "E6", "code": "kyber-b628ba7", "profile": "rv64", "compilers": ["ubuntu-clang-18.1.3"], "flags": [["-O1", "-fglobal-isel"], ["-O2", "-fglobal-isel"], ["-O3", "-fglobal-isel"], ["-Os", "-fglobal-isel"], ["-Oz", "-fglobal-isel"]], "d1": "violation", "source": "S4 Table 1 (RISC-V with -fglobal-isel, all levels except -O0)"},
     {"id": "E7", "code": "kyber-b628ba7", "profile": "rv64", "compilers": ["ubuntu-clang-18.1.3"], "flags": [["-O1"], ["-O2"], ["-O3"], ["-Os"], ["-Oz"]], "d1": "clean", "source": "S4 Section 2 (on RISC-V only with specific flags)"},
-    {"id": "E8", "code": "kyber-b628ba7", "profile": "x86_64", "compilers": ["llvm-23.1.7"], "flags": [["-Os"], ["-O1"], ["-O2", "-fno-vectorize"], ["-O3", "-fno-vectorize"]], "d1": "none", "source": "none, no paper tests a compiler this new"}
+    {"id": "E8", "code": "kyber-b628ba7", "profile": "x86_64", "compilers": ["llvm-23.1.7"], "flags": [["-Os"], ["-O1"], ["-O2", "-fno-vectorize"], ["-O3", "-fno-vectorize"]], "d1": "none", "source": "none, no paper tests a compiler this new"},
+    {"id": "E9", "code": "kyber-b628ba7", "profile": "x86_64", "compilers": ["ubuntu-clang-18.1.3"], "flags": [["-O3", "-mllvm --x86-cmov-converter=false", "-mllvm --disable-cgp-select2branch=true", "-mllvm --unswitch-threshold=1", "-fno-vectorize"], ["-Os", "-mllvm --x86-cmov-converter=false", "-mllvm --disable-cgp-select2branch=true", "-mllvm --unswitch-threshold=1", "-fno-vectorize"]], "d1": "clean", "d3": "clean", "source": "S3 Section V (the LLVM flag set removes all compiler-introduced violations of its benchmark, built with LLVM 18 at -O3 and -Os)"},
+    {"id": "E10", "code": "kyber-b628ba7", "profile": "x86_64", "compilers": ["llvm-15.0.6", "llvm-17.0.6", "llvm-23.1.7"], "flags": [["-O3", "-mllvm --x86-cmov-converter=false", "-mllvm --disable-cgp-select2branch=true", "-mllvm --unswitch-threshold=1", "-fno-vectorize"], ["-Os", "-mllvm --x86-cmov-converter=false", "-mllvm --disable-cgp-select2branch=true", "-mllvm --unswitch-threshold=1", "-fno-vectorize"]], "d1": "none", "source": "none, S3 tests LLVM 12 and 18 only"}
   ]
 }
