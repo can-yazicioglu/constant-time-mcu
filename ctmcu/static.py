@@ -24,10 +24,25 @@ def _mn(insn):
     return m
 
 
-def disassemble(profile, code, addr):
+def disassemble(profile, code, addr, data_ranges=()):
+    """Disassemble code that starts at addr, skipping data inside the code (Arm literal
+    pools), which the $d mapping symbols mark."""
     md = capstone.Cs(profile.cs_arch, profile.cs_mode)
     md.detail = False
-    return list(md.disasm(code, addr))
+    end = addr + len(code)
+    pieces, cursor = [], addr
+    for lo, hi in sorted(data_ranges):
+        if hi <= addr or lo >= end:
+            continue
+        if lo > cursor:
+            pieces.append((cursor, lo))
+        cursor = max(cursor, hi)
+    if cursor < end:
+        pieces.append((cursor, end))
+    out = []
+    for lo, hi in pieces:
+        out += list(md.disasm(code[lo - addr: hi - addr], lo))
+    return out
 
 
 def classify(profile, insns):
@@ -113,7 +128,7 @@ CANDIDATE_KINDS = ("cond_branch", "indirect", "call")
 
 def analyse_function(profile, image, name):
     sym = image.symbols[name]
-    insns = disassemble(profile, image.code(sym), sym.addr)
+    insns = disassemble(profile, image.code(sym), sym.addr, image.data_ranges)
     decoded = sum(i.size for i in insns)
     items, _ = classify(profile, insns)
     calls = []
@@ -139,7 +154,7 @@ def analyse_function(profile, image, name):
 
 def whole_text(profile, image):
     """Classification of the whole .text, used to explain divergences and to normalise traces."""
-    insns = disassemble(profile, image.text_bytes, image.text_start)
+    insns = disassemble(profile, image.text_bytes, image.text_start, image.data_ranges)
     items, it_blocks = classify(profile, insns)
     kinds = {i["addr"]: i["kind"] for i in items}
     return kinds, it_blocks

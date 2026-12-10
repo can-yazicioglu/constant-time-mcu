@@ -146,6 +146,16 @@ def check_isa_m0plus():
     return ok, [] if ok else ["IT block accepted for Cortex-M0+"]
 
 
+def check_literal_pool():
+    """A literal pool inside Arm code must not be decoded as instructions. This cell has
+    one right after the function (found in the first matrix run)."""
+    spec = {"function": "ct_csubq", "profile": "m0plus", "compiler": "llvm-23.1.7", "level": "-O2",
+            "variant": "plain", "extra": []}
+    r = cell.run(spec)
+    ok = not r["d2_calls"] and r["consistent"]
+    return ok, [] if ok else [f"D2 reports calls {r['d2_calls']} in a function without calls"]
+
+
 CHECKS = {
     "controls_verdicts": check_controls_verdicts,
     "controls_outputs": check_controls_outputs,
@@ -156,6 +166,7 @@ CHECKS = {
     "determinism": check_determinism,
     "it_normalisation_needed": check_it_normalisation_needed,
     "isa_m0plus": check_isa_m0plus,
+    "literal_pool": check_literal_pool,
 }
 
 

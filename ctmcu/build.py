@@ -8,6 +8,7 @@ from pathlib import Path
 from elftools.elf.elffile import ELFFile
 
 from . import toolchains
+from .plant import planted
 from .profiles import PROFILES
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -104,6 +105,7 @@ class Image:
     symbols: dict    # name to Symbol
     text_start: int
     text_bytes: bytes
+    data_ranges: list  # (start, end) of data inside .text, from the $d mapping symbols
 
     def code(self, sym):
         off = sym.addr - self.text_start
@@ -124,8 +126,11 @@ def read_image(path, profile):
             if seg["p_type"] == "PT_LOAD":
                 segments.append((seg["p_vaddr"], seg.data(), seg["p_memsz"]))
         symbols = {}
+        marks = []
         symtab = elf.get_section_by_name(".symtab")
         for s in symtab.iter_symbols():
+            if s.name[:2] in ("$d", "$t", "$a", "$x") and (len(s.name) == 2 or s.name[2] == "."):
+                marks.append((s["st_value"], s.name[1]))
             kind = s["st_info"]["type"]
             if kind in ("STT_FUNC", "STT_OBJECT") and s.name:
                 addr = s["st_value"]
@@ -133,7 +138,16 @@ def read_image(path, profile):
                     addr &= ~1
                 symbols[s.name] = Symbol(s.name, addr, s["st_size"], kind)
         text = elf.get_section_by_name(".text")
-        return Image(Path(path), segments, symbols, text["sh_addr"], text.data())
+        end = text["sh_addr"] + text["sh_size"]
+        marks.sort()
+        data_ranges = []
+        for i, (addr, kind) in enumerate(marks):
+            if kind == "d" and text["sh_addr"] <= addr < end:
+                stop = marks[i + 1][0] if i + 1 < len(marks) else end
+                data_ranges.append((addr, min(stop, end)))
+        if planted("P13"):
+            data_ranges = []
+        return Image(Path(path), segments, symbols, text["sh_addr"], text.data(), data_ranges)
 
 
 def object_function_size(obj_path, name, profile):

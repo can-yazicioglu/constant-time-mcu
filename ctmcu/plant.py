@@ -17,6 +17,8 @@ FAULTS = {
     "P10": "the input generator varies the public parameters too",
     "P11": "the output check is skipped",
     "P12": "the input seed depends on the clock",
+    "P13": "D2 ignores the Arm mapping symbols and decodes literal pools as code",
+    "P14": "the recompute script counts one violation too many (scripts/recompute.py)",
 }
 
 
