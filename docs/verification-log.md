@@ -33,3 +33,23 @@ Commit before this run: 7dcc2af.
 - PASS `g1_unit_tests`: 33 passed in 0.29s
 - PASS `g1_lint`: All checks passed!
 - PASS `g1_prose`: prose check: PASS (0 problems)
+
+## Gate 3, 2026-12-10 23:47 UTC, PASS
+Commit before this run: 9639360.
+
+- PASS `g3_cases_complete_and_valid`: 252 of 252 cells, invalid or with wrong outputs: 0
+- PASS `g3_consistent_and_real_flags`: D1 and D2 inconsistent: 0, unexpected cc1 options: 0, ISA problems: 0, GlobalISel fallbacks: 0
+- PASS `g3_expectations`: reproduced: E1, E2, E3, E4, E5, E6, E7, differs: none, without expectation: E8
+- PASS `g3_d1_d3_agree`: 72 x86-64 cells, D1 and D3 disagree in 0
+- PASS `g3_no_private_finding`: 126 post-fix cells, not clean: 0
+- PASS `g3_two_runs_identical`: compare: IDENTICAL (252 cells, 0 differences)
+- PASS `g3_recompute_planted`: planted misreading P15 caught
+- PASS `g2_matrix_complete_and_valid`: 1360 cells, invalid 0, recompute: recompute: PASS (78 values, 3 files)
+- PASS `g2_d1_d2_consistent`: inconsistent cells: 0
+- PASS `g2_real_flags`: cells with unexpected cc1 options: 0, with ISA problems: 0
+- PASS `g2_recompute_planted`: planted miscount P14 caught
+- PASS `g1_selftest`: 10 checks, failing: none
+- PASS `g1_planted_faults`: 13 faults, each failing its predicted check: all caught
+- PASS `g1_unit_tests`: 40 passed in 0.31s
+- PASS `g1_lint`: All checks passed!
+- PASS `g1_prose`: prose check: PASS (0 problems)
