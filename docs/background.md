@@ -1,6 +1,6 @@
 # Background: what the four papers measured
 
-This file summarises, in this repository's own words, what each paper did and found. Section numbers point into the versions listed in [sources.md](sources.md). Nothing here is copied from the papers.
+This file summarises, in this repository's own words, what each paper did and found. Section numbers point into the versions listed in [sources.md](sources.md). Nothing here is copied from the papers. These notes were checked against the full texts in a second reading on 10 Dec 2026, which corrected four statements before the first commit.
 
 ## S1. Breaking Bad (Schneider et al., ASIA CCS 2025)
 
