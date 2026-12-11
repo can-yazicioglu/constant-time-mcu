@@ -86,6 +86,8 @@ def claims_rq2(s):
             c[f"rq2_functions_{p}_{comp}"] = fns
     for f in m["functions"]:
         c[f"rq2_any_{f}"] = int(any(s["grid"][(f, p, comp)] for p in m["profiles"] for comp in m["compilers"]))
+        for p in m["profiles"]:
+            c[f"rq2_row_{f}_{p}"] = " ".join(str(s["grid"][(f, p, comp)]) for comp in m["compilers"])
     c["rq2_functions_never"] = sum(1 for f in m["functions"] if not c[f"rq2_any_{f}"])
     c["rq2_functions_some"] = len(m["functions"]) - c["rq2_functions_never"]
     return c
@@ -190,6 +192,13 @@ def outputs():
         more_files, more_values = recompute_more.outputs(ROOT)
         files.update(more_files)
         values.update(more_values)
+        rq2_md = ROOT / "docs" / "results" / "rq2.md"
+        files[rq2_md] += ("\n## IT blocks where the Cortex-M0+ branches\n\n"
+                          "Of the Cortex-M0+ cells with a violation, the number whose cell for the same function, compiler "
+                          "and level uses IT-block instructions (field `d2_predicated`): "
+                          f"Cortex-M4 {values['rq2_it_where_m0plus_branches_m4']}, "
+                          f"Cortex-M33 {values['rq2_it_where_m0plus_branches_m33']}, "
+                          f"of {values['rq2_violations_m0plus']}.\n")
     return s, files, values
 
 

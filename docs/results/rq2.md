@@ -45,3 +45,7 @@ Columns: profile, then compiler in the order clang 15.0.6, clang 17.0.6, clang 1
 | Cortex-M4 | 0 | 0 | 0 | 0 | 0 |
 | Cortex-M33 | 0 | 0 | 0 | 0 | 0 |
 | RV32IMC | 16 | 17 | 17 | 16 | 16 |
+
+## IT blocks where the Cortex-M0+ branches
+
+Of the Cortex-M0+ cells with a violation, the number whose cell for the same function, compiler and level uses IT-block instructions (field `d2_predicated`): Cortex-M4 128, Cortex-M33 128, of 128.
