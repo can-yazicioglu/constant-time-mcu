@@ -32,6 +32,9 @@ FAULTS = {
     "P25": "D3 runs Valgrind with the caller's environment and does not check its options",
     "P26": "D3 does not check the options that Valgrind ran with",
     "P27": "a cell stays valid when D3 ends in an error",
+    "P28": "D3 ignores an exit status that does not match the errors",
+    "P29": "a GlobalISel fallback in a function that the cell reaches through calls leaves the cell valid",
+    "P30": "the compilers and the linker run with the caller's environment",
 }
 
 

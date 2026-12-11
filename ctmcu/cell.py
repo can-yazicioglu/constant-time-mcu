@@ -193,7 +193,7 @@ def evaluate(spec, image, record, objects_note=None):
         "d2_calls": d2["calls"],
         "d2_reachable": sorted(reachable),
         "globalisel_fallback": bool(set(record.get("globalisel_fallback_functions", []))
-                                    & ({fn.name} | set(reachable))),
+                                    & ({fn.name} | (set() if planted("P29") else set(reachable)))),
         "isa_problems": d2["isa_problems"],
         "code_size_linked": sym.size,
         "consistent": consistency[0],
@@ -253,7 +253,8 @@ def validity(record):
     """A cell is valid when its real compiler invocation was checked, its code uses only
     the instructions of its profile, D2 decoded all of it, its outputs match the reference
     in D1 and, for x86-64, under Memcheck, D1 ran without error, no GlobalISel fallback
-    touched the function and D3 did not end in an error."""
+    touched the function or a function that it reaches through calls, and D3 did not end
+    in an error."""
     d3_outputs_ok = not record.get("d3_output_mismatches") or planted("P24")
     d3_ok = record.get("d3") != "error" or planted("P27")
     return bool(record.get("cc1_checked", True) and not record["isa_problems"]

@@ -59,6 +59,13 @@ def test_branch_presence():
     assert status(full(d1="clean", cands=["0x10 call 0x40 [call]"]), exp) == "differs"
     # every listed branch runs, like the pointer tests at the entry: not the case of S5
     assert status(full(d1="clean"), exp) == "differs"
+    # one cell without an unexecuted branch is enough to differ
+    mixed = full(d1="clean", unrun=unrun)
+    mixed[2]["d2_not_executed"] = []
+    assert status(mixed, exp) == "differs"
+    # an unexecuted call is not an unexecuted conditional branch
+    calls = ["0x10 je 0x20 [cond_branch]", "0x30 call 0x40 [call]"]
+    assert status(full(d1="clean", cands=calls, unrun=["0x30 call 0x40 [call]"]), exp) == "differs"
 
 
 def test_no_expectation():
@@ -98,3 +105,11 @@ def test_rq3_barrier_summary(tmp_path):
     cells = rq3_setup(tmp_path, ["violation", "violation"], ["violation", "clean"])
     _, v = rm.rq3_outputs(tmp_path, cells)
     assert v["rq3_barrier_functions_some"] == 1 and v["rq3_barrier_functions_all"] == 0
+
+
+def test_and_list():
+    # the words that the README shows for the levels and compilers of the pre-fix extension
+    assert rm._and_list([]) == "none"
+    assert rm._and_list(["-O2"]) == "-O2"
+    assert rm._and_list(["-O2", "-O3"]) == "-O2 and -O3"
+    assert rm._and_list(["a", "b", "c"]) == "a, b and c"

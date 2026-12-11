@@ -26,7 +26,7 @@ class BuildError(Exception):
 
 
 def _run(cmd, cwd=None):
-    r = subprocess.run([str(c) for c in cmd], capture_output=True, text=True, cwd=cwd)
+    r = subprocess.run([str(c) for c in cmd], capture_output=True, text=True, cwd=cwd, env=toolchains.tool_env())
     return r.returncode, r.stdout, r.stderr
 
 

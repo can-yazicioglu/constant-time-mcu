@@ -10,7 +10,7 @@ import tempfile
 from pathlib import Path
 
 from . import build, cell, emulate, inputs, native, static, toolchains
-from .functions import BY_NAME, CONTROLS, SELECT_PARAMS, TIER_A, Function, ref_select
+from .functions import BY_NAME, CONTROLS, SELECT_PARAMS, TIER_A, Function, Param, ref_select
 from .profiles import PROFILES
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -93,7 +93,29 @@ def _smoke_cells():
 
 
 def check_smoke_flags():
+    """The real compiler invocation of every smoke cell passes its check. The caller's
+    environment must not reach the compilers: with CPATH naming a folder whose stdint.h
+    stops any build, a cell must build to the same object code."""
+    import os
     bad = [f"{r['compiler']} {r['profile']}: {r['cc1_problems']}" for r in _smoke_cells() if not r["cc1_checked"]]
+    spec = {"function": "ct_sel_and_or", "profile": "m0plus", "compiler": "llvm-23.1.7", "level": "-O1",
+            "variant": "plain"}
+    plain = cell.run(spec)
+    with tempfile.TemporaryDirectory() as tmp:
+        (Path(tmp) / "stdint.h").write_text("#error the caller's CPATH reached the compiler\n")
+        old = os.environ.get("CPATH")
+        os.environ["CPATH"] = tmp
+        try:
+            other = cell.run(spec)["object_sha256"]
+        except build.BuildError as exc:
+            other = f"build failed: {str(exc).strip().splitlines()[-1][:120]}"
+        finally:
+            if old is None:
+                os.environ.pop("CPATH", None)
+            else:
+                os.environ["CPATH"] = old
+    if other != plain["object_sha256"]:
+        bad.append(f"with CPATH set: {other}")
     return not bad, bad
 
 
@@ -177,19 +199,59 @@ def check_m0_model_runs_it():
     return not bad, bad
 
 
+GIS_CALLEE = """#include <stdint.h>
+/* tst_gis_callee holds an asm statement with an operand. Built for RV64 with
+   -fglobal-isel by clang 18.1.3, it falls back to SelectionDAG, and its caller does not. */
+__attribute__((noinline)) uint32_t tst_gis_callee(uint32_t b)
+{
+    __asm__("" : "+r"(b));
+    return 0u - b;
+}
+
+uint32_t tst_gis_caller(uint32_t b)
+{
+    return tst_gis_callee(b) + 1u;
+}
+"""
+
+
 def check_globalisel_fallback_seen():
-    """The build reads the GlobalISel fallback reports. Kyber's poly.c (pre-fix) built for
-    RV64 with -fglobal-isel by the system clang reports a fallback for other functions
-    than poly_frommsg, so the list must name some functions and not poly_frommsg."""
+    """The build reads the GlobalISel fallback reports, and a fallback makes a cell invalid
+    also when it is in a function that the cell reaches through a call. Kyber's poly.c
+    (pre-fix) built for RV64 with -fglobal-isel by the system clang reports a fallback for
+    other functions than poly_frommsg, so the list must name some functions and not
+    poly_frommsg. In a small file whose function under test calls a function that falls
+    back, the cell must be invalid."""
     prof = PROFILES["rv64"]
     src_dir = ROOT / "third_party" / "sources" / "kyber-b628ba7" / "ref"
+    bad = []
     with tempfile.TemporaryDirectory() as tmp:
         rec = build.compile_c(build.ASSEMBLER, prof, "-O2", src_dir / "poly.c", Path(tmp) / "poly.o",
                               extra=("-fglobal-isel",), includes=(src_dir, cell.RUNTIME_INCLUDE),
                               defines=("KYBER_K=2",), warnings=False)
+        fns = rec["globalisel_fallback_functions"]
+        if not fns or cell.BY_NAME["pqcrystals_kyber512_ref_poly_frommsg"].name in fns:
+            bad.append(f"fallback functions read in poly.c: {fns}")
+        src, obj, elf = Path(tmp) / "gis_callee.c", Path(tmp) / "gis_callee.o", Path(tmp) / "gis_callee.elf"
+        src.write_text(GIS_CALLEE)
+        rec = build.compile_c(build.ASSEMBLER, prof, "-O1", src, obj, extra=("-fglobal-isel",), warnings=False)
+        build.link(prof, [obj], elf, "tst_gis_caller", tmp)
+        image = build.read_image(elf, prof)
+        fn = Function("tst_gis_caller", (Param("b", "u32", "secret"),), "u32",
+                      lambda v: {"ret": (1 - v["b"]) & 0xFFFFFFFF}, "self-test", "@selftest")
+        spec = {"function": fn.name, "profile": "rv64", "compiler": build.ASSEMBLER, "level": "-O1",
+                "variant": "plain", "extra": ["-fglobal-isel"]}
+        BY_NAME[fn.name] = fn
+        try:
+            out = cell.evaluate(spec, image, dict(rec))
+        finally:
+            del BY_NAME[fn.name]
     fns = rec["globalisel_fallback_functions"]
-    ok = bool(fns) and cell.BY_NAME["pqcrystals_kyber512_ref_poly_frommsg"].name not in fns
-    return ok, [] if ok else [f"fallback functions read: {fns}"]
+    if "tst_gis_callee" not in fns or "tst_gis_caller" in fns or "tst_gis_callee" not in out["d2_reachable"]:
+        bad.append(f"small file: fallback functions {fns}, reached {out['d2_reachable']}")
+    elif not out["globalisel_fallback"] or cell.validity(out):
+        bad.append("a fallback in a called function leaves the cell valid")
+    return not bad, bad
 
 
 def check_undecodable_code():
@@ -263,6 +325,15 @@ tst_branch_crash:
     mov eax, edx
     ud2
     .size tst_branch_crash, . - tst_branch_crash
+/* tst_exit3 ends the program with status 3 through the exit_group system call, with no
+   report and no fatal signal. */
+    .globl tst_exit3
+    .type tst_exit3, @function
+tst_exit3:
+    mov edi, 3
+    mov eax, 231
+    syscall
+    .size tst_exit3, . - tst_exit3
     .section .note.GNU-stack,"",@progbits
 """
 
@@ -271,7 +342,8 @@ def check_d3_other_errors():
     """A Memcheck error of another kind must make a D3 cell an error, also when the cell
     has a report on the secret: an invalid read with a branch on the secret, the same read
     without a branch, and the branch alone, which must stay flagged. A fatal signal after
-    a branch on the secret must make the cell an error as well."""
+    a branch on the secret must make the cell an error as well, and so must an exit status
+    that does not match the errors, without a report or a fatal signal."""
     prof = PROFILES["x86_64"]
     bad = []
     with tempfile.TemporaryDirectory() as tmp:
@@ -282,7 +354,8 @@ def check_d3_other_errors():
         ctl = Path(tmp) / "controls.o"
         build.assemble(prof, ROOT / prof.asm_source, ctl)
         for name, objs, want in (("tst_branch_bad", [obj], "error"), ("tst_bad", [obj], "error"),
-                                 ("tst_branch_crash", [obj], "error"), ("ctl_secret_branch", [ctl], "flagged")):
+                                 ("tst_branch_crash", [obj], "error"), ("tst_exit3", [obj], "error"),
+                                 ("ctl_secret_branch", [ctl], "flagged")):
             fn = Function(name, SELECT_PARAMS, "u32", ref_select, "self-test", "@selftest", tier="control")
             r = native.run_d3(fn, objs, tmp)
             record = {"cc1_checked": True, "isa_problems": [], "output_mismatches": 0, "d1": "clean",
@@ -296,9 +369,9 @@ def check_d3_other_errors():
 
 
 def check_d3_clean_environment():
-    """D3 must not take Valgrind options from elsewhere. With a suppression of both kinds
-    of report in the caller's VALGRIND_OPTS, the branch on the secret must still be
-    flagged. With the same suppression in a .valgrindrc of the work directory, which the
+    """D3 must not take Valgrind options from elsewhere. With a suppression of the
+    conditional jump reports and of the value reports of size 8 in the caller's
+    VALGRIND_OPTS, the branch on the secret must still be flagged. With the same suppression in a .valgrindrc of the work directory, which the
     clean environment does not keep out, D3 must refuse to give a verdict."""
     import os
     prof = PROFILES["x86_64"]

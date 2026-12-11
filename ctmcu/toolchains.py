@@ -27,6 +27,12 @@ FORBIDDEN_PREFIXES = ("-stack-protector", "-fsanitize", "-pic-is-pie", "-pic-lev
                       "-fzero-call-used-regs", "-mbranch-protection", "-fsplit-stack")
 
 
+def tool_env():
+    """The environment of every compiler, linker and disassembler run: only PATH, so that no
+    variable of the caller's environment, such as CPATH, changes what the tools do."""
+    return None if planted("P30") else {"PATH": "/usr/bin:/bin"}
+
+
 @lru_cache(maxsize=None)
 def config():
     return json.loads(CONFIG.read_text())["toolchains"]
@@ -104,7 +110,8 @@ def pin_problems(names=None):
 
 @lru_cache(maxsize=None)
 def compiler_version(name):
-    out = subprocess.run([compiler_path(name), "--version"], capture_output=True, text=True, check=True)
+    out = subprocess.run([compiler_path(name), "--version"], capture_output=True, text=True, check=True,
+                         env=tool_env())
     return out.stdout.splitlines()[0].strip()
 
 
@@ -122,7 +129,7 @@ def cell_flags(profile, level, extra=()):
 def real_invocation(compiler, flags, source):
     """The cc1 command line that the driver actually runs, from `-###`."""
     cmd = [compiler_path(compiler), *flags, "-c", str(source), "-o", "/dev/null", "-###"]
-    out = subprocess.run(cmd, capture_output=True, text=True)
+    out = subprocess.run(cmd, capture_output=True, text=True, env=tool_env())
     for line in out.stderr.splitlines():
         if '"-cc1"' in line:
             return shlex.split(line)

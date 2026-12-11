@@ -107,6 +107,9 @@ PLANTED_PREDICTIONS = {
     "P25": "d3_clean_environment",
     "P26": "d3_clean_environment",
     "P27": "d3_other_errors",
+    "P28": "d3_other_errors",
+    "P29": "globalisel_fallback_seen",
+    "P30": "smoke_flags",
 }
 
 
@@ -272,7 +275,7 @@ def g3_consistent_and_real_flags():
     other = [x for x in recs if x.get("globalisel_fallback_functions") and not x.get("globalisel_fallback")]
     ok = bool(recs) and not (inc or cc1 or isa or gis)
     return ok, (f"D1 and D2 inconsistent: {len(inc)}, unexpected cc1 options: {len(cc1)}, ISA problems: {len(isa)}, "
-                f"function under test built by the GlobalISel fallback: {len(gis)}, "
+                f"function under test or a function it reaches through calls built by the GlobalISel fallback: {len(gis)}, "
                 f"cells where only other functions fell back: {len(other)}")
 
 

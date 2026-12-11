@@ -7,8 +7,8 @@ value(s)" (S11 section 4.2.2), and a value formed from the secret that is used a
 address or as a jump target as "Use of uninitialised value of size N" (controls
 ctl_secret_load and ctl_secret_indirect_jump). A conditional move on the secret is not
 reported: Memcheck passes the undefined state on to the result instead (control
-ctl_cmov_select). After a report Memcheck treats the value as defined, so a later use of
-the same value is not reported again (S11 section 4.5.1). The place of a report is where
+ctl_cmov_select). After a report Memcheck regards the value as defined and tries to avoid
+reporting errors derived from it again (S11 section 4.5.1). The place of a report is where
 Memcheck saw it, at times the call instruction in the caller. Memcheck writes its errors as
 XML, and D3 sorts them by kind. Any error of another kind, such as an invalid read, makes
 the cell an error, also when the cell has a report, and so do a fatal signal and an exit
@@ -123,7 +123,7 @@ def run_d3(function, objects, workdir):
     src.write_text(_driver_source(function, runs))
     exe = work / f"d3_{function.name}"
     r = subprocess.run([DRIVER_CC, "-O1", "-g", "-w", "-fno-pie", "-no-pie", "-o", str(exe), str(src), *map(str, objects)],
-                       capture_output=True, text=True)
+                       capture_output=True, text=True, env=toolchains.tool_env())
     if r.returncode != 0:
         raise build.BuildError(f"D3 driver build failed: {r.stderr[-1500:]}")
     version = valgrind_version()
@@ -157,8 +157,9 @@ def run_d3(function, objects, workdir):
                     mismatches += 1
                 idx += 1
     # Memcheck exits with 99 when it found an error and with 0 otherwise. An error of another
-    # kind makes the cell an error, and so do a fatal signal and any other exit status.
-    exit_ok = vg.returncode == (99 if errors else 0) and not fatal
+    # kind makes the cell an error, and so do a fatal signal and any other exit status. A
+    # fatal signal also ends Valgrind on that signal, so its exit status never matches either.
+    exit_ok = (vg.returncode == (99 if errors else 0) or planted("P28")) and not fatal
     if others and not planted("P22"):
         verdict = "error"
     elif not exit_ok and (not reports or not planted("P23")):
