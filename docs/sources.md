@@ -160,6 +160,8 @@ The compilers, the linker, the disassembler and the files of Valgrind that D3 ru
 
 The packages are installed into a local environment and not distributed with this repository.
 
+The D3 driver around the function is compiled by the pinned Ubuntu clang 18 and linked by the system linker, GNU ld of binutils 2.42 (GPL-3.0-or-later), against the system C library, glibc 2.39 (LGPL-2.1-or-later), as the Debian copyright files of the two packages state (read on 11 Dec 2026). Neither is pinned, and neither is distributed with this repository.
+
 The continuous integration workflow ([.github/workflows/ci.yml](../.github/workflows/ci.yml)) runs two GitHub actions, each pinned to the commit of a release: actions/checkout v4.4.0 (commit 11d5960a326750d5838078e36cf38b85af677262) and actions/setup-python v5.6.0 (commit a26af69be951a213d495a4c3e4e4022e16d87065). The commits of the two release tags were read with `git ls-remote` on 11 Dec 2026. The README of each project states the MIT licence (https://github.com/actions/checkout and https://github.com/actions/setup-python, read with the web tools on 11 Dec 2026). Neither action is distributed with this repository. Mark: **read in part** (the licence sections).
 
 ## Architecture and tool manuals (for the primer and the README)
