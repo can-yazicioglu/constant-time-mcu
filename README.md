@@ -1,0 +1,140 @@
+# constant-time-mcu
+
+This repository compiles small constant-time idioms and one published case for Cortex-M0+, Cortex-M4, Cortex-M33 and RV32IMC with four clang versions and five optimisation levels, and detects where the compiled code branches on a secret.
+
+**It is a detection study.** It decides whether compiled code has secret-dependent control flow. It contains no timing measurement, no attack and no key recovery.
+
+## Main result
+
+![Violating optimisation levels per function and profile, clang 23.1.7](docs/figures/rq2_heatmap.svg)
+
+The heat map shows, for clang 23.1.7, at how many of the five levels (`-O1`, `-O2`, `-O3`, `-Os`, `-Oz`) each function of the corpus branches on its secret. The table counts, for every compiler, how many of the <!--c:rq2_functions-->17<!--/c--> functions branch at one level or more (<!--c:rq2_cells-->1360<!--/c--> cells in all):
+
+| Profile | clang 15.0.6 | clang 17.0.6 | clang 18.1.3 (Ubuntu) | clang 23.1.7 |
+|---|---|---|---|---|
+| Cortex-M0+ | <!--c:rq2_functions_m0plus_llvm-15.0.6-->6<!--/c--> | <!--c:rq2_functions_m0plus_llvm-17.0.6-->6<!--/c--> | <!--c:rq2_functions_m0plus_ubuntu-clang-18.1.3-->7<!--/c--> | <!--c:rq2_functions_m0plus_llvm-23.1.7-->9<!--/c--> |
+| Cortex-M4 | <!--c:rq2_functions_m4_llvm-15.0.6-->0<!--/c--> | <!--c:rq2_functions_m4_llvm-17.0.6-->0<!--/c--> | <!--c:rq2_functions_m4_ubuntu-clang-18.1.3-->0<!--/c--> | <!--c:rq2_functions_m4_llvm-23.1.7-->0<!--/c--> |
+| Cortex-M33 | <!--c:rq2_functions_m33_llvm-15.0.6-->0<!--/c--> | <!--c:rq2_functions_m33_llvm-17.0.6-->0<!--/c--> | <!--c:rq2_functions_m33_ubuntu-clang-18.1.3-->0<!--/c--> | <!--c:rq2_functions_m33_llvm-23.1.7-->0<!--/c--> |
+| RV32IMC | <!--c:rq2_functions_rv32imc_llvm-15.0.6-->9<!--/c--> | <!--c:rq2_functions_rv32imc_llvm-17.0.6-->2<!--/c--> | <!--c:rq2_functions_rv32imc_ubuntu-clang-18.1.3-->3<!--/c--> | <!--c:rq2_functions_rv32imc_llvm-23.1.7-->3<!--/c--> |
+
+- On the Cortex-M4 and the Cortex-M33, no cell branches on the secret: <!--c:rq2_violations_m4-->0<!--/c--> and <!--c:rq2_violations_m33-->0<!--/c--> of <!--c:rq2_cells_per_profile-->340<!--/c--> cells.
+- On the Cortex-M0+ (ARMv6-M, no IT instruction) <!--c:rq2_violations_m0plus-->128<!--/c--> of <!--c:rq2_cells_per_profile-->340<!--/c--> cells branch on the secret, on RV32IMC (no conditional move) <!--c:rq2_violations_rv32imc-->82<!--/c--> of <!--c:rq2_cells_per_profile-->340<!--/c-->. For every Cortex-M0+ cell that branches, the same function, compiler and level on the Cortex-M4 and on the Cortex-M33 uses IT-block instructions instead (<!--c:rq2_it_where_m0plus_branches_m4-->128<!--/c--> and <!--c:rq2_it_where_m0plus_branches_m33-->128<!--/c--> cells).
+- On the Cortex-M0+, clang 23.1.7 affects the most functions (<!--c:rq2_functions_m0plus_llvm-23.1.7-->9<!--/c-->), and clang 15.0.6 and 17.0.6 the fewest (<!--c:rq2_functions_m0plus_llvm-15.0.6-->6<!--/c--> each). On RV32IMC, clang 15.0.6 affects the most (<!--c:rq2_functions_rv32imc_llvm-15.0.6-->9<!--/c-->).
+- <!--c:rq2_functions_never-->7<!--/c--> of the <!--c:rq2_functions-->17<!--/c--> functions never branch in any cell. Every number is in [docs/results/rq2.md](docs/results/rq2.md).
+
+[docs/primer.md](docs/primer.md) walks through one function on three profiles, with its disassembly.
+
+## Quick start
+
+```
+make check
+```
+
+This recomputes every table, the heat map and every number on this page and in `docs/` from the committed cell logs in `results/`, using the Python standard library only, and fails if anything differs. It also runs the prose check. To rebuild and rerun every cell, see [Reproduce everything](#reproduce-everything).
+
+## Replication: the Clangover case (RQ1)
+
+In June 2024 a report on the NIST pqc-forum, known as Clangover, showed that clang turns a mask in `poly_frommsg` of the Kyber reference implementation back into a branch on x86-64 (S5). The code was fixed in commit 9b8d306 (S6). Two of the papers analyse the case (S3, S4). This repository builds `poly_frommsg` before the fix (b628ba7) and after it, with `KYBER_K=2`, from sources fetched at those commits.
+
+- Expected verdicts were written into [config/expected_cases.json](config/expected_cases.json) before the detector ran. <!--c:rq1_reproduced-->8<!--/c--> of <!--c:rq1_expectations-->8<!--/c--> expectations that have a published source reproduce: the branch on x86-64 with clang 15, 17 and 18 at the flag sets of S5, S3 and S4, the fix being clean, the S3 flag set removing the branch with clang 18, and 64-bit RISC-V with clang 18 branching only with `-fglobal-isel` (S4 Table 1).
+- The emulator (D1) and Valgrind (D3) agree in <!--c:rq1_d1_d3_agree-->80<!--/c--> of <!--c:rq1_x86_cells-->80<!--/c--> x86-64 cells.
+- With plain `-O2` and `-O3`, D1 finds no divergence, although the secret-dependent branches are still in the binary. The compiler emits a vectorised path and a scalar path, and only the vectorised one runs for these inputs: D2 lists the scalar path's conditional branches and no run executes them. This matches the remark in S5.
+- The fixed code shows no violation in any of its <!--c:rq1_postfix_cells-->126<!--/c--> cells (<!--c:rq1_postfix_violations-->0<!--/c--> violations), on every target tested.
+- Extension: the pre-fix code also branches on the Cortex-M0+ at `-O2` and `-O3` with all four compilers (<!--c:rq1_prefix_violations_m0plus-->8<!--/c--> of <!--c:rq1_prefix_cells_m0plus-->20<!--/c--> cells), and on RV32IMC with clang 15.0.6 at the same two levels (<!--c:rq1_prefix_violations_rv32imc-->2<!--/c--> of <!--c:rq1_prefix_cells_rv32imc-->20<!--/c-->). The Cortex-M4 and the Cortex-M33 show none.
+- The corpus function `ct_frommsg_bits`, written to mirror this loop, gives the same verdict as the real code in <!--c:rq1_mirror_agree-->80<!--/c--> of <!--c:rq1_mirror_cells-->80<!--/c--> microcontroller cells.
+
+Every cell is in [docs/results/rq1.md](docs/results/rq1.md).
+
+## Protections and their cost (RQ3)
+
+For the <!--c:rq3_functions-->10<!--/c--> functions that branch somewhere in RQ2, the repository builds four variants that libraries deploy or papers propose, and compares them with the plain form. The two value barriers follow the libraries' own sources at pinned tags: an empty inline-assembly statement on the mask, as in BoringSSL `value_barrier_w`, Mbed TLS and mlkem-native, and an XOR with a volatile global that holds zero, the fallback of Mbed TLS and mlkem-native. The two flag sets are those of S3 and of S3 extended by S4. `__builtin_ct_select` is not available in any of the four compilers.
+
+| Variant | Cortex-M0+ | RV32IMC | Removed | Introduced | Median code size (M0+) | Median executed instructions (M0+) |
+|---|---|---|---|---|---|---|
+| plain | <!--c:rq3_violations_plain_m0plus-->128<!--/c--> | <!--c:rq3_violations_plain_rv32imc-->82<!--/c--> | | | | |
+| empty asm barrier | <!--c:rq3_violations_asm_barrier_m0plus-->81<!--/c--> | <!--c:rq3_violations_asm_barrier_rv32imc-->20<!--/c--> | <!--c:rq3_removed_asm_barrier-->109<!--/c--> | <!--c:rq3_introduced_asm_barrier-->0<!--/c--> | <!--c:rq3_size_median_asm_barrier_m0plus-->+12.5%<!--/c--> | <!--c:rq3_insns_median_asm_barrier_m0plus-->+16.7%<!--/c--> |
+| volatile barrier | <!--c:rq3_violations_volatile_barrier_m0plus-->81<!--/c--> | <!--c:rq3_violations_volatile_barrier_rv32imc-->20<!--/c--> | <!--c:rq3_removed_volatile_barrier-->109<!--/c--> | <!--c:rq3_introduced_volatile_barrier-->0<!--/c--> | <!--c:rq3_size_median_volatile_barrier_m0plus-->+60.0%<!--/c--> | <!--c:rq3_insns_median_volatile_barrier_m0plus-->+66.7%<!--/c--> |
+| S3 flags | <!--c:rq3_violations_flags_gm_m0plus-->128<!--/c--> | <!--c:rq3_violations_flags_gm_rv32imc-->82<!--/c--> | <!--c:rq3_removed_flags_gm-->0<!--/c--> | <!--c:rq3_introduced_flags_gm-->0<!--/c--> | <!--c:rq3_size_median_flags_gm_m0plus-->+0.0%<!--/c--> | <!--c:rq3_insns_median_flags_gm_m0plus-->+0.0%<!--/c--> |
+| S3 and S4 flags | <!--c:rq3_violations_flags_gm_ctgrep_m0plus-->128<!--/c--> | <!--c:rq3_violations_flags_gm_ctgrep_rv32imc-->82<!--/c--> | <!--c:rq3_removed_flags_gm_ctgrep-->0<!--/c--> | <!--c:rq3_introduced_flags_gm_ctgrep-->0<!--/c--> | <!--c:rq3_size_median_flags_gm_ctgrep_m0plus-->+0.0%<!--/c--> | <!--c:rq3_insns_median_flags_gm_ctgrep_m0plus-->+0.0%<!--/c--> |
+
+Violating cells of <!--c:rq3_cells_per_profile-->200<!--/c--> per profile, violations removed and introduced over all profiles, and the median change against the plain form. The Cortex-M4 and the Cortex-M33 have no violation in any variant. All costs, per profile, are in [docs/results/rq3.md](docs/results/rq3.md).
+
+- **The flag sets remove none of the violations here.** With the S3 flags the object code is the same as the plain form in <!--c:rq3_same_object_flags_gm-->788<!--/c--> of <!--c:rq3_cells_per_variant-->800<!--/c--> cells, and with the S3 and S4 flags in <!--c:rq3_same_object_flags_gm_ctgrep-->788<!--/c-->. On x86-64 the same S3 flags do remove the Clangover branch, as S3 reports (expectation E9 in RQ1: <!--c:rq1_status_E9-->reproduced<!--/c-->). This fits the observation of S4 that, on targets without conditional moves, the expansion of a `select` into a branch introduces violations (S4 Section 7.1, Table 4). This repository did not trace which pass makes each branch.
+- **The barriers remove about half of the violations** (<!--c:rq3_removed_asm_barrier-->109<!--/c--> of <!--c:rq3_violations_plain-->210<!--/c--> each) and introduce none. They remove all violations of <!--c:rq3_barrier_functions_all-->5<!--/c--> functions, some of <!--c:rq3_barrier_functions_some-->3<!--/c--> and none of <!--c:rq3_barrier_functions_none-->2<!--/c-->.
+- **A barrier only protects what comes after it.** Two cases were inspected in the disassembly (clang 23.1.7, `-O2`). In `ct_add128` on RV32IMC the branch is part of the 64-bit comparison that computes the carry: the code compares the upper words with `beq` before it takes the carry, and the barrier only receives the result. In `ct_is_zero_mask` the barrier sits on the returned mask, where the empty asm barrier does not change the object code in any of its <!--c:rq3_same_object_asm_barrier_ct_is_zero_mask-->80<!--/c--> cells. BoringSSL's `constant_time_is_zero_w`, which this function mirrors, has no barrier. The other cases that keep a violation were not inspected one by one.
+- **The volatile barrier costs more than the empty asm barrier**, because it loads the global from memory: median code size <!--c:rq3_size_median_volatile_barrier_m0plus-->+60.0%<!--/c--> against <!--c:rq3_size_median_asm_barrier_m0plus-->+12.5%<!--/c--> on the Cortex-M0+. The functions are small, so a few instructions are a large share.
+
+## How it works
+
+**Corpus.** <!--c:rq2_functions-->17<!--/c--> small C functions in [corpus/tierA/](corpus/tierA/), each written the way a library expresses a selection, comparison or conditional update, with a comment that names the library code or paper section it mirrors. The manifest in [ctmcu/functions.py](ctmcu/functions.py) lists each function's secret and public parameters, buffer sizes and a Python reference for the output check. `CTM_BARRIER32` and `CTM_BARRIER64` in [corpus/ctm.h](corpus/ctm.h) mark where a library would put a value barrier.
+
+**Targets and compilers.**
+
+| Profile | Target | Flags |
+|---|---|---|
+| Cortex-M0+ | `thumbv6m-none-eabi` | `-mcpu=cortex-m0plus -mfloat-abi=soft` |
+| Cortex-M4 | `thumbv7em-none-eabi` | `-mcpu=cortex-m4 -mfloat-abi=soft` |
+| Cortex-M33 | `thumbv8m.main-none-eabi` | `-mcpu=cortex-m33 -mfloat-abi=soft` |
+| RV32IMC | `riscv32-unknown-elf` | `-march=rv32imc -mabi=ilp32 -msmall-data-limit=0` |
+
+Every cell also uses `-std=c11 -ffreestanding -fno-stack-protector -fno-pic -fno-common -fomit-frame-pointer`. The compilers are the LLVM release binaries of clang 15.0.6, 17.0.6 and 23.1.7 and the clang 18.1.3 of Ubuntu 24.04, each pinned by SHA-256 in [config/toolchains.json](config/toolchains.json). All cells are linked by the same `ld.lld` with [config/ld/cell.ld](config/ld/cell.ld), so differences in the code come only from the compiler. For every cell the real compiler invocation is read back with `-###` and checked, so a default that a driver adds on its own cannot slip in. x86-64 and 64-bit RISC-V serve only as bridges to the published case.
+
+**Detectors.** D1 runs each linked function in the Unicorn emulator with <!--c:rq2_runs_min-->27<!--/c--> to <!--c:rq2_runs_max-->32<!--/c--> different secrets and the same public inputs, records the address of every executed instruction and reports a violation when two runs differ. Each run also checks the outputs against the Python reference. D2 disassembles the function with Capstone and lists every conditional branch, IT block, indirect jump and call. Every D1 violation must point at an instruction on D2's list, and a function with an empty list must be clean in D1: <!--c:rq2_inconsistent-->0<!--/c--> of <!--c:rq2_cells-->1360<!--/c--> RQ2 cells break this rule. D3 runs x86-64 cells under Valgrind's Memcheck with the secret marked as undefined (S11). [docs/primer.md](docs/primer.md) explains all three.
+
+**Checks that can fail.** Hand-written assembly controls on every profile: a branch on the secret (must be flagged), a branch-free select (must be clean), a branch on a public input (must be clean) and, on the Cortex-M4 and the Cortex-M33, an IT-block select (must be clean). Sixteen planted faults (`P01` to `P16`, switched on with `CTMCU_PLANT`) each make the check that is predicted to catch them fail. Building a cell twice gives the same object code, and running every matrix twice gives the same verdicts. Each phase ends with `scripts/gate.sh N`, which appends its result to [docs/verification-log.md](docs/verification-log.md).
+
+## Limitations
+
+- The detectors see control flow only. They say nothing about secret-dependent memory addresses, data-dependent instruction latency (multiplication and division on some cores), caches, branch predictors or power.
+- A clean cell is evidence for the tested inputs, not a proof.
+- Objects are built freestanding with the stated flags and linked with one linker script, not inside a vendor SDK. Link-time optimisation is not used.
+- All four profiles run in Unicorn, so no profile had to be checked with D2 alone. Unicorn does not report a skipped instruction inside an IT block, and its Cortex-M0 model executes IT without a fault. D1 corrects the first and D2 checks the ARMv6-M instruction set for the second (both are covered by self-tests).
+- The barrier variants put the barrier where each corpus function places `CTM_BARRIER32` or `CTM_BARRIER64`. Other placements may behave differently.
+- The corpus is small and was written for this study. Functions compiled unchanged from library releases, GCC and further profiles (RV32 with Zicond, AArch64) were not done.
+- The Kyber case is tested at the fix commit 9b8d306, not at the current head of the repository.
+- The clang 18.1.3 of Ubuntu may carry distribution patches.
+- Questions this repository is unsure about, from reading the papers, are listed at the end of [docs/background.md](docs/background.md).
+
+## Reproduce everything
+
+Needs Linux on x86-64 with Python 3.13 (the version tested), git, Valgrind, the clang 18.1.3 of Ubuntu 24.04 (package `clang-18` with `lld-18` and `llvm-18`, checked by SHA-256), about 6 GB of disk and two CPUs.
+
+```
+make setup   # fetch the pinned LLVM releases (about 3.8 GB) and the library sources, create .venv from requirements.lock
+make gates   # run gates 0 to 4 and 6: controls, planted faults, every matrix twice, the recompute and claims checks
+```
+
+The gates take about fifteen minutes on two CPUs. `make matrix` runs only the cells that are missing from `results/`, so deleting a results file and running it again rebuilds that matrix from scratch.
+
+## Repository layout
+
+```
+corpus/          Tier A functions and ctm.h (barrier macros)
+controls/        hand-written assembly controls per architecture
+runtime/         freestanding helpers linked into every cell (memcpy, 64-bit helpers)
+ctmcu/           the harness: build, D1 emulate, D2 static, D3 native, inputs, matrix, self-tests, planted faults
+scripts/         command line, fetch scripts, gates, recompute scripts, prose check, primer listing
+config/          toolchains, sources, matrix, expected verdicts, linker script
+results/         one JSON line per cell: cells.jsonl (RQ2), cases.jsonl (RQ1), protections.jsonl (RQ3)
+docs/            primer, background, sources, results tables, heat map, claims, review, verification log
+tests/           unit tests of the references, the comparison logic and the prose check
+```
+
+## References
+
+The full list, with what was taken from each source and how much of it was read, is in [docs/sources.md](docs/sources.md).
+
+- S1. M. Schneider, D. Lain, I. Puddu, N. Dutly and S. Čapkun. Breaking Bad: How Compilers Break Constant-Time Implementations. ASIA CCS 2025. doi:10.1145/3708821.3733909.
+- S2. L. Gerlach, R. Pietsch and M. Schwarz. Do Compilers Break Constant-time Guarantees? Financial Cryptography and Data Security 2025.
+- S3. A. Geimer and C. Maurice. Fun with flags: How Compilers Break and Fix Constant-Time Code. arXiv:2507.06112.
+- S4. J. Liu, L. Martínez Gavier, Z. Zhang, M. Böhme and G. Barthe. Analyzing Compiler-induced Constant-time Violations with Compiler at Scale. IACR ePrint 2026/2653, IEEE S&P 2027.
+- S5. The Clangover report on the Kyber reference implementation (2024).
+- S6. pq-crystals/kyber commit 9b8d306 (3 June 2024).
+
+## Licence
+
+MIT for the code of this repository ([LICENSE](LICENSE)). Library sources are fetched at pinned commits and tags by `scripts/fetch_sources.py` and never committed. Their licences are recorded in [config/sources.json](config/sources.json).
+
+## Citation
+
+See [CITATION.cff](CITATION.cff).

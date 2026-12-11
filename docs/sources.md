@@ -68,6 +68,48 @@ pq-crystals/kyber, commit [9b8d306](https://github.com/pq-crystals/kyber/commit/
 
 - Opened: 10 Dec 2026. Mark: **read in part** (the barrier sections only).
 
+## Architecture and tool manuals (for the primer and the README)
+
+### S7. Arm Cortex-M0+ Technical Reference Manual, r0p1
+
+Arm, ARM DDI 0484C, section 3.3 "Instruction set summary". https://developer.arm.com/documentation/ddi0484/c/Programmers-Model/Instruction-set-summary (served from support.arm.com).
+
+- Opened: 11 Dec 2026, live page in a browser.
+- Taken: the ARMv6-M instruction set has the 16-bit Thumb instructions of ARMv7-M except CBZ, CBNZ and IT, plus six 32-bit instructions. A conditional branch takes 2 cycles when taken and 1 when not taken (Table 3.1 and its note e).
+- Mark: **read in part** (section 3.3).
+
+### S8. Arm Cortex-M4 Technical Reference Manual, r0p1
+
+Arm, ARM DDI 0439B, Errata 01, Table 3-1 "Cortex-M4 instruction set summary". https://documentation-service.arm.com/static/5f19dd5320b7cf4bc524d9ae
+
+- Opened: 11 Dec 2026.
+- Taken: the instruction set has IT (If-then-else, 1 cycle). A conditional branch completes in a single cycle when it is not taken (note c).
+- Mark: **read in part** (Table 3-1).
+
+### S9. Arm Cortex-M33 Devices Generic User Guide, r1p0
+
+Arm, document 100235_0100_05_en, issue 05, section 4.11.5 "IT". https://documentation-service.arm.com/static/641b2ec1de84571cc27f3ca3
+
+- Opened: 11 Dec 2026.
+- Taken: the Cortex-M33 instruction set chapter lists IT among the branch and control instructions (section 4.11.5).
+- Mark: **read in part** (the table of contents and the cross-reference to section 4.11.5, not the section itself).
+
+### S10. The RISC-V Instruction Set Manual, Volume I, "Zicond" extension, version 1.0.0
+
+RISC-V International, ISA specifications 20240411, section 11.1 (https://docs.riscv.org/reference/isa/v20240411/unpriv/zicond.html), and 20260120, section 10.1 (https://docs.riscv.org/reference/isa/v20260120/unpriv/zicond.html).
+
+- Opened: 11 Dec 2026.
+- Taken: the base RISC-V instruction set lacks conditional arithmetic, conditional select and conditional move (introduction of the 20240411 version). Zicond adds two instructions, `czero.eqz` and `czero.nez`, for branchless conditional operations (20260120 version).
+- Mark: **read in part** (the Zicond chapter).
+
+### S11. Valgrind user manual, Memcheck
+
+Valgrind developers, "Memcheck: a memory error detector", sections 4.2.2 and 4.7. https://valgrind.org/docs/manual/mc-manual.html
+
+- Opened: 11 Dec 2026.
+- Taken: Memcheck reports "Conditional jump or move depends on uninitialised value(s)" when a program decides on a value that is not defined (4.2.2). The client request VALGRIND_MAKE_MEM_UNDEFINED marks a memory range as accessible but undefined (4.7). D3 marks the secret this way.
+- Mark: **read in part** (sections 4.2.2 and 4.7).
+
 ## Compiler facts
 
 - `__builtin_ct_select`: proposed for Clang in llvm-project pull request 166703 and described by Trail of Bits on 2 Dec 2025. Checked on 10 Dec 2026 with `__has_builtin` in all four tested compilers: not available. **read in part**.

@@ -1,0 +1,80 @@
+# Primer: constant-time code, compilers and the two detectors
+
+This page explains the idea behind the repository on one small function. Sources are labelled S1 to S11 and listed in [sources.md](sources.md). Statements about this repository point to its files.
+
+## 1. Why a branch on a secret matters
+
+On a Cortex-M0+, a conditional branch takes two cycles when it is taken and one cycle when it is not (S7, Table 3.1). If a program branches on a bit of a key, its running time can therefore depend on that bit. Cryptographic code avoids this by a programming discipline usually called constant-time: no branch and no memory address may depend on a secret (the properties that S1 measures, Section 4.2), and no instruction with a variable running time may take a secret operand (S2 also checks these, Sections 3 and 4). The four papers this repository builds on study how compiled code keeps these rules (S1 to S4, summarised in [background.md](background.md)).
+
+Instead of `if (bit) r = a; else r = b;`, constant-time code computes a mask and selects with bitwise operations. This is the first function of the corpus ([a01_sel_and_or.c](../corpus/tierA/a01_sel_and_or.c)). It mirrors the select of S1 Figure 1(b) and `constant_time_select_w` of BoringSSL. The mask is all ones when bit 0 of `bit` is 1 and all zeros when it is 0:
+
+```c
+uint32_t ct_sel_and_or(uint32_t bit, uint32_t a, uint32_t b)
+{
+    uint32_t mask = CTM_BARRIER32(-(bit & 1u));
+    return (a & mask) | (b & ~mask);
+}
+```
+
+In the plain variant `CTM_BARRIER32(x)` is just `x` ([ctm.h](../corpus/ctm.h)). The source has no branch.
+
+## 2. Why a compiler may put a branch back
+
+An optimising compiler is free to replace this arithmetic by any code with the same result. LLVM recognises the mask pattern and turns it into its `select` instruction, which means "pick a or b depending on a condition" (S1 Section 7, S3 Section IV-A). The backend for each target then decides how to implement the `select`:
+
+- x86-64 has a conditional move instruction, `cmov`, which the x86 cmov conversion of S3 (Section IV-A) works on. The Cortex-M4 and the Cortex-M33 have the IT instruction, which makes the instructions that follow it conditional (S8, S9).
+- ARMv6-M, the architecture of the Cortex-M0+, has no IT instruction (S7). The base RISC-V instruction set has no conditional move or select. The Zicond extension adds two instructions for this, but the RV32IMC profile used here does not include it (S10).
+- On targets without such instructions, LLVM expands a `select` into a branch. S4 lists this expansion among the passes that introduce violations (S4 Section 7.1, Table 4). Other passes can also turn a select into a branch, among them the x86 cmov conversion (S3 Section IV-A), SelectOptimize and CodeGenPrepare (S4 Section 7.1, Table 4).
+
+## 3. The worked example
+
+The same source, built by clang 23.1.7 at `-O2` for three profiles with the flags of a matrix cell. The listings below are shortened from [primer-listings.txt](primer-listings.txt), which `scripts/primer_listing.py` writes:
+
+```
+== m0plus (Cortex-M0+)
+   10000:  lsls  r0, r0, #0x1f
+   10002:  beq   0x10006
+   10004:  mov   r2, r1
+   10006:  mov   r0, r2
+   10008:  bx    lr
+
+== m4 (Cortex-M4)
+   10000:  lsls  r0, r0, #0x1f
+   10002:  it    eq
+   10004:  moveq r1, r2
+   10006:  mov   r0, r1
+   10008:  bx    lr
+
+== rv32imc
+   10000:  andi  a0, a0, 0x1
+   10002:  beqz  a0, 0x10006
+   10004:  mv    a2, a1
+   10006:  mv    a0, a2
+   10008:  ret
+```
+
+On the Cortex-M0+, `lsls` shifts bit 0 of `bit` into the top bit and sets the zero flag when bit 0 is 0. Then `beq` jumps over `mov r2, r1` exactly when bit 0 is 0. With bit 0 set the processor executes five instructions, with bit 0 clear it executes four. The RV32IMC code has the same shape with `beqz`.
+
+On the Cortex-M4, `it eq` makes the next instruction conditional. `moveq r1, r2` changes `r1` only when the zero flag is set, and the instructions follow each other in the same order whatever the value of `bit`.
+
+What the detectors report for these three cells (from `results/cells.jsonl`):
+
+| Profile | D1 verdict | Executed instructions | First divergence |
+|---|---|---|---|
+| Cortex-M0+ | <!--c:primer_d1_m0plus-->violation<!--/c--> | <!--c:primer_insns_m0plus-->4 or 5<!--/c--> | after <!--c:primer_branch_m0plus-->0x10002<!--/c-->, next <!--c:primer_next_m0plus-->0x10006 and 0x10004<!--/c--> |
+| Cortex-M4 | <!--c:primer_d1_m4-->clean<!--/c--> | <!--c:primer_insns_m4-->5<!--/c--> | none |
+| RV32IMC | <!--c:primer_d1_rv32imc-->violation<!--/c--> | <!--c:primer_insns_rv32imc-->4 or 5<!--/c--> | after <!--c:primer_branch_rv32imc-->0x10002<!--/c-->, next <!--c:primer_next_rv32imc-->0x10006 and 0x10004<!--/c--> |
+
+## 4. How the detectors decide
+
+**D1, dynamic ([emulate.py](../ctmcu/emulate.py)).** The linked function is loaded into the Unicorn emulator for its profile and called under the target's calling convention. Public arguments keep one fixed value. Secret arguments take structured extremes (all zero, all one, single-bit differences, equal and unequal buffers) and 24 random values from a seed that depends only on the function name ([inputs.py](../ctmcu/inputs.py)). That gives <!--c:rq2_runs_min-->27<!--/c--> to <!--c:rq2_runs_max-->32<!--/c--> runs per cell. Each run records the address of every executed instruction. If two runs give different address sequences, the cell is a violation, and the first point where they part is stored. Every run also compares the function's outputs with a reference written in Python ([functions.py](../ctmcu/functions.py)), so a harness that runs the wrong code fails.
+
+One detail matters for the Cortex-M profiles. Unicorn does not report an instruction inside an IT block whose condition fails, although the instruction is still part of the block. D1 puts such instructions back into the trace (`normalise` in emulate.py). The self-test `it_normalisation_needed` shows that without this step the hand-written IT select of [arm_it.S](../controls/arm_it.S) would look like a violation.
+
+**D2, static ([static.py](../ctmcu/static.py)).** The function is disassembled with Capstone. D2 lists conditional branches, IT blocks and other conditionally executed instructions, indirect jumps and calls. The two detectors check each other in every cell: when D1 reports a violation, the instruction where the traces part must be on D2's list (or be inside a function that D2 lists a call to), and when D2 lists no candidate, D1 must be clean. On the Cortex-M0+ profile D2 also flags any instruction that ARMv6-M does not have, which makes the cell invalid, because Unicorn's Cortex-M0 model executes IT without a fault (self-test `isa_m0plus`).
+
+**D3, native, x86-64 only ([native.py](../ctmcu/native.py)).** The function runs natively under Valgrind's Memcheck, with the secret marked as undefined through the client request `VALGRIND_MAKE_MEM_UNDEFINED`. Memcheck then reports "Conditional jump or move depends on uninitialised value(s)" when the code decides on the secret (S11). D3 checks D1 on the replicated case.
+
+## 5. What a verdict means
+
+A violation means that two of the tested secrets made the processor take different paths through the function. A clean verdict means that no tested pair did. It is evidence for these inputs, not a proof for all inputs. The detectors look at control flow only, not at memory addresses, instruction latency, caches or power.
