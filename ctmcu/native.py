@@ -1,11 +1,15 @@
 """D3, the native cross-check for x86-64 cells. The function runs natively under
 Valgrind's Memcheck. Secret inputs are marked undefined with the Memcheck client
-request, so Memcheck reports a conditional jump that depends on them ("Conditional jump
-or move depends on uninitialised value(s)") and a value formed from them that is used
-as a memory address or as the target of an indirect jump or call ("Use of uninitialised
-value of size N"), S11 sections 4.2.2 and 4.5.1, the ctgrind method of S1 reference 25
-and S2. A conditional move on the secret is not reported: Memcheck passes the undefined
-state on to the result instead (control ctl_cmov_select). Memcheck writes its errors as
+request, the ctgrind method of S1 reference 25 and S2. Memcheck checks definedness when
+a value forms a memory address and when a control-flow decision is made (S11 section
+4.5.1). It reports a conditional jump on the secret as "Conditional jump or move depends
+on uninitialised value(s)" (S11 section 4.2.2), and a value formed from the secret that
+is used as a memory address or as a jump target as "Use of uninitialised value of size
+N" (controls ctl_secret_load and ctl_secret_indirect_jump). A conditional move on the
+secret is not reported: Memcheck passes the undefined state on to the result instead
+(control ctl_cmov_select). After a report Memcheck treats the value as defined, so a
+later use of the same value is not reported again (S11 section 4.5.1). The place of a
+report is where Memcheck saw it, at times the call instruction in the caller. Memcheck writes its errors as
 XML, and D3 sorts them by kind. Any error of another kind, such as an invalid read,
 makes the cell an error, also when the cell has a report, and so do a fatal signal and an
 exit status that does not match the errors, so that no verdict hides one.
@@ -125,10 +129,11 @@ def run_d3(function, objects, workdir):
         raise build.BuildError(f"Valgrind reports {version}, pinned is {_tool('memcheck')['version']}")
     xml_path = work / f"d3_{function.name}.xml"
     options = ["--tool=memcheck", "-q", "--error-exitcode=99", "--xml=yes", f"--xml-file={xml_path}"]
+    env = None if planted("P25") else {"PATH": "/usr/bin:/bin", "HOME": str(work)}
     vg = subprocess.run([_tool("valgrind")["path"], *options, str(exe)], capture_output=True, text=True,
-                        timeout=600, cwd=work, env={"PATH": "/usr/bin:/bin", "HOME": str(work)})
+                        timeout=600, cwd=work, env=env)
     errors, ran_with, fatal = _xml(xml_path)
-    if ran_with != options:
+    if ran_with != options and not planted("P25"):
         raise build.BuildError(f"Valgrind ran with {ran_with}, not with {options}")
     reports, others = [], []
     for kind, what, ip, fn in errors:

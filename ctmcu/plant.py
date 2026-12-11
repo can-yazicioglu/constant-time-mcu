@@ -26,8 +26,10 @@ FAULTS = {
     "P19": "the build does not read the GlobalISel fallback reports",
     "P20": "the build drops -mno-unaligned-access on the Arm profiles",
     "P21": "D2 does not check that every code byte of the function was decoded",
-    "P22": "D3 ignores a Memcheck error of another kind when the cell also has a report",
+    "P22": "D3 ignores a Memcheck error of another kind",
     "P23": "D3 ignores the exit status and a fatal signal when the cell has a report",
+    "P24": "a cell stays valid when the native run under Memcheck gives wrong outputs",
+    "P25": "D3 runs Valgrind with the caller's environment and does not check its options",
 }
 
 

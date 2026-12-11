@@ -7,12 +7,12 @@
 2. The self-tests that need no other compiler: the controls on every profile, the IT
    normalisation, the ARMv6-M instruction check, the IT block on Unicorn's Cortex-M0 model,
    the GlobalISel fallback reports, the check for code that D2 cannot decode and the D3
-   check for Memcheck errors of other kinds.
+   checks for Memcheck errors of other kinds, for a clean environment and for wrong outputs.
 3. A small matrix: every RQ2 function on every profile with clang 18.1.3 at -O2, and the
    x86-64 RQ1 cells of clang 18.1.3 with Valgrind. Each cell is built and run again and
    compared with the committed log.
 
-Usage: python3 -I scripts/ci_check.py
+Usage: .venv/bin/python -I scripts/ci_check.py
 """
 import json
 import sys
@@ -26,7 +26,7 @@ from ctmcu import matrix, selftest, toolchains  # noqa: E402
 COMPILER = "ubuntu-clang-18.1.3"
 SELFTESTS = ["controls_verdicts", "controls_outputs", "controls_d2", "controls_d3", "it_normalisation_needed",
              "isa_m0plus", "m0_model_runs_it", "globalisel_fallback_seen", "undecodable_code",
-             "d3_other_errors"]
+             "d3_other_errors", "d3_clean_environment", "d3_wrong_outputs"]
 KEYS = ("object_sha256", "objects_sha256", "runtime_sha256", "harness", "d1", "d1_divergence", "insns_min",
         "insns_max", "d2_candidates", "d2_not_executed", "valid", "consistent", "d3", "d3_reports", "d3_report_counts",
         "d3_other_errors", "d3_valgrind", "d3_exit", "d3_output_mismatches", "d3_fatal_signal")

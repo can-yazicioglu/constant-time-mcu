@@ -1,7 +1,7 @@
 """Self-tests of the harness. Each check prints PASS or FAIL and returns a bool.
 
-Run one check: python -I -m ctmcu.selftest NAME. The exit code is 0 for PASS and 1 for
-FAIL. The gates use these checks directly, and run them again with each planted fault
+Run one check: .venv/bin/python -I scripts/ctm.py selftest NAME. The exit code is 0 for
+PASS and 1 for FAIL. The gates use these checks directly, and run them again with each planted fault
 switched on, where the predicted check must FAIL.
 """
 import json
@@ -291,6 +291,56 @@ def check_d3_other_errors():
     return not bad, bad
 
 
+def check_d3_clean_environment():
+    """D3 must not take Valgrind options from the caller: with a suppression of every
+    error in VALGRIND_OPTS, the branch on the secret must still be flagged."""
+    import os
+    prof = PROFILES["x86_64"]
+    with tempfile.TemporaryDirectory() as tmp:
+        supp = Path(tmp) / "all.supp"
+        supp.write_text("{\n   all_cond\n   Memcheck:Cond\n   fun:*\n}\n{\n   all_value\n   Memcheck:Value8\n   fun:*\n}\n")
+        ctl = Path(tmp) / "controls.o"
+        build.assemble(prof, ROOT / prof.asm_source, ctl)
+        old = os.environ.get("VALGRIND_OPTS")
+        os.environ["VALGRIND_OPTS"] = f"--suppressions={supp}"
+        try:
+            r = native.run_d3(BY_NAME["ctl_secret_branch"], [ctl], tmp)
+        finally:
+            if old is None:
+                os.environ.pop("VALGRIND_OPTS", None)
+            else:
+                os.environ["VALGRIND_OPTS"] = old
+    ok = r["d3"] == "flagged"
+    return ok, [] if ok else [f"ctl_secret_branch: D3 {r['d3']} with a suppression in VALGRIND_OPTS"]
+
+
+def check_d3_wrong_outputs():
+    """Wrong outputs of the native run under Memcheck must make a cell invalid. tst_wrong
+    returns b whatever the bit, so half of its runs give a wrong output."""
+    prof = PROFILES["x86_64"]
+    src = """    .intel_syntax noprefix
+    .text
+    .globl tst_wrong
+    .type tst_wrong, @function
+tst_wrong:
+    mov eax, edx
+    ret
+    .size tst_wrong, . - tst_wrong
+    .section .note.GNU-stack,"",@progbits
+"""
+    with tempfile.TemporaryDirectory() as tmp:
+        asm = Path(tmp) / "wrong.S"
+        asm.write_text(src)
+        obj = Path(tmp) / "wrong.o"
+        build.assemble(prof, asm, obj)
+        fn = Function("tst_wrong", SELECT_PARAMS, "u32", ref_select, "self-test", "@selftest", tier="control")
+        r = native.run_d3(fn, [obj], tmp)
+    record = {"cc1_checked": True, "isa_problems": [], "output_mismatches": 0, "d1": "clean", "outputs_checked": 1,
+              "globalisel_fallback": False, **r}
+    ok = r["d3_output_mismatches"] > 0 and not cell.validity(record)
+    return ok, [] if ok else [f"tst_wrong: {r['d3_output_mismatches']} wrong outputs, valid {cell.validity(record)}"]
+
+
 def check_literal_pool():
     """A literal pool inside Arm code must not be decoded as instructions. This cell has
     one right after the function (found in the first matrix run)."""
@@ -315,6 +365,8 @@ CHECKS = {
     "globalisel_fallback_seen": check_globalisel_fallback_seen,
     "undecodable_code": check_undecodable_code,
     "d3_other_errors": check_d3_other_errors,
+    "d3_clean_environment": check_d3_clean_environment,
+    "d3_wrong_outputs": check_d3_wrong_outputs,
     "literal_pool": check_literal_pool,
 }
 

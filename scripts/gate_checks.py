@@ -103,6 +103,8 @@ PLANTED_PREDICTIONS = {
     "P21": "undecodable_code",
     "P22": "d3_other_errors",
     "P23": "d3_other_errors",
+    "P24": "d3_wrong_outputs",
+    "P25": "d3_clean_environment",
 }
 
 
@@ -116,19 +118,32 @@ def _selftest(names, plant=None):
                           text=True, env=env)
 
 
+def _selftest_names():
+    sys.path.insert(0, str(ROOT))
+    from ctmcu import selftest
+    return list(selftest.CHECKS)
+
+
 def g1_selftest():
     r = _selftest([])
+    names = _selftest_names()
     lines = [ln for ln in r.stdout.splitlines() if ln.startswith(("PASS", "FAIL"))]
     fails = [ln[:120] for ln in lines if ln.startswith("FAIL")]
-    return r.returncode == 0 and len(lines) >= 10, f"{len(lines)} checks, failing: {fails or 'none'}"
+    ok = r.returncode == 0 and [ln.split()[1].rstrip(":") for ln in lines] == names
+    return ok, f"{len(lines)} of {len(names)} checks, failing: {fails or 'none'}"
 
 
 def g1_planted_faults():
-    missed = []
+    """Each fault must make its predicted check fail with a detection message, not with an
+    error inside the check, and the predicted check must exist."""
+    names, missed = _selftest_names(), []
     for fault, check in PLANTED_PREDICTIONS.items():
         r = _selftest([check], plant=fault)
-        if r.returncode == 0:
-            missed.append(f"{fault} not caught by {check}")
+        line = next((ln for ln in r.stdout.splitlines() if ln.startswith(("PASS", "FAIL"))), "")
+        if check not in names:
+            missed.append(f"{fault}: no check {check}")
+        elif r.returncode == 0 or not line.startswith(f"FAIL {check}") or "error:" in line:
+            missed.append(f"{fault} not caught by {check}: {line[:100] or r.stderr[-100:]}")
     return not missed, f"{len(PLANTED_PREDICTIONS)} faults, each failing its predicted check: {missed or 'all caught'}"
 
 

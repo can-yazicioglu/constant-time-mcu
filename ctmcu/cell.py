@@ -242,8 +242,17 @@ def run(spec, workdir=None, d3=False):
         out["compiler_version"] = toolchains.compiler_version(spec["compiler"])
         out["compiler_sha256"] = toolchains.compiler_sha256(spec["compiler"])
     out.update(record)
-    out["valid"] = (record.get("cc1_checked", True) and not record["isa_problems"]
-                    and not record["output_mismatches"] and record["d1"] != "error"
-                    and record["outputs_checked"] > 0 and not record["globalisel_fallback"]
-                    and record.get("d3") != "error" and not record.get("d3_output_mismatches"))
+    out["valid"] = validity(record)
     return out
+
+
+def validity(record):
+    """A cell is valid when its real compiler invocation was checked, its code uses only
+    the instructions of its profile, D2 decoded all of it, its outputs match the reference
+    in D1 and, for x86-64, under Memcheck, D1 ran without error, no GlobalISel fallback
+    touched the function and D3 did not end in an error."""
+    d3_outputs_ok = not record.get("d3_output_mismatches") or planted("P24")
+    return bool(record.get("cc1_checked", True) and not record["isa_problems"]
+                and not record["output_mismatches"] and record["d1"] != "error"
+                and record["outputs_checked"] > 0 and not record["globalisel_fallback"]
+                and record.get("d3") != "error" and d3_outputs_ok)
