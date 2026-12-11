@@ -1,6 +1,6 @@
 # Background: what the four papers measured
 
-This file summarises, in this repository's own words, what each paper did and found. Section numbers point into the versions listed in [sources.md](sources.md). Nothing here is copied from the papers. These notes were checked against the full texts in a second reading on 10 Dec 2026, which corrected four statements before the first commit.
+This file summarises, in this repository's own words, what each paper did and found. Section numbers point into the versions listed in [sources.md](sources.md). Nothing here is copied from the papers. These notes were checked against the full texts in a second reading on 10 Dec 2026, which corrected four statements before the first commit. A review round on 11 Dec 2026 corrected more of them, see [review.md](review.md).
 
 ## S1. Breaking Bad (Schneider et al., ASIA CCS 2025)
 
@@ -20,9 +20,9 @@ This file summarises, in this repository's own words, what each paper did and fo
 
 **How.** DOCC, a pipeline of increasing cost: Dudect with performance counters, then DATA and Ctgrind, then Pitchfork symbolic execution, with optional binary rewriting for variable-time instructions, debranching, speculation emulation and coverage (Sections 3 and 4).
 
-**Scope.** x86 only (Section 3). Compilers gcc, clang, icc or icx, aocc, tcc, CompCert and zig cc, versions not stated. Levels -O1, -O2, -O3, -Ofast and -Os, plus -Obranchless for CompCert (Section 4).
+**Scope.** x86 only (Section 3). Compilers gcc, clang, icc or icx, aocc, tcc, CompCert and zig cc, versions not stated. Levels -O1, -O2, -O3, -Ofast and -Os, plus -Obranchless for CompCert (Section 4). Figure 3b also shows -O0.
 
-**Findings.** 312 of 2,525 building-block test cases are not data-oblivious (Section 5.1). Building blocks change status in both directions after compilation (Section 5.1). OpenSSL AES with `no-asm` has key-dependent memory accesses (Section 5.2).
+**Findings.** 312 of 2,525 building-block test cases are not data-oblivious (Section 5.1). Building blocks change status in both directions after compilation (Section 5.1). OpenSSL AES built with `no-asm` has key-dependent memory accesses (Section 1). Section 5.2 calls this behaviour of `no-asm` non-data-oblivious.
 
 **Not covered.** No architecture other than x86, no evaluation of value barriers.
 
@@ -30,33 +30,33 @@ This file summarises, in this repository's own words, what each paper did and fo
 
 **What was measured.** Which optimisation passes introduce constant-time violations, and whether disabling them with flags removes the violations (Sections III to V).
 
-**How.** Microwalk on x86-64 binaries built with LLVM 12 and 18 and GCC 9 and 13 at -O3 and -Os, comparing vulnerable source lines across versions. Benchmarks from BearSSL, Mbed TLS and toy examples, among them Kyber's `poly_frommsg` (Section III).
+**How.** Microwalk on x86-64 binaries built with LLVM 12 and 18 and GCC 9 and 13 at -O3 and -Os, comparing vulnerable source lines across versions. Benchmarks from BearSSL, Mbed TLS and toy examples, among them Kyber's `poly_frommsg`. The toy examples are compiled with loop unrolling and vectorisation disabled (Section III-B).
 
-**Findings.** LLVM 18 adds violations in BearSSL's RSA and ECDSA table accesses and in `poly_frommsg`, which LLVM 12 does not (Section III-C). For LLVM the responsible passes are loop unswitching, loop vectorisation and the x86 cmov conversion, after InstCombine has formed a `select` (Section IV-A). For GCC: jump threading, path splitting and loop unswitching around the ternary operator (Section IV-B). Disabling them with `-mllvm --x86-cmov-converter=false -mllvm --disable-cgp-select2branch=true -mllvm --unswitch-threshold=1 -fno-vectorize` for LLVM, and `-fno-unswitch-loops -fno-thread-jumps -fno-split-paths` for GCC, removes all compiler-introduced violations in their benchmark at a small cost (Section V).
+**Findings.** LLVM 18 adds violations in BearSSL's RSA and ECDSA table accesses and in `poly_frommsg`, which LLVM 12 does not (Section III-C). For LLVM the responsible passes are loop unswitching, loop vectorisation and the x86 cmov conversion, after InstCombine has formed a `select` (Section IV-A). The cmov conversion causes the `poly_frommsg` violation (Section IV-A). For GCC: jump threading, path splitting and loop unswitching around the ternary operator (Section IV-B). Disabling them with `-mllvm --x86-cmov-converter=false -mllvm --disable-cgp-select2branch=true -mllvm --unswitch-threshold=1 -fno-vectorize` for LLVM, and `-fno-unswitch-loops -fno-thread-jumps -fno-split-paths` for GCC, removes all compiler-introduced violations in their benchmark at a small cost (Section V). The first two LLVM options switch off the cmov conversion in the x86 back end and in CodeGenPrepare. The flags are evaluated with LLVM 18 and GCC 13 at -O3 (Table III).
 
 **Not covered.** Only x86-64 (Microwalk handles 64-bit binaries only, Section III-C).
 
-## S4. CTGREP (Liu et al., S&P 2027)
+## S4. CTGREP (Liu et al., IEEE S&P 2027, minor revision)
 
 **What was measured.** Where, how and under which configurations LLVM introduces potential constant-time violations in seven whole libraries (Sections 4 to 8).
 
 **How.** An instrumented LLVM records branches and conditionally computed addresses before and after every pass. A branch present in the final Machine IR but not in the unoptimised IR is a potential control-flow violation. Secret dependence is confirmed afterwards (Section 4).
 
-**Scope.** Clang 14, 18 and 20. Platforms AArch64, 64-bit RISC-V, x86-64, 32-bit ARM, MIPS32EL and MIPS64 (Section 5.1). About 4,300 concrete flags tested with each of -O0 to -Oz (Section 5.1).
+**Scope.** Clang 14, 18 and 20, with the qualitative evaluation on Clang 18 (Section 5.1). Platforms AArch64, 64-bit RISC-V, x86-64, 32-bit ARM, MIPS32EL and MIPS64 (Section 5.1). 4,318 concrete flags, each tested with each of -O0 to -Oz on the three libraries of the first phase (Sections 5.1 and 5.2.1). The other four libraries were tested with about 150 flags per compiler version, those that the first phase found problematic (Section 5.2.2).
 
-**Findings.** With Clang 18, 311 potential violations, 225 confirmed to process secrets, 48 cases addressed with developers, two CVEs (Section 6). Eleven problematic passes, seven of them not discussed in S3, among them SelectOptimize, CodeGenPrepare, the pseudo-instruction expansion that turns selects into branches on targets without conditional moves, and the RISC-V and ARM instruction selection (Section 7.1, Table 4). For Clangover its Table 1 lists x86-64 at every level except -O0, RISC-V with `-fglobal-isel` at every level except -O0, and AArch64 at -O3 with two `select` tuning flags (Section 2). The flag mitigation of S3 is extended with `-mllvm --disable-select-optimize=true -mllvm --fast-isel=false`. RISC-V stays more prone to violations, and the authors recommend assembly or volatile there (Section 7.3).
+**Findings.** With Clang 18, 311 potential violations, 225 confirmed to process secrets, 48 cases addressed with developers, two CVEs (Section 6). Eleven problematic passes (Section 7.1, Table 4). Table 4 marks seven of them as not discussed by S3, although the S3 flag set already switches off the select-to-branch conversion of CodeGenPrepare (S3 Section V). Section 7.2 describes these passes: SelectOptimize, which runs by default only on AArch64, CodeGenPrepare, the Finalize ISel pass, which turns pseudo conditional moves into branches on targets without conditional moves such as RISC-V, and the instruction selection of several targets. For Clangover its Table 1 lists x86-64 at every level except -O0, RISC-V with `-fglobal-isel` at every level except -O0, and AArch64 at -O3 with two `select` tuning flags (Section 2). Table 1 and Section 2 name no Clang version and no `-march`. S4 describes the flag set of S3 as a mitigation for x86-64 and extends it for x86-64 with `-mllvm --disable-select-optimize=true -mllvm --fast-isel=false`. RISC-V stays more prone to violations, and the authors recommend assembly or volatile there. For the remaining platforms the extended set removes most of the remaining potential violations (Section 7.3).
 
 **Not covered.** Microcontroller profiles. The 32-bit ARM platform is not described further. Only LLVM.
 
 ## What this repository replicates and what it extends
 
 - **Replication (RQ1).** The Clangover configurations of S5, S3 and S4 Table 1 on x86-64, and the S4 Table 1 configuration on 64-bit RISC-V, with the pre-fix and post-fix Kyber reference code.
-- **Extension (RQ2, RQ3).** None of the four papers targets the Thumb-only M-profile architectures (ARMv6-M, ARMv7E-M, ARMv8-M Mainline) or RV32. None measures how the deployed value barriers (empty inline assembly, volatile global) hold on those profiles, and S3 and S4 evaluate the flag sets on other targets. This repository measures these on a small fixed corpus with four clang versions.
+- **Extension (RQ2, RQ3).** None of the four papers names the Thumb-only M-profile architectures (ARMv6-M, ARMv7E-M, ARMv8-M Mainline) or RV32 among its targets. None measures how the deployed value barriers (empty inline assembly, volatile global) hold on those profiles. S3 evaluates its flag set on x86-64 only, and S4 evaluates the flag sets with BearSSL on its six platforms, without naming the profile of its 32-bit ARM platform (Section 7.3). This repository measures these on a small fixed corpus with four clang versions.
 
 ## Points this repository is unsure about
 
 1. S1 Table 3 (HACL\* `cmovznz4`) does not fully match the text of Section 6.1 for LLVM 15 on riscv64. The text says all levels except -O0, the table marks fewer levels. The symbol legend of the appendix tables is not stated in the text.
 2. S1 gives 14 LLVM versions in Section 4.2 and 13 in the contributions list. The text says RISC-V is supported in 8 of 17 compiler versions.
 3. S2 lists seven compilers in Section 4 and six in the abstract and Figure 3b, and gives different headline totals in different sections.
-4. S4 does not give the exact `-march` or ABI for its 64-bit RISC-V platform, nor which profile its 32-bit ARM platform is.
-5. S5 says plain -O2 and -O3 contain the branch next to vectorised code and that the vectorised path appears to run. Whether a trace-based detector sees a divergence there depends on which path runs for 256 coefficients.
+4. S4 does not give the exact `-march` or ABI for its 64-bit RISC-V platform, nor which profile its 32-bit ARM platform is, nor the Clang version of its Table 1. E3, E6 and E7 assume Clang 18 (S4 Section 5.1).
+5. S5 says plain -O2 and -O3 contain the branch next to vectorised code and that the vectorised path appears to run. Answered by E2 for the builds here: the scalar path runs only when the two buffers overlap, which the function tests on the pointers.

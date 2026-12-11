@@ -18,8 +18,8 @@ M. Schneider, D. Lain, I. Puddu, N. Dutly and S. Čapkun. "Breaking Bad: How Com
 
 L. Gerlach, R. Pietsch and M. Schwarz. "Do Compilers Break Constant-time Guarantees?". Financial Cryptography and Data Security (FC 2025). Venue as listed on the [CISPA publication page](https://cispa.de/en/research/publications/84593-do-compilers-break-constant-time-guarantees-) (checked 10 Dec 2026). Author PDF: [misc0110.net](https://misc0110.net/web/files/docc_fc25.pdf). Artifact: [cispa/constant-time-compilers](https://github.com/cispa/constant-time-compilers).
 
-- Opened: 10 Dec 2026. Read the full text of the author PDF.
-- Taken: the DOCC pipeline and its checkers, the x86 scope, the compilers and optimisation levels, the libraries and versions, the building-block results (Sections 3 to 6 and Appendices A and B).
+- Opened: 10 Dec 2026. Read the full text of the author PDF. Passages quoted in [background.md](background.md) checked again on 11 Dec 2026.
+- Taken: the DOCC pipeline and its checkers, the x86 scope, the compilers and optimisation levels, the libraries and versions, the building-block results, the OpenSSL `no-asm` finding (Sections 1, 3 to 6 and Appendices A and B, Figure 3).
 - Not verified: proceedings volume, page numbers and DOI. The PDF does not print them.
 - Mark: **read in full**.
 
@@ -27,16 +27,16 @@ L. Gerlach, R. Pietsch and M. Schwarz. "Do Compilers Break Constant-time Guarant
 
 A. Geimer and C. Maurice. "Fun with flags: How Compilers Break and Fix Constant-Time Code". arXiv [2507.06112](https://arxiv.org/abs/2507.06112), version 1, 8 Jul 2025. Artifact: Zenodo record 15207769 (not opened, zenodo.org is not reachable from the build machine).
 
-- Opened: 10 Dec 2026. Read the HTML of version 1, the only version on that date.
-- Taken: the Microwalk-based comparison of LLVM 12 and 18 and GCC 9 and 13 at O3 and Os on x86-64, the pass analysis (InstCombine, loop unswitching, loop vectorisation, x86 cmov conversion), the flag-based mitigation and its exact spellings, the observation about poly_frommsg under LLVM 18 (Sections III to V and the appendix).
+- Opened: 10 Dec 2026. Read the HTML of version 1, the only version on that date. Read again on the live page on 11 Dec 2026, when version 1 was still the only version: Sections III-B, III-C, IV-A and V with Tables I and III.
+- Taken: the Microwalk-based comparison of LLVM 12 and 18 and GCC 9 and 13 at O3 and Os on x86-64, the toy examples built with unrolling and vectorisation disabled, the pass analysis (InstCombine, loop unswitching, loop vectorisation, x86 cmov conversion, which causes the poly_frommsg violation), the flag-based mitigation, its exact spellings and its evaluation with LLVM 18 and GCC 13 at O3 (Sections III to V and the appendix).
 - Mark: **read in full**.
 
 ### S4. Liu, Martínez Gavier, Zhang, Böhme and Barthe (S&P 2027)
 
 J. Liu, L. Martínez Gavier, Z. Zhang, M. Böhme and G. Barthe. "Analyzing Compiler-induced Constant-time Violations with Compiler at Scale". IACR Cryptology ePrint Archive, Paper [2026/2653](https://eprint.iacr.org/2026/2653), received 26 Oct 2026, revised 29 Oct 2026, CC BY. Listed there as IEEE Symposium on Security and Privacy 2027 (minor revision). Artifact: [doi.org/10.5281/zenodo.22837955](https://doi.org/10.5281/zenodo.22837955) (not opened).
 
-- Opened: 10 Dec 2026. Read the ePrint page and the full text of the PDF.
-- Taken: the CTGREP method (differential analysis of LLVM IR and Machine IR), the clang versions (14, 18, 20), the six platforms, the eleven passes of its Table 4, the extended flag mitigation, the Clangover configurations of its Table 1 (Sections 2 to 9 and Appendices).
+- Opened: 10 Dec 2026. Read the ePrint page and the full text of the PDF. On 11 Dec 2026 the live version list showed one PDF, of 26 Oct 2026, and a metadata update on 29 Oct 2026, so the PDF read is the current one. Passages used here checked again on that day.
+- Taken: the CTGREP method (differential analysis of LLVM IR and Machine IR), the clang versions (14, 18, 20) and the focus on Clang 18 (Section 5.1), the six platforms, the two phases of flag testing (Section 5.2), the eleven passes of its Table 4 and their descriptions (Sections 7.1 and 7.2), the extended flag mitigation and its evaluation per platform (Section 7.3), the effect of missing conditional moves on RISC-V (Section 8.2), the Clangover configurations of its Table 1 (Section 2) (Sections 2 to 9 and Appendices).
 - Mark: **read in full**.
 
 ## Reports and code history
@@ -54,19 +54,27 @@ A. Purnal. "Compiler-introduced timing leak in Kyber reference implementation". 
 pq-crystals/kyber, commit [9b8d306](https://github.com/pq-crystals/kyber/commit/9b8d30698a3e7449aeb34e62339d4176f11e3c6c) (3 June 2024), parent b628ba7.
 
 - Opened: 10 Dec 2026.
-- Taken: the fix moves the masking into a new function cmov_int16 in verify.c, a separate translation unit. The code at b628ba7 is the pre-fix state.
+- Taken: the fix moves the masking into a new function cmov_int16 in verify.c, a separate translation unit. The code at b628ba7 is the pre-fix state. At both commits, cmov in verify.c applies an empty asm statement to its condition byte before the negation (read in the fetched sources on 11 Dec 2026).
 - Mark: **read in full** (the diff).
 
 ## Library sources read for the protections (fetched by `scripts/fetch_sources.py`, never committed)
 
 | Library | Tag | File | What it shows |
 |---|---|---|---|
-| OpenSSL | openssl-4.1.1 | include/internal/constant_time.h | value_barrier with an empty asm statement, volatile local copy as fallback |
-| BoringSSL | 0.20261208.0 | crypto/internal.h | value_barrier_w with an empty asm statement, applied to the mask in constant_time_select_w |
-| Mbed TLS | v3.6.8 | library/constant_time_impl.h | mbedtls_ct_compiler_opaque with an empty asm statement, XOR with a volatile global zero as fallback, Arm assembly for some primitives |
-| mlkem-native | v2.1.0 | mlkem/src/verify.h | mlk_value_barrier with an empty asm statement, XOR with a volatile global zero as fallback |
+| OpenSSL | openssl-4.1.1 | include/internal/constant_time.h | value_barrier with an empty `__asm__` statement, volatile local copy as fallback |
+| BoringSSL | 0.20261208.0 | crypto/internal.h | value_barrier_w with an empty `__asm__` statement without volatile, applied to the mask in constant_time_select_w |
+| Mbed TLS | v3.6.8 | library/constant_time_impl.h | mbedtls_ct_compiler_opaque with an empty `asm volatile` statement, XOR with a volatile global zero as fallback, Arm assembly for some primitives |
+| mlkem-native | v2.1.0 | mlkem/src/verify.h | mlk_value_barrier with an empty `__asm__ volatile` statement, XOR with a volatile global zero as fallback |
 
-- Opened: 10 Dec 2026. Mark: **read in part** (the barrier sections only).
+- Opened: 10 Dec 2026, the forms of the asm statements checked again on 11 Dec 2026. Mark: **read in part** (the barrier sections only).
+
+### karamel support library of HACL\*
+
+FStarLang/karamel, file krmllib/dist/minimal/FStar_UInt_8_16_32_64.h, branch master, licensed Apache 2.0 and MIT. https://github.com/FStarLang/karamel
+
+- Opened: 11 Dec 2026, read with the web tools, not fetched into the build.
+- Taken: the arithmetic of FStar_UInt64_eq_mask, which the equality mask of `ct_cmovznz_u64` follows in its own form.
+- Mark: **read in part** (that function).
 
 ## Architecture and tool manuals (for the primer and the README)
 
@@ -74,8 +82,8 @@ pq-crystals/kyber, commit [9b8d306](https://github.com/pq-crystals/kyber/commit/
 
 Arm, ARM DDI 0484C, section 3.3 "Instruction set summary". https://developer.arm.com/documentation/ddi0484/c/Programmers-Model/Instruction-set-summary (served from support.arm.com).
 
-- Opened: 11 Dec 2026, live page in a browser.
-- Taken: the ARMv6-M instruction set has the 16-bit Thumb instructions of ARMv7-M except CBZ, CBNZ and IT, plus six 32-bit instructions. A conditional branch takes 2 cycles when taken and 1 when not taken (Table 3.1 and its note e).
+- Opened: 11 Dec 2026, live page in a browser, read again on the same day for the primer.
+- Taken: the ARMv6-M instruction set has the 16-bit Thumb instructions of ARMv7-M except CBZ, CBNZ and IT, plus six 32-bit instructions. A conditional branch takes 2 cycles when taken and 1 when not taken (Table 3.1 and its note e). LSLS and MOV take 1 cycle, BX 2 (Table 3.1), with zero wait states.
 - Mark: **read in part** (section 3.3).
 
 ### S8. Arm Cortex-M4 Technical Reference Manual, r0p1
@@ -90,9 +98,9 @@ Arm, ARM DDI 0439B, Errata 01, Table 3-1 "Cortex-M4 instruction set summary". ht
 
 Arm, document 100235_0100_05_en, issue 05, section 4.11.5 "IT". https://documentation-service.arm.com/static/641b2ec1de84571cc27f3ca3
 
-- Opened: 11 Dec 2026.
-- Taken: the Cortex-M33 instruction set chapter lists IT among the branch and control instructions (section 4.11.5).
-- Mark: **read in part** (the table of contents and the cross-reference to section 4.11.5, not the section itself).
+- Opened: 11 Dec 2026. The section on IT read on the live page (https://developer.arm.com/documentation/100235/0100/The-Cortex-M33-Instruction-Set/Branch-and-control-instructions/IT) on the same day.
+- Taken: the Cortex-M33 instruction set chapter lists IT among the branch and control instructions (section 4.11.5). IT makes up to four following instructions conditional, and an instruction that writes the PC (among them B, BL, BX, BLX, MOV PC and any LDM, LDR or POP that writes the PC) may only be the last instruction of an IT block.
+- Mark: **read in part** (section 4.11.5).
 
 ### S10. The RISC-V Instruction Set Manual, Volume I, "Zicond" extension, version 1.0.0
 
@@ -106,9 +114,9 @@ RISC-V International, ISA specifications 20240411, section 11.1 (https://docs.ri
 
 Valgrind developers, "Memcheck: a memory error detector", sections 4.2.2 and 4.7. https://valgrind.org/docs/manual/mc-manual.html
 
-- Opened: 11 Dec 2026.
-- Taken: Memcheck reports "Conditional jump or move depends on uninitialised value(s)" when a program decides on a value that is not defined (4.2.2). The client request VALGRIND_MAKE_MEM_UNDEFINED marks a memory range as accessible but undefined (4.7). D3 marks the secret this way.
-- Mark: **read in part** (sections 4.2.2 and 4.7).
+- Opened: 11 Dec 2026, read again on the live page on the same day.
+- Taken: Memcheck reports "Conditional jump or move depends on uninitialised value(s)" when a program decides on a value that is not defined (4.2.2). It checks definedness when a value is used to form a memory address, when a control-flow decision is made and at a system call (4.5.1). The client request VALGRIND_MAKE_MEM_UNDEFINED marks a memory range as accessible but undefined (4.7). D3 marks the secret this way.
+- Mark: **read in part** (sections 4.2.2, 4.5.1 and 4.7).
 
 ## Compiler facts
 
