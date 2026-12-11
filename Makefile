@@ -2,7 +2,7 @@
 PY ?= python3
 VENV := .venv/bin/python
 
-.PHONY: check setup gates matrix test listings
+.PHONY: check setup gates matrix test spell listings
 
 check:
 	$(PY) -I scripts/recompute.py --check
@@ -27,6 +27,10 @@ matrix:
 
 test:
 	$(VENV) -m pytest -q tests
+
+# Spelling of the text and the code. `inout` is a parameter direction in ctmcu/functions.py.
+spell:
+	$(VENV) -m codespell_lib -L inout README.md CITATION.cff Makefile docs ctmcu scripts corpus controls config runtime tests
 
 listings:
 	$(VENV) -I scripts/primer_listing.py
