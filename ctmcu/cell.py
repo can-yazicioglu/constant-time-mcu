@@ -164,7 +164,8 @@ def evaluate(spec, image, record, objects_note=None):
                 }
                 break
 
-    consistency = _consistency(fn, sym, d2, kinds, verdict, divergence)
+    reachable = static.reachable_functions(prof, image, fn.name)
+    consistency = _consistency(sym, d2, kinds, reachable, verdict, divergence)
     lengths = [len(t) for t in traces]
     executed = set()
     for t in traces:
@@ -184,6 +185,7 @@ def evaluate(spec, image, record, objects_note=None):
         "d2_predicated": len(d2["predicated"]),
         "d2_conditional_selects": len(d2["conditional_selects"]),
         "d2_calls": d2["calls"],
+        "d2_reachable": sorted(reachable),
         "isa_problems": d2["isa_problems"],
         "code_size_linked": sym.size,
         "consistent": consistency[0],
@@ -192,7 +194,10 @@ def evaluate(spec, image, record, objects_note=None):
     return record
 
 
-def _consistency(fn, sym, d2, kinds, verdict, divergence):
+def _consistency(sym, d2, kinds, reachable, verdict, divergence):
+    """D1 and D2 must agree. A violation inside the function must start at an instruction
+    on D2's list. A violation inside another function must start at a conditional or
+    indirect branch of a function that this one reaches through calls that D2 lists."""
     has_candidate = bool(d2["candidates"])
     if verdict == "violation":
         at = divergence["branch_addr"]
@@ -203,9 +208,10 @@ def _consistency(fn, sym, d2, kinds, verdict, divergence):
             if at in listed:
                 return True, "D2 lists the instruction where the traces part"
             return False, f"D2 does not list {at:#x}"
-        if d2["calls"] and kinds.get(at) in ("cond_branch", "indirect"):
-            return True, f"traces part inside a callee at {at:#x}, D2 lists the call"
-        return False, f"traces part outside the function at {at:#x} with no listed call"
+        callee = divergence.get("branch_symbol")
+        if callee in reachable and kinds.get(at) in ("cond_branch", "indirect"):
+            return True, f"traces part inside {callee} at {at:#x}, reached through calls that D2 lists"
+        return False, f"traces part at {at:#x} in {callee}, which is not reached through a listed call"
     if verdict == "clean":
         return True, "D1 clean" + ("" if has_candidate else ", D2 lists no candidate")
     return False, "D1 did not complete"

@@ -1,18 +1,24 @@
 """D2, the static detector. Disassembles with Capstone and lists every instruction that can
 make control flow depend on data: conditional branches, IT blocks and the instructions
-they predicate (Arm), indirect jumps and calls. It also checks that a Cortex-M0+ cell uses
-only ARMv6-M instructions, because the emulator does not enforce that.
+they predicate (Arm), indirect jumps and calls, tail calls included. It also checks that a
+Cortex-M0+ cell uses only ARMv6-M instructions and that an RV32IMC cell uses no
+instruction outside RV32IMC, because the emulator does not enforce either.
 """
 import capstone
 
 from .plant import planted
 
-ARM_COND_BRANCH = {"b" + c for c in ("eq", "ne", "cs", "hs", "cc", "lo", "mi", "pl", "vs", "vc",
-                                      "hi", "ls", "ge", "lt", "gt", "le")} | {"cbz", "cbnz"}
+ARM_CONDS = ("eq", "ne", "cs", "hs", "cc", "lo", "mi", "pl", "vs", "vc", "hi", "ls", "ge", "lt", "gt", "le", "al")
+ARM_COND_BRANCH = {"b" + c for c in ARM_CONDS if c != "al"} | {"cbz", "cbnz"}
+# Instructions that always write the program counter.
+ARM_JUMPS = {"b", "bx", "bl", "blx", "bxns", "blxns", "tbb", "tbh"}
 ARMV6M_WIDE = {"bl", "mrs", "msr", "dmb", "dsb", "isb"}
 ARMV6M_FORBIDDEN = {"cbz", "cbnz"}
 RV_COND_BRANCH = {"beq", "bne", "blt", "bge", "bltu", "bgeu", "beqz", "bnez", "blez", "bgez", "bltz",
                   "bgtz", "bgt", "ble", "bgtu", "bleu", "c.beqz", "c.bnez"}
+# Mnemonic prefixes outside RV32IMC: atomics (A), floating point (F, D, and their compressed
+# forms) and the conditional zero instructions (Zicond).
+RV32IMC_FORBIDDEN = ("amo", "lr.", "sc.", "czero.", "c.fl", "c.fs")
 X86_COND = {"jrcxz", "jecxz", "loop", "loope", "loopne"}
 
 
@@ -22,6 +28,37 @@ def _mn(insn):
         if m.endswith(suffix):
             m = m[: -len(suffix)]
     return m
+
+
+def _arm_base(m):
+    """The mnemonic without the condition code that an instruction inside an IT block
+    carries, so that bicne stays bic and popeq becomes pop."""
+    for c in ARM_CONDS:
+        if m.endswith(c) and len(m) > len(c):
+            return m[: -len(c)]
+    return m
+
+
+def _arm_writes_pc(base, ops):
+    """True if the instruction writes the program counter: a branch or call, a load or pop
+    whose register list holds pc, or any instruction whose destination is pc."""
+    if base in ARM_JUMPS:
+        return True
+    if base == "pop" or base.startswith("ldm"):
+        return "pc" in ops.replace("{", ",").replace("}", ",").split(",")
+    return ops.startswith("pc,")
+
+
+def _int(text):
+    text = text.strip().lstrip("#")
+    try:
+        return int(text, 0)
+    except ValueError:
+        return None
+
+
+def is_it(m):
+    return m.startswith("it") and m.isalpha() and len(m) <= 5 and set(m[2:]) <= {"t", "e"}
 
 
 def disassemble(profile, code, addr, data_ranges=()):
@@ -45,61 +82,90 @@ def disassemble(profile, code, addr, data_ranges=()):
     return out
 
 
+def _classify_arm(insn, m, ops, in_it):
+    """Kind and absolute target of one Arm instruction."""
+    if in_it:
+        base = _arm_base(m)
+        if _arm_writes_pc(base, ops):
+            target = _int(ops) if base in ("b", "bl") else None
+            return "cond_branch", target
+        return "predicated", None
+    if m in ARM_COND_BRANCH:
+        return "cond_branch", _int(ops.split(",")[-1])
+    if m in ("bl", "blx"):
+        return ("indirect", None) if ops.startswith("r") or ops in ("lr", "sp", "ip") else ("call", _int(ops))
+    if m == "b":
+        return "jump", _int(ops)
+    if m == "bx":
+        return (None, None) if ops == "lr" else ("indirect", None)
+    if m in ("tbb", "tbh"):
+        return "indirect", None
+    if m != "pop" and not m.startswith("ldm") and ops.startswith("pc,"):
+        return "indirect", None
+    return None, None
+
+
+def _classify_riscv(insn, m, ops):
+    """Kind and absolute target of one RISC-V instruction. Capstone prints the immediate
+    of jal, j, c.j and c.jal as an offset from the instruction."""
+    parts = ops.split(",") if ops else []
+    if m in RV_COND_BRANCH:
+        off = _int(parts[-1]) if parts else None
+        return "cond_branch", (insn.address + off) if off is not None else None
+    if m in ("jal", "c.jal", "j", "c.j"):
+        off = _int(parts[-1]) if parts else None
+        target = (insn.address + off) if off is not None else None
+        link = parts[0] if (m == "jal" and len(parts) == 2) else ("ra" if m in ("jal", "c.jal") else "zero")
+        return ("jump", target) if link == "zero" else ("call", target)
+    if m in ("jalr", "c.jalr"):
+        return "indirect", None
+    if m in ("jr", "c.jr"):
+        return (None, None) if ops in ("ra",) else ("indirect", None)
+    return None, None
+
+
+def _classify_x86(insn, m, ops):
+    if (m.startswith("j") and m != "jmp") or m in X86_COND:
+        return "cond_branch", _int(ops)
+    if m == "call":
+        return ("call", _int(ops)) if ops.startswith("0x") else ("indirect", None)
+    if m == "jmp":
+        return ("jump", _int(ops)) if ops.startswith("0x") else ("indirect", None)
+    if m.startswith("cmov") or m.startswith("set"):
+        return "conditional_select", None
+    return None, None
+
+
 def classify(profile, insns):
-    """Return (items, it_blocks). items: one dict per relevant instruction.
+    """Return (items, it_blocks). items: one dict per relevant instruction, with its kind
+    and, for direct branches, jumps and calls, its absolute target.
     it_blocks maps the address of an IT instruction to the addresses it predicates."""
     items, it_blocks = [], {}
     pending = 0
     current_it = None
-    for idx, insn in enumerate(insns):
+    for insn in insns:
         m = _mn(insn)
         ops = insn.op_str.lower().replace(" ", "")
-        kind = None
+        kind, target = None, None
         if profile.arch == "arm":
             if pending:
                 it_blocks[current_it].append(insn.address)
                 pending -= 1
-                kind = "cond_branch" if (m.startswith("b") and m not in ("bl", "blx", "bic", "bics", "bfi", "bfc", "bkpt")) else "predicated"
-            elif m.startswith("it") and m.isalpha() and len(m) <= 5 and set(m[2:]) <= {"t", "e"}:
+                kind, target = _classify_arm(insn, m, ops, in_it=True)
+            elif is_it(m):
                 kind = "it_block"
                 pending = len(m) - 1
                 current_it = insn.address
                 it_blocks[current_it] = []
-            elif m in ARM_COND_BRANCH:
-                kind = "cond_branch"
-            elif m in ("bl", "blx"):
-                kind = "call" if not ops.startswith("r") else "indirect"
-            elif m == "bx":
-                kind = None if ops == "lr" else "indirect"
-            elif m in ("tbb", "tbh"):
-                kind = "indirect"
-            elif (m == "mov" and ops.startswith("pc,")) or (m == "ldr" and ops.startswith("pc,")):
-                kind = "indirect"
+            else:
+                kind, target = _classify_arm(insn, m, ops, in_it=False)
         elif profile.arch == "riscv":
-            if m in RV_COND_BRANCH:
-                kind = "cond_branch"
-            elif m in ("jal", "c.jal", "call"):
-                kind = "call" if (m != "jal" or ops.startswith("ra,") or "," not in ops) else None
-                if m == "jal" and ops.startswith("zero,"):
-                    kind = None
-            elif m in ("jalr", "c.jalr"):
-                kind = "indirect"
-            elif m in ("jr", "c.jr"):
-                kind = None if ops in ("ra",) else "indirect"
-            elif m == "ret":
-                kind = None
+            kind, target = _classify_riscv(insn, m, ops)
         elif profile.arch == "x86":
-            if (m.startswith("j") and m != "jmp") or m in X86_COND:
-                kind = "cond_branch"
-            elif m == "call":
-                kind = "call" if ops.startswith("0x") else "indirect"
-            elif m == "jmp":
-                kind = None if ops.startswith("0x") else "indirect"
-            elif m.startswith("cmov") or m.startswith("set"):
-                kind = "conditional_select"
+            kind, target = _classify_x86(insn, m, ops)
         if kind is not None:
             items.append({"addr": insn.address, "insn": f"{insn.mnemonic} {insn.op_str}".strip(), "kind": kind,
-                          "size": insn.size})
+                          "size": insn.size, "target": target})
     if planted("P07"):
         items = [i for i in items if i["kind"] != "cond_branch"]
     if planted("P08"):
@@ -108,18 +174,24 @@ def classify(profile, insns):
 
 
 def isa_problems(profile, insns):
-    """Instructions that the profile does not have. Only Cortex-M0+ is checked."""
-    if profile.name != "m0plus":
+    """Instructions that the profile does not have. Cortex-M0+ and RV32IMC are checked."""
+    if planted("P18"):
         return []
     bad = []
-    for insn in insns:
-        m = _mn(insn)
-        if m.startswith("it") and m.isalpha() and set(m[2:]) <= {"t", "e"} and len(m) <= 5:
-            bad.append(f"{insn.address:#x} {insn.mnemonic}")
-        elif m in ARMV6M_FORBIDDEN:
-            bad.append(f"{insn.address:#x} {insn.mnemonic}")
-        elif insn.size == 4 and m not in ARMV6M_WIDE:
-            bad.append(f"{insn.address:#x} {insn.mnemonic} (32-bit)")
+    if profile.name == "m0plus":
+        for insn in insns:
+            m = _mn(insn)
+            if is_it(m):
+                bad.append(f"{insn.address:#x} {insn.mnemonic}")
+            elif m in ARMV6M_FORBIDDEN:
+                bad.append(f"{insn.address:#x} {insn.mnemonic}")
+            elif insn.size == 4 and m not in ARMV6M_WIDE:
+                bad.append(f"{insn.address:#x} {insn.mnemonic} (32-bit)")
+    elif profile.name == "rv32imc":
+        for insn in insns:
+            m = _mn(insn)
+            if m.startswith(RV32IMC_FORBIDDEN) or (m.startswith("f") and not m.startswith("fence")):
+                bad.append(f"{insn.address:#x} {insn.mnemonic}")
     return bad
 
 
@@ -127,29 +199,47 @@ CANDIDATE_KINDS = ("cond_branch", "indirect", "call")
 
 
 def analyse_function(profile, image, name):
+    """D2 for one function. A jump to an address outside the function is a tail call and
+    counts as a call. Every direct transfer to another function (a call, a tail call, or a
+    conditional branch or call that leaves the function) is resolved to a symbol name."""
     sym = image.symbols[name]
     insns = disassemble(profile, image.code(sym), sym.addr, image.data_ranges)
     decoded = sum(i.size for i in insns)
     items, _ = classify(profile, insns)
     calls = []
     for it in items:
-        if it["kind"] == "call":
-            target = it["insn"].split()[-1]
-            try:
-                tgt = int(target, 16)
-                calls.append(image.symbol_at(tgt) or hex(tgt))
-            except ValueError:
-                calls.append(target)
+        tgt = it["target"]
+        leaves = tgt is not None and not (sym.addr <= tgt < sym.addr + sym.size)
+        if it["kind"] == "jump" and leaves:
+            it["kind"] = "call"
+            it["tail"] = True
+        if it["kind"] == "call" or (it["kind"] == "cond_branch" and leaves):
+            calls.append(image.symbol_at(tgt) or (hex(tgt) if tgt is not None else it["insn"]))
     return {
         "candidates": [i for i in items if i["kind"] in CANDIDATE_KINDS],
         "predicated": [i for i in items if i["kind"] in ("it_block", "predicated")],
         "conditional_selects": [i for i in items if i["kind"] == "conditional_select"],
-        "calls": calls,
+        "calls": sorted(set(calls)),
         "isa_problems": isa_problems(profile, insns),
         "decoded_bytes": decoded,
         "size": sym.size,
         "instructions": len(insns),
     }
+
+
+def reachable_functions(profile, image, name):
+    """Every function that `name` can reach through direct calls and tail calls, itself
+    excluded. A call whose target D2 cannot resolve to a function is left out, so a
+    divergence behind it is never explained by this set."""
+    seen, todo = set(), [name]
+    while todo:
+        f = todo.pop()
+        for callee in analyse_function(profile, image, f)["calls"]:
+            if callee in image.symbols and image.symbols[callee].kind == "STT_FUNC" and callee not in seen:
+                seen.add(callee)
+                todo.append(callee)
+    seen.discard(name)
+    return seen
 
 
 def whole_text(profile, image):
