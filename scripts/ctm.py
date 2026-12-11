@@ -58,7 +58,15 @@ def main(argv):
         elif disasm.needs_code(args[0]):
             print("this function is built from the Kyber sources: add --code kyber-b628ba7 or --code kyber-9b8d306")
             return 2
-        print("\n".join(disasm.listing(spec)))
+        from ctmcu.build import BuildError
+        try:
+            lines = disasm.listing(spec)
+        except BuildError as exc:
+            # for example a control that is written for other profiles, or an extra option
+            # that changes the cell
+            print(f"cannot show this cell: {str(exc).strip().splitlines()[0]}")
+            return 2
+        print("\n".join(lines))
         return 0
     if command in ("matrix", "compare"):
         from ctmcu import matrix

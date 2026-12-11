@@ -3,7 +3,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from . import cell
+from . import build, cell, toolchains
 from .profiles import PROFILES
 
 OBJDUMP = "/usr/lib/llvm-18/bin/llvm-objdump"
@@ -31,10 +31,15 @@ def needs_code(function):
 
 
 def listing(spec):
-    """Build the cell of `spec` and return the disassembly of its function as lines."""
+    """Build the cell of `spec` and return the disassembly of its function as lines. A cell
+    whose real compiler invocation does not pass the check of the cell, for example because
+    an extra option changes the level, is refused."""
     prof = PROFILES[spec["profile"]]
     with tempfile.TemporaryDirectory() as tmp:
-        image, _ = cell.build_cell(spec, tmp)
+        image, record = cell.build_cell(spec, tmp)
+        if not record.get("cc1_checked", True) or record.get("cc1_problems"):
+            raise build.BuildError("the real compiler invocation does not pass the check of this cell: "
+                                   + "; ".join(record.get("cc1_problems") or ["not checked"]))
         sym = image.symbols[cell.BY_NAME[spec["function"]].name]
         elf = next(Path(tmp).glob("*.elf"))
         # The linked image carries no build attributes, so name the target for the disassembler.
@@ -42,7 +47,7 @@ def listing(spec):
                                                 if f.startswith("-mcpu=")]
         r = subprocess.run([OBJDUMP, "-d", "--no-show-raw-insn", *target, f"--start-address={sym.addr:#x}",
                             f"--stop-address={sym.addr + sym.size:#x}", str(elf)],
-                           capture_output=True, text=True, check=True)
+                           capture_output=True, text=True, check=True, env=toolchains.tool_env())
     return [ln.rstrip() for ln in r.stdout.splitlines()
             if ln.strip() and not ln.startswith(("/", "Disassembly of section")) and "file format" not in ln
             and not ln.split(" ", 1)[-1].startswith("<.L")]
