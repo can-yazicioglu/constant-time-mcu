@@ -1,0 +1,136 @@
+"""Unit tests of harness parts that the controls do not reach: D2 on IT blocks, calls and
+tail calls, the D1 and D2 consistency rule, the output check of input buffers, the
+GlobalISel fallback reader, the target feature check and the input enumeration.
+
+The byte strings were assembled with the system clang 18 and linked at 0x10000. The
+disassembly that llvm-objdump gives for them is in the comments."""
+from collections import namedtuple
+from pathlib import Path
+
+from ctmcu import build, cell, inputs, static, toolchains
+from ctmcu.functions import BY_NAME
+from ctmcu.profiles import PROFILES
+
+Insn = namedtuple("Insn", "address mnemonic op_str size")
+
+# f at 0x10000 (28 bytes), g at 0x1001c (2 bytes), Thumb:
+#   it eq / popeq {r4, pc} / it ne / bicne r0, r1 / ite eq / bfieq r0, r1, #0, #1 /
+#   ldrne.w pc, [r0] / it ne / blne g / b.w g    and g: bx lr
+THUMB = bytes.fromhex("08bf10bd18bf88430cbf61f30000d0f800f018bf00f002f800f000b87047")
+# f at 0x10000 (18 bytes), g at 0x10012 (2 bytes), RV32IMC:
+#   c.beqz a0, 0x10006 / jal t0, g / jal ra, g / jal ra, g / j g    and g: ret
+RISCV = bytes.fromhex("19c1ef020001ef00c000ef0080006f0040008280")
+
+
+def _image(code, f_size, g_addr, g_size):
+    symbols = {"f": build.Symbol("f", 0x10000, f_size, "STT_FUNC"),
+               "g": build.Symbol("g", g_addr, g_size, "STT_FUNC")}
+    return build.Image(Path("test.elf"), [(0x10000, code, len(code))], symbols, 0x10000, code, [])
+
+
+def _kinds(profile, code):
+    insns = static.disassemble(profile, code, 0x10000)
+    items, blocks = static.classify(profile, insns)
+    return {i["addr"]: i["kind"] for i in items}, blocks
+
+
+def test_it_block_members_that_write_pc_are_branches():
+    kinds, blocks = _kinds(PROFILES["m4"], THUMB)
+    assert kinds[0x10002] == "cond_branch"      # popeq {r4, pc}, a conditional return
+    assert kinds[0x10006] == "predicated"       # bicne is not a branch
+    assert kinds[0x1000a] == "predicated"       # bfieq is not a branch
+    assert kinds[0x1000e] == "cond_branch"      # ldrne pc, [r0]
+    assert kinds[0x10014] == "cond_branch"      # blne g, a conditional call
+    assert blocks == {0x10000: [0x10002], 0x10004: [0x10006], 0x10008: [0x1000a, 0x1000e], 0x10012: [0x10014]}
+
+
+def test_condition_suffix_is_stripped_only_inside_it_blocks():
+    m4 = PROFILES["m4"]
+    seq = [Insn(0x10000, "itt", "eq", 2), Insn(0x10002, "moveq", "pc, r0", 2), Insn(0x10004, "bxeq", "lr", 2),
+           Insn(0x10006, "pop", "{r4, pc}", 2), Insn(0x10008, "bls", "#0x10000", 2)]
+    items, _ = static.classify(m4, seq)
+    kinds = {i["addr"]: i["kind"] for i in items}
+    assert kinds[0x10002] == "cond_branch" and kinds[0x10004] == "cond_branch"
+    assert 0x10006 not in kinds                  # an unconditional return is not a candidate
+    assert kinds[0x10008] == "cond_branch"
+
+
+def test_thumb_calls_and_tail_calls_resolve_to_symbols():
+    d2 = static.analyse_function(PROFILES["m4"], _image(THUMB, 28, 0x1001c, 2), "f")
+    assert d2["calls"] == ["g"]
+    tail = [c for c in d2["candidates"] if c.get("tail")]
+    assert [c["addr"] for c in tail] == [0x10018]
+    # with two nop in place of the tail call, the conditional call blne g still makes g a callee
+    no_tail = THUMB[:24] + bytes.fromhex("00bf00bf") + THUMB[28:]
+    d2 = static.analyse_function(PROFILES["m4"], _image(no_tail, 28, 0x1001c, 2), "f")
+    assert d2["calls"] == ["g"] and not [c for c in d2["candidates"] if c.get("tail")]
+
+
+def test_riscv_calls_jal_t0_and_tail_calls():
+    rv = PROFILES["rv32imc"]
+    kinds, _ = _kinds(rv, RISCV)
+    assert kinds[0x10000] == "cond_branch"
+    assert kinds[0x10002] == "call"             # jal t0, g, the millicode convention
+    assert kinds[0x10006] == "call" and kinds[0x1000a] == "call"
+    assert kinds[0x1000e] == "jump"
+    d2 = static.analyse_function(rv, _image(RISCV, 18, 0x10012, 2), "f")
+    assert d2["calls"] == ["g"]
+    targets = {c["addr"]: c["target"] for c in d2["candidates"]}
+    assert targets == {0x10000: 0x10006, 0x10002: 0x10012, 0x10006: 0x10012, 0x1000a: 0x10012, 0x1000e: 0x10012}
+    assert static.reachable_functions(rv, _image(RISCV, 18, 0x10012, 2), "f") == {"g"}
+
+
+def test_consistency_needs_a_reachable_callee():
+    sym = build.Symbol("f", 0x10000, 0x20, "STT_FUNC")
+    d2 = {"candidates": [{"addr": 0x10004}], "calls": ["g"]}
+    kinds = {0x10104: "cond_branch"}
+    inside_g = {"branch_addr": 0x10104, "branch_symbol": "g"}
+    assert cell._consistency(sym, d2, kinds, {"g"}, "violation", inside_g)[0]
+    assert not cell._consistency(sym, d2, kinds, set(), "violation", inside_g)[0]
+    in_h = {"branch_addr": 0x10104, "branch_symbol": "h"}
+    assert not cell._consistency(sym, d2, kinds, {"g"}, "violation", in_h)[0]
+    unlisted = {"branch_addr": 0x10008, "branch_symbol": "f"}
+    assert not cell._consistency(sym, d2, kinds, {"g"}, "violation", unlisted)[0]
+
+
+def test_output_check_sees_a_changed_input_buffer():
+    fn = BY_NAME["ct_verify"]
+    values = inputs.generate(fn)[0]
+    ref = fn.reference(values)
+    outs = {"a": list(values["a"]), "b": list(values["b"])}
+    assert cell._compare(fn, ref, ref["ret"], outs, values) == []
+    outs["b"][3] ^= 1
+    assert cell._compare(fn, ref, ref["ret"], outs, values) == ["input buffer b changed"]
+
+
+def test_fallback_reader():
+    err = ("clang: warning: -fglobal-isel support for the 'riscv64' architecture is incomplete [-Wglobal-isel]\n"
+           "warning: Instruction selection used fallback path for poly_tomsg [-Wbackend-plugin]\n"
+           "warning: Instruction selection used fallback path for poly_compress [-Wbackend-plugin]\n")
+    assert build.fallback_functions(err) == ["poly_compress", "poly_tomsg"]
+    assert build.fallback_functions("") == []
+
+
+def test_target_feature_check():
+    m4 = PROFILES["m4"]
+
+    def cc1(features):
+        line = ["-cc1", "-O2", "-mrelocation-model", "static", "-mframe-pointer=none", "-target-cpu", "cortex-m4",
+                "-target-abi", "aapcs", "-mfloat-abi", "soft"]
+        for f in features:
+            line += ["-target-feature", f]
+        return line
+
+    good = ["+soft-float", "+soft-float-abi", "+dsp", "+hwdiv", "+strict-align", "-neon"]
+    assert toolchains.check_real_flags(m4, "-O2", (), cc1(good)) == (True, [])
+    ok, problems = toolchains.check_real_flags(m4, "-O2", (), cc1(good[:-2]))
+    assert not ok and problems == ["target features missing: ['strict-align']"]
+    ok, problems = toolchains.check_real_flags(m4, "-O2", (), cc1(good + ["+mve"]))
+    assert not ok and problems == ["unexpected target features: ['mve']"]
+
+
+def test_small_secret_domains_are_enumerated():
+    runs = inputs.generate(BY_NAME["ct_table_scan"])
+    assert {r["idx"] for r in runs} == set(range(16))
+    runs = inputs.generate(BY_NAME["ct_decompose_wrap"])
+    assert {r["a1"] for r in runs} == set(range(45))
