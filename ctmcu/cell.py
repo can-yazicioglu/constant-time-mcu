@@ -60,7 +60,9 @@ def _expected(function, values):
     return function.reference(v)
 
 
-def _compare(function, ref, ret, outs):
+def _compare(function, ref, ret, outs, values):
+    """Compare one run with the reference: the return value, every output buffer, and
+    every input buffer, which the function must leave unchanged."""
     problems = []
     if function.returns != "void" and (ref["ret"] & 0xFFFFFFFF) != ret:
         problems.append(f"return {ret:#x} != {ref['ret'] & 0xFFFFFFFF:#x}")
@@ -68,6 +70,9 @@ def _compare(function, ref, ret, outs):
         if p.kind == "buf" and p.direction in ("out", "inout"):
             if list(ref[p.name]) != list(outs[p.name]):
                 problems.append(f"buffer {p.name} differs")
+        elif p.kind == "buf" and p.direction == "in":
+            if list(values[p.name]) != list(outs[p.name]):
+                problems.append(f"input buffer {p.name} changed")
     return problems
 
 
@@ -141,7 +146,7 @@ def evaluate(spec, image, record, objects_note=None):
             continue
         traces.append(trace)
         if not planted("P11"):
-            problems = _compare(fn, _expected(fn, use), ret, outs)
+            problems = _compare(fn, _expected(fn, use), ret, outs, use)
             checked += 1
             if problems:
                 mismatches.append(f"run {i}: {'; '.join(problems)}")

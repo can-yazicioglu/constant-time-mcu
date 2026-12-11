@@ -1,6 +1,8 @@
 """Input generation for D1. Public parameters keep one fixed value. Secret parameters get
 structured extremes (all zero, all one, single-bit differences, equal and unequal buffers)
-and random values from a seed that depends only on the function name.
+and random values from a seed that depends only on the function name. A secret scalar
+whose domain has at most SMALL_DOMAIN values takes every value of its domain in at least
+one run.
 """
 import hashlib
 import random
@@ -9,6 +11,7 @@ import time
 from .plant import planted
 
 N_RANDOM = 24
+SMALL_DOMAIN = 64
 ELEM_BITS = {"u8": 8, "u16": 16, "i16": 16, "u32": 32, "i32": 32, "u64": 64}
 
 
@@ -120,4 +123,17 @@ def generate(function):
             base = {p.name: _random_value(rng, p) for p in secrets}
             base[b] = list(base[a]) if isinstance(base[a], list) else base[a]
             runs.append(make(base))
+    # every value of a small secret domain that no run has taken yet, the other secrets random
+    for p in secrets:
+        if p.kind == "buf":
+            continue
+        lo, hi = _scalar_domain(p)
+        if hi - lo + 1 > SMALL_DOMAIN:
+            continue
+        taken = {r[p.name] for r in runs}
+        for v in range(lo, hi + 1):
+            if _to_signed(p, v) not in taken:
+                base = {q.name: _random_value(rng, q) for q in secrets}
+                base[p.name] = _to_signed(p, v)
+                runs.append(make(base))
     return runs
