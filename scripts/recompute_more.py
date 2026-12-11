@@ -114,6 +114,9 @@ def outputs(root):
         "rq1_d3_value_reports": sum((r.get("d3_report_counts") or {}).get("value", 0) for r in x86),
         "rq1_d3_errors": sum(1 for r in x86 if r.get("d3") == "error"),
         "rq1_d3_flagged_cells": sum(1 for r in x86 if r.get("d3") == "flagged"),
+        "rq1_d3_fatal_cells": sum(1 for r in x86 if r.get("d3_fatal_signal")),
+        # the reports that each cell keeps in d3_reports, at most ten per cell
+        "rq1_d3_kept_reports": sum(len(r.get("d3_reports") or []) for r in x86),
         "rq1_mirror_cells": len(mirror_cells),
         "rq1_mirror_agree": mirror_agree,
     }
@@ -136,6 +139,8 @@ def outputs(root):
     runs = [r["d1_runs"] for log in (cells, cases, _load(root / "results" / "protections.jsonl"))
             for r in log if r.get("d1_runs")]
     values["runs_min"], values["runs_max"] = (min(runs), max(runs)) if runs else ("n/a", "n/a")
+    values["cells_ct_minmax"] = sum(1 for log in (cells, cases) for r in log if r.get("function") == "ct_minmax") + \
+        sum(1 for r in _load(root / "results" / "protections.jsonl") if r.get("function") == "ct_minmax")
     # pre-fix and post-fix RQ1 cells whose GlobalISel fallback reports name invntt of ntt.c
     values["rq1_fallback_cells_invntt"] = sum(1 for r in cases if any(
         f.endswith("invntt") for f in r.get("globalisel_fallback_functions") or []))
