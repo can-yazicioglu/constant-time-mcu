@@ -1,5 +1,5 @@
 {
-  "comment": "Expected verdicts for the controls. The first three were committed on 10 Dec 2026 before any detector existed. ctl_it_select was committed with the controls, right after the harness, and ctl_it_return, ctl_cmov_select and ctl_secret_indirect_jump were added on 11 Dec 2026 after review rounds (see their notes). They hold for every profile and every compiler, because the controls are written directly in assembly.",
+  "comment": "Expected verdicts for the controls. The first three were committed on 10 Dec 2026 before any detector existed. ctl_it_select was committed with the controls, right after the harness, and ctl_it_return, ctl_cmov_select, ctl_secret_indirect_jump and ctl_secret_load were added on 11 Dec 2026 after review rounds (see their notes). They hold for every profile and every compiler, because the controls are written directly in assembly.",
   "profiles": [
     "m0plus",
     "m4",
@@ -68,6 +68,17 @@
       "d3_value_reports_at_least": 1,
       "outputs_matches_reference": true,
       "note": "Added on 11 Dec 2026 after a review round, to back the statement that Memcheck reports a jump target formed from the secret as a use of an uninitialised value. A short test with Valgrind 3.22.0 had shown this before the control was written."
+    },
+    "ctl_secret_load": {
+      "profiles": [
+        "x86_64"
+      ],
+      "d1": "clean",
+      "d2_candidates": 0,
+      "d3_x86_64": "flagged",
+      "d3_value_reports_at_least": 1,
+      "outputs_matches_reference": true,
+      "note": "Added on 11 Dec 2026 after a review round, to show that D3 sees a memory address formed from the secret, which D1 and D2 do not see: the executed instructions are the same for every bit. A probe of a reviewer had shown the report before the control was written."
     }
   }
 }

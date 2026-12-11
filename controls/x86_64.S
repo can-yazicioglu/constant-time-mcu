@@ -75,4 +75,18 @@ ctl_secret_indirect_jump:
     mov eax, esi
     ret
     .size ctl_secret_indirect_jump, . - ctl_secret_indirect_jump
+
+/* ctl_secret_load(bit, a, b) returns a when bit is 1 and b when bit is 0. It stores b and
+   a in the red zone below the stack pointer and loads the one at the index bit, so the
+   address depends on bit while the executed instructions do not. D1 sees no difference,
+   and Memcheck reports the address as a use of an uninitialised value. */
+    .globl ctl_secret_load
+    .type ctl_secret_load, @function
+ctl_secret_load:
+    mov dword ptr [rsp - 8], edx
+    mov dword ptr [rsp - 4], esi
+    and edi, 1
+    mov eax, dword ptr [rsp + rdi*4 - 8]
+    ret
+    .size ctl_secret_load, . - ctl_secret_load
     .section .note.GNU-stack,"",@progbits
