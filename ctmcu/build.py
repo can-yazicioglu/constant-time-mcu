@@ -153,7 +153,13 @@ def read_image(path, profile):
                 addr = s["st_value"]
                 if profile.thumb and kind == "STT_FUNC":
                     addr &= ~1
-                symbols[s.name] = Symbol(s.name, addr, s["st_size"], kind)
+                # Local symbols of different objects can share a name (the machine outliner
+                # names its functions OUTLINED_FUNCTION_0 in every object). The second one
+                # gets its address appended, so that each name stands for one function.
+                name = s.name
+                if name in symbols and symbols[name].addr != addr:
+                    name = f"{s.name}@{addr:#x}"
+                symbols[name] = Symbol(name, addr, s["st_size"], kind)
         text = elf.get_section_by_name(".text")
         end = text["sh_addr"] + text["sh_size"]
         marks.sort()
