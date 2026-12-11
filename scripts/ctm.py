@@ -8,7 +8,7 @@ Usage:
   .venv/bin/python -I scripts/ctm.py disasm FUNCTION PROFILE COMPILER LEVEL [VARIANT] [--code CODE] [--extra FLAG ...]
 
 rq2 results go to results/cells.jsonl, rq3 results to results/protections.jsonl. rq1 results go to private/cases.jsonl first and
-are copied to results/ only if no cell of the post-fix library code shows a violation.
+are copied to results/ only if every cell of the post-fix library code is clean in D1 and not flagged by D3.
 With --out, rq1 results stay in the given file and nothing is copied.
 """
 import sys
@@ -78,16 +78,30 @@ def main(argv):
             return 2
         specs = sets[rest[0]][0]()
         if command == "compare":
+            if len(rest) != 3:
+                print("usage: compare rq2|rq1|rq3 FILE_A FILE_B")
+                return 2
             diffs = matrix.compare(specs, rest[1], rest[2])
             for d in diffs[:20]:
                 print(d)
             print(f"compare: {'IDENTICAL' if not diffs else 'DIFFERENT'} ({len(specs)} cells, {len(diffs)} differences)")
             return 0 if not diffs else 1
-        budget = float(rest[rest.index("--budget") + 1]) if "--budget" in rest else 480
-        out = rest[rest.index("--out") + 1] if "--out" in rest else str(sets[rest[0]][1])
+        options, extra = {}, rest[1:]
+        while extra:
+            item = extra.pop(0)
+            if item not in ("--budget", "--out") or not extra:
+                print("usage: matrix rq2|rq1|rq3 [--budget SECONDS] [--out FILE]")
+                return 2
+            options[item] = extra.pop(0)
+        try:
+            budget = float(options.get("--budget", 480))
+        except ValueError:
+            print(f"--budget needs a number of seconds, not {options['--budget']}")
+            return 2
+        out = options.get("--out", str(sets[rest[0]][1]))
         finished, missing, secs = matrix.run(specs, out, budget_s=budget)
         print(f"matrix {rest[0]}: {finished} cells run in {secs} s, {missing} still missing")
-        if rest[0] == "rq1" and not missing and "--out" not in rest:
+        if rest[0] == "rq1" and not missing and "--out" not in options:
             return matrix.release_cases(out, ROOT / "results" / "cases.jsonl")
         return 0
     print(f"unknown command {command}")
