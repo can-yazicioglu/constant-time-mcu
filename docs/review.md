@@ -1,6 +1,6 @@
 # Review rounds
 
-After the documentation was written, the repository went through review rounds. Each round read only the repository, without the history of the build. Round 1 looked for bugs, wrong verdicts, untested paths and breaches of the conduct rules (detection only, no attack code, no contact, third-party code fetched and never committed). Round 2 checked every sentence of the README, the primer and the background notes against the evidence in this repository and against the papers. Rounds 3 to 5 repeated both kinds of review on the fixed repository. Every finding and its fix are listed below. Where a later round corrected an earlier entry, the entry says so. Rounds continue until one finds nothing material.
+After the documentation was written, the repository went through review rounds. Each round read only the repository, without the history of the build. Round 1 looked for bugs, wrong verdicts, untested paths and breaches of the conduct rules (detection only, no attack code, no contact, third-party code fetched and never committed). Round 2 checked every sentence of the README, the primer and the background notes against the evidence in this repository and against the papers. Rounds 3 to 6 repeated both kinds of review on the fixed repository. Every finding and its fix are listed below. Where a later round corrected an earlier entry, the entry says so. Counts that describe the current cell logs carry markers and are recomputed by `make check`. Counts that describe earlier logs or a one-off check, such as the 4,820 cells of rounds 1 and 2, are historical: they were checked against the git history and are not recomputed. Rounds continue until one finds nothing material.
 
 ## Rounds 1 and 2 (11 Dec 2026)
 
@@ -46,7 +46,7 @@ Round 1 reported no published verdict or number as wrong. It found two breaches 
 - **R2-15.** Quick start now says "every marked number".
 - **R2-16.** "a default that a driver adds on its own cannot slip in" was not true. The README now lists what the check of the real invocation covers.
 - **R2-17.** `make matrix` stopped after a time budget and did not explain where RQ1 writes. It now runs without a limit, and the README describes the RQ1 path. A fresh clone also failed on its first RQ1 run because `private/` did not exist, which is fixed.
-- **R2-18.** The barrier is written as BoringSSL writes it, without `volatile`, while Mbed TLS and mlkem-native write `asm volatile`, and in `ct_add128` and `ct_ghash_halve` it sits on a carry and a bit, not on a mask. The README now says so. A check during the rounds rebuilt the 800 empty asm barrier cells with `__asm__ volatile`: the object code differs in <!--c:rq3_differ_object_asm_barrier_asm_volatile_barrier-->281<!--/c--> cells and the verdict in none. Round 3 made this check a variant of RQ3 (R3-14).
+- **R2-18.** The barrier is written as BoringSSL writes it, without `volatile`, while Mbed TLS and mlkem-native write `asm volatile`, and in `ct_add128` and `ct_ghash_halve` it sits on a carry and a bit, not on a mask. The README now says so. A check during the rounds rebuilt the <!--c:rq3_cells_per_variant-->800<!--/c--> empty asm barrier cells with `__asm__ volatile`: the object code differs in <!--c:rq3_differ_object_asm_barrier_asm_volatile_barrier-->281<!--/c--> cells and the verdict in none. Round 3 made this check a variant of RQ3 (R3-14).
 - **R2-19.** The comment of `config/expected_cases.json` gave 11 Dec 2026 for E9 and E10, which were committed on 10 Dec 2026 (ea2b219). It is corrected.
 - **R2-20.** Corrections to the background notes: the venue status of S4, the levels of S2 Figure 3b, the section in which S2 uses "key-dependent", the libraries to which the flag counts of S4 apply, "names" instead of "targets", and open point 5, which E2 answers.
 - **R2-21.** The README now says that S4 Table 1 counts plain `-O2` and `-O3` on x86-64 as affected and that its oracle is static, like D2.
@@ -65,7 +65,7 @@ Round 3 reported no published verdict as wrong. It found one number that was too
 
 ### Results and harness
 
-- **R3-1.** D3 kept at most ten reports per cell, and the README counted the kept ones: 136 reports in RQ1. Counted in full there are <!--c:rq1_d3_reports-->176<!--/c-->, none of them a secret used as an address (<!--c:rq1_d3_value_reports-->0<!--/c-->). Each cell now stores the number of reports of each kind (`d3_report_counts`), and the README uses it. Round 4 named the second kind more exactly (R4-11).
+- **R3-1.** D3 kept at most ten reports per cell, and the README counted the kept ones: <!--c:rq1_d3_kept_reports-->136<!--/c--> reports in RQ1. Counted in full there are <!--c:rq1_d3_reports-->176<!--/c-->, none of them a secret used as an address (<!--c:rq1_d3_value_reports-->0<!--/c-->). Each cell now stores the number of reports of each kind (`d3_report_counts`), and the README uses it. Round 4 named the second kind more exactly (R4-11).
 - **R3-2.** E13, the cmov option of the S3 set without the other two flags, left out `-fno-vectorize` at `-O3`, so its cells changed two things against E12. E13 now keeps `-fno-vectorize` in every cell, like E12. The result is the same: <!--c:rq1_violations_E13-->0<!--/c--> of <!--c:rq1_cells_E13-->8<!--/c--> cells branch.
 - **R3-3.** D3 did not use Memcheck's exit status, so a Memcheck error of another kind, such as an invalid read, could leave a cell clean. Such a cell is now invalid, and the exit status and the Valgrind version are stored with the cell. Round 4 found that this held only for a cell without a report (R4-1). The description of D3 said that Memcheck reports a conditional move on the secret. It does not: Memcheck passes the undefined state on to the result. The new x86-64 control `ctl_cmov_select` must be clean in D1 and in D3 and records this limit.
 - **R3-4.** No control had an IT block that writes the program counter under a condition on the secret. The control `ctl_it_return` on the Cortex-M4 and the Cortex-M33 returns early from an IT block when the secret bit is set. It must be flagged, and D2 must list the conditional return.
@@ -81,7 +81,7 @@ Round 3 reported no published verdict as wrong. It found one number that was too
 
 - **R3-9.** The headers of each compiler and the Valgrind files that D3 uses were not pinned. Both are now pinned in `config/toolchains.json`, the headers with one hash over the files at the top level of the include directory. A first version also hashed the subdirectories and failed in CI, whose runner has other files there, which no cell includes.
 - **R3-10.** The licences of the Python packages, of the LLVM tools and of Valgrind and its client request headers were not recorded, and codespell was pinned but not run. The licences are now in [sources.md](sources.md) and `config/toolchains.json`, and `make spell` runs codespell, also in CI.
-- **R3-11.** `ct_minmax` followed the `minmax` function of the HAETAE reference code, which a reply in the S5 thread shows, too closely. It is written again in this repository's own form, with the same object code in all 80 cells. [sources.md](sources.md) now lists, for every corpus function, the code or paper it follows, the licence of that code and how close the function is.
+- **R3-11.** `ct_minmax` followed the `minmax` function of the HAETAE reference code, which a reply in the S5 thread shows, too closely. It is written again in this repository's own form, with the same object code in all <!--c:cells_ct_minmax-->80<!--/c--> cells. [sources.md](sources.md) now lists, for every corpus function, the code or paper it follows, the licence of that code and how close the function is (completed in rounds 4 and 5, R4-8 and R5-1).
 - **R3-12.** The commits before the fix of R1-2 still hold the earlier form of `ct_cmovznz_u64`, and those before R3-11 the earlier form of `ct_minmax`. Before publication the history is rewritten so that no commit holds either, and the commit hashes named in this repository are mapped to the rewritten commits. Round 4 added the Python reference of `ct_minmax` to that rewrite (R4-2).
 
 ### Statements
@@ -105,7 +105,7 @@ Round 4 reported no published verdict or number as wrong. It found a check that 
 
 ### Checks and harness
 
-- **R4-1.** D3 read Memcheck's exit status only in a cell without a report, so a cell with a report on the secret and an error of another kind, such as an invalid read, stayed valid. D3 now reads Memcheck's errors as XML and sorts them by kind, and an error of any other kind makes the cell invalid, also when the cell has a report. Self-test `d3_other_errors` builds such cells, and planted fault P22 shows that the self-test fails when D3 ignores the other error. No cell of RQ1 has an error of another kind.
+- **R4-1.** D3 read Memcheck's exit status only in a cell without a report, so a cell with a report on the secret and an error of another kind, such as an invalid read, stayed valid. D3 now reads Memcheck's errors as XML and sorts them by kind, and an error of any other kind makes the cell invalid, also when the cell has a report. Self-test `d3_other_errors` builds such cells, and planted fault P22 shows that the self-test fails when D3 ignores the other error. <!--c:rq1_d3_errors-->0<!--/c--> cells of RQ1 have an error of another kind.
 - **R4-2.** The Python reference of `ct_minmax` still repeated the HAETAE arithmetic that R3-11 removed from the C file. It now returns the smaller and the larger value, which is also an independent check. The rewrite of R3-12 covers this file too.
 - **R4-3.** The pins named in the README did not cover the Valgrind that D3 runs: D3 ran the first `valgrind` on the search path, and the launcher, the preload objects and the default suppressions were not pinned, while the driver found `memcheck.h` through the compiler's search order. D3 now runs the pinned wrapper `/usr/bin/valgrind` by its path, which starts the pinned launcher `valgrind.bin`, includes the pinned header by its path and checks the version that Valgrind reports. The launcher, its Debian wrapper, the two preload objects and the default suppressions are pinned. The driver around the function still uses the system C library and linker, which the README and `ctmcu/native.py` now state.
 - **R4-4.** `make check` read markers with lowercase keys only, so the five README numbers of E9, E12 and E13 were never checked. Keys may now hold capitals, and an opening comment that does not start a complete marker fails the check. The example of a marker in `docs/claims.md` is described in words, so that it is not read as a marker.
@@ -115,7 +115,7 @@ Round 4 reported no published verdict or number as wrong. It found a check that 
 ### Statements
 
 - **R4-7.** The primer still said that a `select` that survives to instruction selection becomes a branch. With clang 15.0.6 at `-O2` the last IR before instruction selection holds `select i1 %5, i32 0, i32 %1` for `ct_sel_and_or`, and the Cortex-M0+ code has no branch. The primer now says "can become" and shows this case.
-- **R4-8.** [sources.md](sources.md) said that `ct_add128` and `ct_ghash_halve` were written from S1's description. S1 prints the Botan code in Figures 7 and 6(a), and both functions use the same expressions. Figure 5(a) prints the select of `cmovznz4` that `ct_cmovznz_u64` uses. The rows now name the figures and the licences, CC BY 4.0 for S1 and BSD-2-Clause for Botan. The row of `ct_minmax` now says that its arithmetic is that of the HAETAE code and of djbsort, written with its own names, and that their licences were not checked.
+- **R4-8.** [sources.md](sources.md) said that `ct_add128` and `ct_ghash_halve` were written from S1's description. S1 prints the Botan code in Figures 7 and 6(a), and both functions use the same expressions. Figure 5(a) prints the select of `cmovznz4` that `ct_cmovznz_u64` uses. The rows now name the figures and the licences, CC BY 4.0 for S1 and BSD-2-Clause for Botan. The row of `ct_minmax` now says that its arithmetic is that of the HAETAE code and of djbsort, written with its own names, and that their licences were not checked (completed in round 5, R5-1).
 - **R4-9.** The primer cited S1 Section 4.2 for what S1 measures. The scope is stated in Section 3.
 - **R4-10.** The README said that S5 reports the branch on x86-64. S5 says x86, and S4 Section 2 places the case on x86-64. Both are now cited. The README and the claims table now also say that E9 leaves out `-fno-unroll-loops`, which S3 uses for its toy examples and E4 includes.
 - **R4-11.** D3 counted "Use of uninitialised value" reports as a secret used as an address. Memcheck gives the same report for the target of an indirect jump, as a short test with a jump through a conditional move showed. The count is now named `value`, and the README and the primer say "an address or a jump target".
@@ -129,7 +129,7 @@ All three matrices were run again with harness 0.4.0. In every cell, the object 
 
 ## Round 5 (11 Dec 2026)
 
-Round 5 reported no wrong number, verdict or statement about a paper. Each reviewer found one material gap in the records: licences of quoted code that the corpus table did not give, and counts from the cell logs without markers. The other findings were smaller.
+Round 5 reported no wrong verdict and no wrong table value. Each reviewer found one material gap in the records: licences of quoted code that the corpus table did not give, and counts from the cell logs without markers. It also found statements that claimed more than S4 or cited the wrong S1 section (R5-13, R5-15) and a run range that did not hold for the controls (R5-11).
 
 ### Records
 
@@ -149,7 +149,7 @@ Round 5 reported no wrong number, verdict or statement about a paper. Each revie
 
 ### Statements
 
-- **R5-11.** The README said that D1 runs "each linked function" 27 to 54 times. The controls run 26 times, and the range came from RQ2 only. The README now speaks of the cells of the three matrices, and the range comes from all three logs (<!--c:runs_min-->27<!--/c--> to <!--c:runs_max-->54<!--/c-->).
+- **R5-11.** The README said that D1 runs "each linked function" 27 to 54 times. Six of the controls of that round ran 26 times and `ctl_public_branch` 29 times, and the range came from RQ2 only (corrected in round 6). The README now speaks of the cells of the three matrices, and the range comes from all three logs (<!--c:runs_min-->27<!--/c--> to <!--c:runs_max-->54<!--/c-->).
 - **R5-12.** The README and the claims table did not say that a secret with a restricted range gets a new random value instead of a flipped bit, and the docstring of `ctmcu/inputs.py` counted the bit flips and equal pairs among the extremes. All three are corrected.
 - **R5-13.** The README said that S4 tested both flag sets on six platforms. S4 tests the S3 set on six platforms and reports its extension for x86-64 and for its platforms other than RISC-V (Section 7.3). The README, the claims table and R3-15 now say so.
 - **R5-14.** Some zeros from the logs had no marker: the Cortex-M4 and Cortex-M33 cells of the pre-fix Kyber code and of every RQ3 variant. They carry markers now.
@@ -162,5 +162,33 @@ Round 5 reported no wrong number, verdict or statement about a paper. Each revie
 
 ### Effect on the results
 
-All three matrices were run again with harness 0.5.0. In every cell, the object code and the D1, D2 consistency, D3 and validity verdicts are unchanged. The D3 reports of the <!--c:rq1_d3_flagged_cells-->36<!--/c--> flagged RQ1 cells now carry Memcheck's full messages. No cell ended on a fatal signal.
+All three matrices were run again with harness 0.5.0. In every cell, the object code and the D1, D2 consistency, D3 and validity verdicts are unchanged. The D3 reports of the <!--c:rq1_d3_flagged_cells-->36<!--/c--> flagged RQ1 cells now carry Memcheck's full messages. <!--c:rq1_d3_fatal_cells-->0<!--/c--> cells ended on a fatal signal.
+
+## Round 6 (11 Dec 2026)
+
+Round 6 reported no wrong verdict and no wrong table value. Its material findings were in the records: counts on this page still without markers, a licence given without a source that states it, two statements of round 5 that were wrong, and one sentence of the background notes that claimed more than S4.
+
+### Records and statements
+
+- **R6-1.** This page still held counts that describe the current logs without markers: the asm barrier cells of R2-18, the kept D3 reports of R3-1, the cells of `ct_minmax` in R3-11, and two zeros in words in R4-1 and in the effect of round 5. They carry markers now, with new keys, and the introduction says which counts are historical.
+- **R6-2.** [sources.md](sources.md) gave the earlier Kyber `csubq` as public domain in PQClean, but the page it cites shows no licence. The table now says that the licence of that copy was not checked and names the licence of the Kyber code at the pinned commits.
+- **R6-3.** R5-11 said that the controls run 26 times. Six of the controls of that round did, and `ctl_public_branch` ran 29 times. R5-11 is corrected.
+- **R6-4.** The introduction of round 5 said that it found no wrong statement about a paper, while R5-13 and R5-15 correct such statements. It is corrected.
+- **R6-5.** The background notes still said that S4 evaluates the flag sets on its six platforms, which R5-13 had corrected in the README. They now say that S4 tests the S3 set on six platforms and reports its extension for x86-64 and for its platforms other than RISC-V.
+- **R6-6.** Smaller corrections: a secret with a restricted range gets a value drawn again from its range, which can equal the first, S3 names no flag for disabling loop unrolling, the background notes give S1's result for `cmovznz4` on MIPS and armv7, R3-11 and R4-8 point to the rounds that completed them, the README lists the checks of `-fno-vectorize` and `-fno-unroll-loops`, the expected verdicts are described as committed before the detectors were committed, [sources.md](sources.md) gives the URLs of the Botan licence and of the two compiler facts and the S4 ePrint entry says that its metadata was updated on 29 Oct 2026, and the primer's title speaks of the detectors, not of two.
+
+### Checks and code
+
+- **R6-7.** Gate 1 counted a planted fault as caught when its check ended with any error, also a misspelt check name, and accepted ten or more self-test lines. It now requires the predicted check to exist and to fail with a detection message, and the self-test run to list exactly the checks of `ctmcu/selftest.py`.
+- **R6-8.** The clean environment of D3, its check of the options and the rule that wrong native outputs make a cell invalid had no test. The self-test `d3_clean_environment` puts a suppression of every report into `VALGRIND_OPTS` and requires the branch on the secret to stay flagged, and `d3_wrong_outputs` requires a cell with wrong outputs under Memcheck to be invalid. Planted faults P24 and P25 show that both fail when the rule or the clean environment is switched off. The description of P22 now matches what it does.
+- **R6-9.** The text of D3 credited S11 with the message "Use of uninitialised value of size N" and with the case of a jump target, which S11 does not show. The README, the primer and `ctmcu/native.py` now credit the controls. The new x86-64 control `ctl_secret_load` loads from an address chosen by the secret: D1 and D2 must see nothing, and D3 must flag it with a value report. `ctmcu/native.py` also notes that Memcheck reports each undefined value once and that it may place a report at the call in the caller.
+- **R6-10.** The usage lines named `python3`, which lacks the packages, and the self-test docstring gave a command that fails. They now name `.venv/bin/python -I scripts/ctm.py`. `scripts/ctm.py disasm` without `--code` for the Kyber function now says which option it needs.
+
+### Still open
+
+- R3-12: the commits before the fixes of R1-2, R3-11 and R4-2 still hold the earlier forms of `ct_cmovznz_u64`, `ct_minmax` and its reference. The public repository receives only the rewritten history.
+
+### Effect on the results
+
+The harness version is unchanged, and so is every cell log. The self-tests are now 16 and the planted faults 25.
 
