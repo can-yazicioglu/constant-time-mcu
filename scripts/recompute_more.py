@@ -63,6 +63,7 @@ def evaluate(expectations, index):
                 else:
                     cells.append(r)
         n = len(cells)
+        counts = {}
         d1 = Counter(r.get("d1") for r in cells)
         parts = ["D1 " + ", ".join(f"{word} in {count} of {n}" for word, count in sorted(d1.items()))]
         ok = missing == 0 and n > 0 and all(r.get("valid") and r.get("consistent") for r in cells)
@@ -77,6 +78,8 @@ def evaluate(expectations, index):
             unrun = [len(_cond_branches(r.get("d2_not_executed", []))) for r in cells]
             parts.append(f"D2 lists {min(listed)} to {max(listed)} conditional branches per cell, "
                          f"{min(unrun)} to {max(unrun)} of them never executed in the D1 runs")
+            counts = {"listed_min": min(listed), "listed_max": max(listed), "unrun_min": min(unrun),
+                      "unrun_max": max(unrun)}
             # the remark of S5: the branches are in the binary, but the path that runs does
             # not contain them, so at least one listed branch must stay unexecuted in every cell
             ok = ok and min(unrun) > 0
@@ -85,7 +88,8 @@ def evaluate(expectations, index):
         else:
             status = "reproduced" if ok else "differs"
         rows.append({"id": e["id"], "expectation": e, "cells": n, "missing": missing,
-                     "violations": d1.get("violation", 0), "observed": ", ".join(parts), "status": status})
+                     "violations": d1.get("violation", 0), "observed": ", ".join(parts), "status": status,
+                     "d2_counts": counts})
     if os.environ.get("CTMCU_PLANT") == "P15" and rows:   # planted fault: misread the first expectation
         rows[0]["status"] = "differs" if rows[0]["status"] == "reproduced" else "reproduced"
     return rows
@@ -146,6 +150,9 @@ def outputs(root):
         values[f"rq1_status_{x['id']}"] = x["status"]
         values[f"rq1_cells_{x['id']}"] = x["cells"]
         values[f"rq1_violations_{x['id']}"] = x["violations"]
+        # the conditional branches that D2 lists per cell, and those that no D1 run executes
+        for name, count in x["d2_counts"].items():
+            values[f"rq1_{name}_{x['id']}"] = count
 
     path = root / "docs" / "results" / "rq1.md"
     files = {path: _markdown(rows, values, index, matrix, cases)}
@@ -318,6 +325,11 @@ def rq3_outputs(root, cells):
         per_fn[f] = "all removed" if left == 0 else ("none removed" if left == base else "some removed")
     for word in ("all removed", "some removed", "none removed"):
         values["rq3_barrier_functions_" + word.split()[0]] = sum(1 for x in per_fn.values() if x == word)
+    # cells in which every barrier was run and all of them give the same D1 verdict
+    barriers = [v for v in BARRIERS if v in m["variants"]]
+    values["rq3_barrier_same_verdict"] = sum(
+        1 for key in keys if all(var.get((v,) + key) for v in barriers)
+        and len({var[(v,) + key].get("d1") for v in barriers}) == 1)
 
     path = root / "docs" / "results" / "rq3.md"
     return {path: _rq3_markdown(m, variants, viol, values, per_fn)}, values

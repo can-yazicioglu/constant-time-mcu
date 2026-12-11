@@ -68,6 +68,19 @@ def test_branch_presence():
     assert status(full(d1="clean", cands=calls, unrun=["0x30 call 0x40 [call]"]), exp) == "differs"
 
 
+def test_branch_counts_per_cell():
+    # the counts that the E2 row and the record of the reviews give per cell
+    exp = dict(EXP, d1="clean", d2_conditional_branch_present=True)
+    exp.pop("d3")
+    branches = [f"0x{a:x} je 0x40 [cond_branch]" for a in range(0x10, 0x20, 4)]
+    cells = full(d1="clean", cands=branches, unrun=branches[:1])
+    cells[0]["d2_candidates"] = branches[:3] + ["0x30 call 0x40 [call]"]
+    cells[3]["d2_not_executed"] = branches[:2]
+    row = rm.evaluate([exp], rm._index(cells))[0]
+    assert row["d2_counts"] == {"listed_min": 3, "listed_max": 4, "unrun_min": 1, "unrun_max": 2}
+    assert rm.evaluate([dict(EXP)], rm._index(full()))[0]["d2_counts"] == {}
+
+
 def test_no_expectation():
     exp = dict(EXP, d1="none")
     exp.pop("d3")
@@ -105,6 +118,28 @@ def test_rq3_barrier_summary(tmp_path):
     cells = rq3_setup(tmp_path, ["violation", "violation"], ["violation", "clean"])
     _, v = rm.rq3_outputs(tmp_path, cells)
     assert v["rq3_barrier_functions_some"] == 1 and v["rq3_barrier_functions_all"] == 0
+
+
+def test_rq3_barriers_with_the_same_verdict(tmp_path):
+    # a cell counts when every barrier gives the same D1 verdict, and not when one differs
+    import json
+    m = {"rq2": {}, "rq3": {"functions": ["f"], "compilers": ["c"], "profiles": ["m0plus"],
+                            "levels": ["-O1", "-O2", "-O3"], "variants": list(rm.BARRIERS)}}
+    (tmp_path / "config").mkdir()
+    (tmp_path / "results").mkdir()
+    (tmp_path / "config" / "matrix.json").write_text(json.dumps(m))
+    cells, prot = [], []
+    for lv in ("-O1", "-O2", "-O3"):
+        base = {"function": "f", "profile": "m0plus", "compiler": "c", "level": lv, "extra": [], "valid": True,
+                "consistent": True, "object_sha256": "x", "code_size_object": 10, "insns_max": 20}
+        cells.append(dict(base, variant="plain", d1="violation"))
+        # -O2: the last barrier keeps the violation, -O3: the last barrier was not run
+        for v in rm.BARRIERS[:-1] if lv == "-O3" else rm.BARRIERS:
+            differs = lv == "-O2" and v == rm.BARRIERS[-1]
+            prot.append(dict(base, variant=v, d1="violation" if differs else "clean"))
+    (tmp_path / "results" / "protections.jsonl").write_text("\n".join(json.dumps(r) for r in prot) + "\n")
+    _, v = rm.rq3_outputs(tmp_path, cells)
+    assert v["rq3_barrier_same_verdict"] == 1 and v["rq3_cells_per_variant"] == 3
 
 
 def test_and_list():
