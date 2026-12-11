@@ -85,7 +85,8 @@ def cell_flags(profile, level, extra=()):
     tokens = []
     for e in extra:
         tokens += ["-mllvm", e.split(" ", 1)[1]] if e.startswith("-mllvm ") else [e]
-    return ["--target=" + profile.triple, *profile.cpu_flags, level, *BASE_FLAGS, *profile.extra_flags, *tokens]
+    profile_flags = [f for f in profile.extra_flags if not (planted("P20") and f == "-mno-unaligned-access")]
+    return ["--target=" + profile.triple, *profile.cpu_flags, level, *BASE_FLAGS, *profile_flags, *tokens]
 
 
 def real_invocation(compiler, flags, source):
@@ -100,6 +101,12 @@ def real_invocation(compiler, flags, source):
 
 def mllvm_options(cc1):
     return [cc1[i + 1] for i, a in enumerate(cc1) if a == "-mllvm" and i + 1 < len(cc1)]
+
+
+def enabled_features(cc1):
+    """The target features that the cc1 line switches on ("-target-feature +name")."""
+    return {cc1[i + 1][1:] for i, a in enumerate(cc1)
+            if a == "-target-feature" and i + 1 < len(cc1) and cc1[i + 1].startswith("+")}
 
 
 def check_real_flags(profile, level, extra, cc1):
@@ -131,6 +138,13 @@ def check_real_flags(profile, level, extra, cc1):
         problems.append("loop vectorisation still on")
     if "-fno-unroll-loops" in extra and "-fno-unroll-loops" not in cc1:
         problems.append("loop unrolling still on")
+    enabled = enabled_features(cc1)
+    missing = sorted(set(profile.features) - enabled)
+    unexpected = sorted(enabled - set(profile.features) - set(profile.features_optional))
+    if missing:
+        problems.append(f"target features missing: {missing}")
+    if unexpected:
+        problems.append(f"unexpected target features: {unexpected}")
     if profile.arch == "arm":
         cpu = [f for f in profile.cpu_flags if f.startswith("-mcpu=")][0].split("=", 1)[1]
         for opt, val in (("-target-cpu", cpu), ("-target-abi", "aapcs"), ("-mfloat-abi", "soft")):

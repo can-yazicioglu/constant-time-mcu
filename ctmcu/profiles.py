@@ -38,6 +38,11 @@ class Profile:
     thumb: bool = False
     asm_source: str = ""      # controls source for this architecture
     extra_flags: tuple = field(default_factory=tuple)
+    # Target features that the real cc1 line must enable ("+name"), and those it may
+    # enable in addition because a compiler version lists implied extensions. Any other
+    # enabled feature makes the cell invalid (toolchains.check_real_flags).
+    features: tuple = field(default_factory=tuple)
+    features_optional: tuple = field(default_factory=tuple)
 
 
 PROFILES = {
@@ -46,33 +51,38 @@ PROFILES = {
         unicorn.UC_ARCH_ARM, unicorn.UC_MODE_THUMB | unicorn.UC_MODE_MCLASS, A.UC_CPU_ARM_CORTEX_M0,
         capstone.CS_ARCH_ARM, capstone.CS_MODE_THUMB | capstone.CS_MODE_MCLASS,
         (A.UC_ARM_REG_R0, A.UC_ARM_REG_R1, A.UC_ARM_REG_R2, A.UC_ARM_REG_R3), A.UC_ARM_REG_R0,
-        A.UC_ARM_REG_SP, A.UC_ARM_REG_LR, A.UC_ARM_REG_PC, thumb=True, asm_source="controls/arm_thumb.S"),
+        A.UC_ARM_REG_SP, A.UC_ARM_REG_LR, A.UC_ARM_REG_PC, thumb=True, asm_source="controls/arm_thumb.S",
+        extra_flags=("-mno-unaligned-access",), features=("soft-float", "soft-float-abi", "strict-align")),
     "m4": Profile(
         "m4", "arm", 32, "thumbv7em-none-eabi", ("-mcpu=cortex-m4", "-mfloat-abi=soft"),
         unicorn.UC_ARCH_ARM, unicorn.UC_MODE_THUMB | unicorn.UC_MODE_MCLASS, A.UC_CPU_ARM_CORTEX_M4,
         capstone.CS_ARCH_ARM, capstone.CS_MODE_THUMB | capstone.CS_MODE_MCLASS,
         (A.UC_ARM_REG_R0, A.UC_ARM_REG_R1, A.UC_ARM_REG_R2, A.UC_ARM_REG_R3), A.UC_ARM_REG_R0,
-        A.UC_ARM_REG_SP, A.UC_ARM_REG_LR, A.UC_ARM_REG_PC, thumb=True, asm_source="controls/arm_thumb.S"),
+        A.UC_ARM_REG_SP, A.UC_ARM_REG_LR, A.UC_ARM_REG_PC, thumb=True, asm_source="controls/arm_thumb.S",
+        extra_flags=("-mno-unaligned-access",), features=("soft-float", "soft-float-abi", "dsp", "hwdiv", "strict-align")),
     "m33": Profile(
         "m33", "arm", 32, "thumbv8m.main-none-eabi", ("-mcpu=cortex-m33", "-mfloat-abi=soft"),
         unicorn.UC_ARCH_ARM, unicorn.UC_MODE_THUMB | unicorn.UC_MODE_MCLASS, A.UC_CPU_ARM_CORTEX_M33,
         capstone.CS_ARCH_ARM, capstone.CS_MODE_THUMB | capstone.CS_MODE_MCLASS | capstone.CS_MODE_V8,
         (A.UC_ARM_REG_R0, A.UC_ARM_REG_R1, A.UC_ARM_REG_R2, A.UC_ARM_REG_R3), A.UC_ARM_REG_R0,
-        A.UC_ARM_REG_SP, A.UC_ARM_REG_LR, A.UC_ARM_REG_PC, thumb=True, asm_source="controls/arm_thumb.S"),
+        A.UC_ARM_REG_SP, A.UC_ARM_REG_LR, A.UC_ARM_REG_PC, thumb=True, asm_source="controls/arm_thumb.S",
+        extra_flags=("-mno-unaligned-access",), features=("soft-float", "soft-float-abi", "dsp", "hwdiv", "strict-align")),
     "rv32imc": Profile(
         "rv32imc", "riscv", 32, "riscv32-unknown-elf", ("-march=rv32imc", "-mabi=ilp32"),
         unicorn.UC_ARCH_RISCV, unicorn.UC_MODE_RISCV32, R.UC_CPU_RISCV32_ANY,
         capstone.CS_ARCH_RISCV, capstone.CS_MODE_RISCV32 | capstone.CS_MODE_RISCVC,
         (R.UC_RISCV_REG_A0, R.UC_RISCV_REG_A1, R.UC_RISCV_REG_A2, R.UC_RISCV_REG_A3), R.UC_RISCV_REG_A0,
         R.UC_RISCV_REG_SP, R.UC_RISCV_REG_RA, R.UC_RISCV_REG_PC, asm_source="controls/riscv.S",
-        extra_flags=("-msmall-data-limit=0",)),
+        extra_flags=("-msmall-data-limit=0",), features=("m", "c", "relax"),
+        features_optional=("i", "zmmul", "zca")),
     "rv64": Profile(
         "rv64", "riscv", 64, "riscv64-unknown-elf", ("-march=rv64imac", "-mabi=lp64"),
         unicorn.UC_ARCH_RISCV, unicorn.UC_MODE_RISCV64, R.UC_CPU_RISCV64_ANY,
         capstone.CS_ARCH_RISCV, capstone.CS_MODE_RISCV64 | capstone.CS_MODE_RISCVC,
         (R.UC_RISCV_REG_A0, R.UC_RISCV_REG_A1, R.UC_RISCV_REG_A2, R.UC_RISCV_REG_A3), R.UC_RISCV_REG_A0,
         R.UC_RISCV_REG_SP, R.UC_RISCV_REG_RA, R.UC_RISCV_REG_PC, asm_source="controls/riscv.S",
-        extra_flags=("-msmall-data-limit=0",)),
+        extra_flags=("-msmall-data-limit=0",), features=("m", "a", "c", "relax"),
+        features_optional=("i", "zmmul", "zaamo", "zalrsc", "zca")),
     "x86_64": Profile(
         "x86_64", "x86", 64, "x86_64-unknown-linux-gnu", (),
         unicorn.UC_ARCH_X86, unicorn.UC_MODE_64, None,
