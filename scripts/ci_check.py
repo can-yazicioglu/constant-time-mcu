@@ -10,7 +10,7 @@
    checks for Memcheck errors of other kinds, for a clean environment and for wrong outputs.
 3. A small matrix: every RQ2 function on every profile with clang 18.1.3 at -O2, and the
    x86-64 RQ1 cells of clang 18.1.3 with Valgrind. Each cell is built and run again and
-   compared with the committed log.
+   compared with the committed log in every field.
 
 Usage: .venv/bin/python -I scripts/ci_check.py
 """
@@ -27,9 +27,6 @@ COMPILER = "ubuntu-clang-18.1.3"
 SELFTESTS = ["controls_verdicts", "controls_outputs", "controls_d2", "controls_d3", "it_normalisation_needed",
              "isa_m0plus", "m0_model_runs_it", "globalisel_fallback_seen", "undecodable_code",
              "d3_other_errors", "d3_clean_environment", "d3_wrong_outputs"]
-KEYS = ("object_sha256", "objects_sha256", "runtime_sha256", "harness", "d1", "d1_divergence", "insns_min",
-        "insns_max", "d2_candidates", "d2_not_executed", "valid", "consistent", "d3", "d3_reports", "d3_report_counts",
-        "d3_other_errors", "d3_valgrind", "d3_exit", "d3_output_mismatches", "d3_fatal_signal")
 
 
 def committed(path):
@@ -59,7 +56,7 @@ def main():
                 diffs.append(f"{new['cell_id']} not in {log}")
                 continue
             diffs += [f"{spec['function']} {spec['profile']} {spec['level']} {spec.get('extra')}: {k} differs"
-                      for k in KEYS if new.get(k) != ref.get(k)]
+                      for k in matrix.record_differences(new, ref)]
         print(f"{'PASS' if not diffs else 'FAIL'} small matrix {name}: {len(specs)} cells rebuilt and compared "
               f"with {log}, {len(diffs)} differences")
         for d in diffs[:10]:

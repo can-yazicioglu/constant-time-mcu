@@ -1,6 +1,7 @@
-"""Rules of the matrix runs that no cell shows: the RQ1 results leave private/ only when the
-post-fix code is clean in D1 and in D3, and `make matrix` runs again the cells that another
-harness version logged and keeps only the cells that the matrix specifies."""
+"""Rules of the matrix runs that no cell shows: the RQ1 results leave private/ only when every
+post-fix cell is clean in D1 and not flagged by D3, `make matrix` runs again the cells that
+another harness version logged and keeps only the cells that the matrix specifies, and two
+runs are compared in every field."""
 from ctmcu import HARNESS_VERSION, cell, matrix
 
 PRE, POST = matrix.CODES
@@ -42,3 +43,37 @@ def test_cells_to_run_and_cells_to_keep():
     specs = [current, old, missing]
     assert matrix.cells_to_run(specs, done) == [old, missing]
     assert set(matrix.cells_to_keep(done, specs)) == {cell.cell_id(current), cell.cell_id(old)}
+
+
+def _fake_work(spec):
+    # stands in for building and running a cell
+    return dict(spec, cell_id=cell.cell_id(spec), harness=HARNESS_VERSION, d1="clean", ran=True)
+
+
+def test_run_reruns_old_cells_and_drops_unspecified_ones(tmp_path):
+    current, old, missing, gone = _spec("-O1"), _spec("-O2"), _spec("-O3"), _spec("-Os")
+    log = tmp_path / "log.jsonl"
+    recs = [_rec(current), dict(_rec(old), harness="0.0.0"), _rec(gone)]
+    matrix.write_sorted(log, {r["cell_id"]: r for r in recs})
+    finished, still_missing, _ = matrix.run([current, old, missing], log, workers=1, work=_fake_work)
+    after = matrix.load(log)
+    assert (finished, still_missing) == (2, 0)
+    assert set(after) == {cell.cell_id(s) for s in (current, old, missing)}
+    assert "ran" not in after[cell.cell_id(current)]
+    assert after[cell.cell_id(old)]["ran"] and after[cell.cell_id(missing)]["ran"]
+
+
+def test_compare_reads_every_field(tmp_path):
+    specs = [_spec("-O1"), _spec("-O2")]
+    a, b = tmp_path / "a.jsonl", tmp_path / "b.jsonl"
+    recs = {cell.cell_id(s): dict(_rec(s), d2_predicated=3, d1_runs=27) for s in specs}
+    matrix.write_sorted(a, recs)
+    matrix.write_sorted(b, recs)
+    assert matrix.compare(specs, a, b) == []
+    for field, value in (("d2_predicated", 2), ("d1_runs", 28), ("code_size_object", 40)):
+        changed = {cid: dict(r) for cid, r in recs.items()}
+        changed[cell.cell_id(specs[1])][field] = value
+        matrix.write_sorted(b, changed)
+        assert matrix.compare(specs, a, b) == [f"{specs[1]['function']} x86_64 llvm-15.0.6 -O2: {field} differs"]
+    matrix.write_sorted(b, {cell.cell_id(specs[0]): recs[cell.cell_id(specs[0])]})
+    assert matrix.compare(specs, a, b) == [f"{cell.cell_id(specs[1])} missing in one run"]

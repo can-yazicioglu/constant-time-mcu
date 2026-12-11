@@ -69,6 +69,11 @@ def g0_toolchains_pinned():
             bad.append(f"{name} archive")
     bad += toolchains.pin_problems()
     n = len(toolchains.pinned_files())
+    # every file and header set that config/toolchains.json pins is among the checked ones
+    tools = json.loads((ROOT / "config" / "toolchains.json").read_text())["tools"]
+    want = sum(2 + (len(tc["libraries"]) if tc["kind"] == "system" else 0) for tc in cfg.values()) + len(tools)
+    if n != want:
+        bad.append(f"{n} pinned files checked, the configuration has {want}")
     return not bad, f"{len(cfg)} toolchains, {n} pinned files and header sets, not matching: {bad or 'none'}"
 
 
@@ -111,6 +116,7 @@ PLANTED_PREDICTIONS = {
     "P29": "globalisel_fallback_seen",
     "P30": "smoke_flags",
     "P31": "d3_clean_environment",
+    "P32": "isa_m0plus",
 }
 
 
@@ -204,14 +210,30 @@ def _stale(recs):
     return [x for x in recs if x.get("harness") != version]
 
 
+def _spec_ids(specs_function):
+    """The cell ids that the matrix specifies, from matrix.<specs_function>()."""
+    r = run([PY, "-I", "-c", "import json, sys; sys.path.insert(0, '.'); from ctmcu import cell, matrix; "
+                             f"print(json.dumps(sorted(cell.cell_id(s) for s in matrix.{specs_function}())))"])
+    return set(json.loads(r.stdout)) if r.returncode == 0 else set()
+
+
+def _d1_bad(recs):
+    """Cells with wrong D1 outputs, no checked output or a D1 error, read from the fields
+    themselves and not from `valid`."""
+    return [x for x in recs if x.get("output_mismatches") or not x.get("outputs_checked") or x.get("d1") == "error"]
+
+
 def g2_matrix_complete_and_valid():
     r = _recompute()
     tail = (r.stdout.strip().splitlines() or ["no output"])
     recs = _rq2_records()
-    bad = [x for x in recs if not x.get("valid")]
+    want = _spec_ids("rq2_specs")
+    same = {x["cell_id"] for x in recs} == want and len(recs) == len(want)
+    bad = [x for x in recs if not x.get("valid")] + _d1_bad(recs)
     stale = _stale(recs)
-    return r.returncode == 0 and not bad and not stale, (f"{len(recs)} cells, invalid {len(bad)}, from an older "
-                                                         f"harness {len(stale)}, recompute: {tail[-1]}")
+    return r.returncode == 0 and same and not bad and not stale, (
+        f"{len(recs)} of {len(want)} cells, the cells of the matrix: {same}, invalid or with wrong D1 outputs "
+        f"{len(bad)}, from an older harness {len(stale)}, recompute: {tail[-1]}")
 
 
 def g2_d1_d2_consistent():
@@ -258,13 +280,13 @@ def _recompute_more():
 
 def g3_cases_complete_and_valid():
     recs = _rq1_records()
-    r = run([PY, "-I", "-c", "import sys; sys.path.insert(0, '.'); from ctmcu import matrix; "
-                             "print(len(matrix.case_specs()))"])
-    want = int(r.stdout.strip() or -1)
-    bad = [x for x in recs if not x.get("valid") or x.get("output_mismatches") or x.get("d3_output_mismatches")]
+    want = _spec_ids("case_specs")
+    same = {x["cell_id"] for x in recs} == want and len(recs) == len(want)
+    bad = [x for x in recs if not x.get("valid") or x.get("d3_output_mismatches")] + _d1_bad(recs)
     stale = _stale(recs)
-    return len(recs) == want and not bad and not stale, (f"{len(recs)} of {want} cells, invalid or with wrong outputs: "
-                                                         f"{len(bad)}, from an older harness: {len(stale)}")
+    return same and not bad and not stale, (f"{len(recs)} of {len(want)} cells, the cells of the matrix: {same}, "
+                                            f"invalid or with wrong outputs: {len(bad)}, from an older harness: "
+                                            f"{len(stale)}")
 
 
 def g3_consistent_and_real_flags():
@@ -331,12 +353,15 @@ def _key(r):
 def g4_protections_complete_and_valid():
     v = _recompute_more().stats(ROOT)
     recs = _rq3_records()
+    want = _spec_ids("rq3_specs")
+    same = {x["cell_id"] for x in recs} == want and len(recs) == len(want)
     bad = [x for x in recs if not x.get("valid") or not x.get("consistent") or x.get("isa_problems")
-           or not x.get("cc1_checked")]
+           or not x.get("cc1_checked")] + _d1_bad(recs)
     stale = _stale(recs)
-    ok = v["rq3_present"] == v["rq3_expected_cells"] == len(recs) and not bad and not stale
-    return ok, (f"{len(recs)} of {v['rq3_expected_cells']} cells, invalid, inconsistent or with unexpected flags: "
-                f"{len(bad)}, from an older harness: {len(stale)}")
+    ok = v["rq3_present"] == v["rq3_expected_cells"] == len(recs) and same and not bad and not stale
+    return ok, (f"{len(recs)} of {v['rq3_expected_cells']} cells, the cells of the matrix: {same}, invalid, "
+                f"inconsistent, with unexpected flags or wrong D1 outputs: {len(bad)}, from an older harness: "
+                f"{len(stale)}")
 
 
 def g4_functions_are_the_breaking_ones():

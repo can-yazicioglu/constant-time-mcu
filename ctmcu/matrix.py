@@ -131,7 +131,11 @@ def cells_to_keep(done, specs):
     return {cid: r for cid, r in done.items() if cid in wanted}
 
 
-def run(specs, path, budget_s=480, workers=2):
+def run(specs, path, budget_s=480, workers=2, work=None):
+    """Run the cells of `specs` that `cells_to_run` names, keep the cells that
+    `cells_to_keep` names, and write the log. `work` builds and runs one cell (tests pass
+    their own)."""
+    work = work or _work
     done = load(path)
     todo = cells_to_run(specs, done)
     start = time.time()
@@ -142,7 +146,7 @@ def run(specs, path, budget_s=480, workers=2):
         for _ in range(workers * 2):
             s = next(it, None)
             if s is not None:
-                pending.add(pool.submit(_work, s))
+                pending.add(pool.submit(work, s))
         while pending:
             for fut in as_completed(list(pending)):
                 pending.remove(fut)
@@ -152,7 +156,7 @@ def run(specs, path, budget_s=480, workers=2):
                 if time.time() - start < budget_s:
                     s = next(it, None)
                     if s is not None:
-                        pending.add(pool.submit(_work, s))
+                        pending.add(pool.submit(work, s))
                 break
     done = cells_to_keep(done, specs)
     write_sorted(path, done)
@@ -160,11 +164,18 @@ def run(specs, path, budget_s=480, workers=2):
     return finished, missing, round(time.time() - start, 1)
 
 
-def compare(specs, path_a, path_b, keys=("object_sha256", "objects_sha256", "runtime_sha256", "harness", "d1",
-                                         "d1_divergence", "insns_min", "insns_max", "d2_candidates", "d2_not_executed",
-                                         "valid", "consistent", "d3", "d3_reports", "d3_report_counts",
-                                         "d3_other_errors", "d3_valgrind", "d3_exit", "d3_output_mismatches",
-                                         "d3_fatal_signal")):
+# Fields that may differ between two runs of the same cell. There are none: every field of a
+# cell, the harness version included, must be the same in two runs.
+MAY_DIFFER = ()
+
+
+def record_differences(a, b):
+    """The fields in which two records of the same cell differ."""
+    return sorted(k for k in set(a) | set(b) if k not in MAY_DIFFER and a.get(k) != b.get(k))
+
+
+def compare(specs, path_a, path_b):
+    """Every difference between two logs of the same cells, field by field."""
     a, b = load(path_a), load(path_b)
     diffs = []
     for s in specs:
@@ -172,9 +183,8 @@ def compare(specs, path_a, path_b, keys=("object_sha256", "objects_sha256", "run
         if cid not in a or cid not in b:
             diffs.append(f"{cid} missing in one run")
             continue
-        for k in keys:
-            if a[cid].get(k) != b[cid].get(k):
-                diffs.append(f"{s['function']} {s['profile']} {s['compiler']} {s['level']}: {k} differs")
+        for k in record_differences(a[cid], b[cid]):
+            diffs.append(f"{s['function']} {s['profile']} {s['compiler']} {s['level']}: {k} differs")
     return diffs
 
 
