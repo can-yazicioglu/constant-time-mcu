@@ -106,7 +106,7 @@ make setup   # fetch the pinned LLVM releases (about 3.8 GB) and the library sou
 make gates   # run gates 0 to 4 and 6: controls, planted faults, every matrix twice, the recompute and claims checks
 ```
 
-The gates take about thirty minutes on two CPUs. `make matrix` runs only the cells that are missing from the logs. RQ2 and RQ3 write to `results/`. RQ1 writes to `private/cases.jsonl` first and copies the log to `results/` only when no post-fix cell shows a violation in D1 or D3. Deleting a log (for RQ1 the one in `private/`) and running `make matrix` again rebuilds that matrix from scratch.
+The gates take about twenty minutes on two CPUs. `make matrix` runs only the cells that are missing from the logs. RQ2 and RQ3 write to `results/`. RQ1 writes to `private/cases.jsonl` first and copies the log to `results/` only when no post-fix cell shows a violation in D1 or D3. Deleting a log (for RQ1 the one in `private/`) and running `make matrix` again rebuilds that matrix from scratch.
 
 ## Repository layout
 
