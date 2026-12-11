@@ -231,6 +231,8 @@ def run(spec, workdir=None, d3=False):
         if d3 and spec["profile"] == "x86_64":
             from . import native
             record.update(native.run_d3(BY_NAME[spec["function"]], objects, work))
+            if record["d3"] == "error":
+                record["valid_reason"] = "memcheck reported an error of another kind"
     out = dict(spec)
     out["cell_id"] = cell_id(spec)
     out["harness"] = HARNESS_VERSION
@@ -240,5 +242,6 @@ def run(spec, workdir=None, d3=False):
     out.update(record)
     out["valid"] = (record.get("cc1_checked", True) and not record["isa_problems"]
                     and not record["output_mismatches"] and record["d1"] != "error"
-                    and record["outputs_checked"] > 0 and not record["globalisel_fallback"])
+                    and record["outputs_checked"] > 0 and not record["globalisel_fallback"]
+                    and record.get("d3") != "error")
     return out

@@ -109,9 +109,10 @@ def outputs(root):
         "rq1_postfix_cells": len(post),
         "rq1_postfix_violations": sum(1 for r in post if r.get("d1") != "clean"),
         "rq1_postfix_d3_flagged": sum(1 for r in post if r.get("d3") == "flagged"),
-        "rq1_d3_reports": sum(len(r.get("d3_reports") or []) for r in x86),
-        "rq1_d3_address_reports": sum(1 for r in x86 for x in r.get("d3_reports") or []
-                                      if x.startswith("Use of uninitialised value")),
+        # all reports, by kind, not the shortened list of d3_reports
+        "rq1_d3_reports": sum(sum((r.get("d3_report_counts") or {}).values()) for r in x86),
+        "rq1_d3_address_reports": sum((r.get("d3_report_counts") or {}).get("address", 0) for r in x86),
+        "rq1_d3_errors": sum(1 for r in x86 if r.get("d3") == "error"),
         "rq1_mirror_cells": len(mirror_cells),
         "rq1_mirror_agree": mirror_agree,
     }

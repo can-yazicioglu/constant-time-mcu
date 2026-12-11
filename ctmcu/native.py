@@ -1,7 +1,10 @@
 """D3, the native cross-check for x86-64 cells. The function runs natively under
 Valgrind's memcheck. Secret inputs are marked undefined with the memcheck client
-request, so memcheck reports any conditional jump, conditional move or address that
-depends on them (the ctgrind method of S1 reference 25 and S2).
+request, so memcheck reports a conditional jump that depends on them, and a memory
+address formed from them (S11 sections 4.2.2 and 4.5.1, the ctgrind method of S1
+reference 25 and S2). A conditional move on the secret is not reported: memcheck passes
+the undefinedness on to the result instead. Any other memcheck error makes the cell an
+error, so that a clean verdict never hides one.
 """
 import re
 import subprocess
@@ -69,6 +72,10 @@ def _driver_source(function, runs):
 ERR = re.compile(r"(Conditional jump or move depends on uninitialised value|Use of uninitialised value of size)")
 
 
+def valgrind_version():
+    return subprocess.run(["valgrind", "--version"], capture_output=True, text=True, check=True).stdout.strip()
+
+
 def run_d3(function, objects, workdir):
     """Build the native driver, run it under memcheck, return a record."""
     work = Path(workdir)
@@ -106,9 +113,16 @@ def run_d3(function, objects, workdir):
                 if idx >= len(outputs) or outputs[idx] != want:
                     mismatches += 1
                 idx += 1
+    # memcheck exits with 99 on any error. An exit without one of the two reports above
+    # means an error of another kind, for example an invalid read.
+    verdict = "flagged" if reports else ("clean" if vg.returncode == 0 else "error")
     return {
-        "d3": "flagged" if reports else "clean",
+        "d3": verdict,
+        "d3_valgrind": valgrind_version(),
         "d3_reports": sorted(set(reports))[:10],
+        # every report, by kind: a decision on the secret, or the secret used to form an address
+        "d3_report_counts": {"conditional": sum(1 for r in reports if r.startswith("Conditional jump")),
+                             "address": sum(1 for r in reports if r.startswith("Use of uninitialised value"))},
         "d3_exit": vg.returncode,
         "d3_output_mismatches": mismatches,
         "d3_runs": len(runs),
