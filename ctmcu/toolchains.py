@@ -45,13 +45,16 @@ def compiler_sha256(name):
     return hashlib.sha256(Path(compiler_path(name)).read_bytes()).hexdigest()
 
 
-def tree_sha256(directory):
-    """One SHA-256 over every file below a directory: its relative path and its own SHA-256,
-    in sorted order."""
+def headers_sha256(directory):
+    """One SHA-256 over the headers at the top level of a compiler's include directory: each
+    file name and the SHA-256 of the file, in sorted order. The subdirectories hold wrappers
+    for other languages and the headers of runtime libraries. They can differ between
+    installations of the same compiler (the Ubuntu runner of CI has other files there), and
+    no cell includes them."""
     directory = Path(directory)
     h = hashlib.sha256()
-    for f in sorted(p for p in directory.rglob("*") if p.is_file()):
-        h.update(f"{f.relative_to(directory)}\0{hashlib.sha256(f.read_bytes()).hexdigest()}\n".encode())
+    for f in sorted(p for p in directory.iterdir() if p.is_file()):
+        h.update(f"{f.name}\0{hashlib.sha256(f.read_bytes()).hexdigest()}\n".encode())
     return h.hexdigest()
 
 
@@ -65,7 +68,7 @@ def resource_include(name):
 def pinned_files(names=None):
     """(label, path, SHA-256) for every pinned file: the clang of each LLVM release as
     unpacked, the Ubuntu clang driver with the two libraries it loads, the headers of each
-    compiler (one hash over the directory), the linker, the disassembler and the Valgrind
+    compiler (one hash over the top-level headers), the linker, the disassembler and the Valgrind
     files that D3 uses. names limits the compilers, the tools are always included."""
     raw = json.loads(CONFIG.read_text())
     out = []
@@ -88,7 +91,7 @@ def pin_problems(names=None):
     for label, path, digest in pinned_files(names):
         if not path.exists():
             bad.append(label)
-        elif (tree_sha256(path) if path.is_dir() else hashlib.sha256(path.read_bytes()).hexdigest()) != digest:
+        elif (headers_sha256(path) if path.is_dir() else hashlib.sha256(path.read_bytes()).hexdigest()) != digest:
             bad.append(label)
     return bad
 

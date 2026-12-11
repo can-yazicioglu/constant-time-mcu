@@ -79,7 +79,7 @@ Round 3 reported no published verdict as wrong. It found one number that was too
 
 ### Pins and licences
 
-- **R3-9.** The headers of each compiler and the Valgrind files that D3 uses were not pinned. Both are now pinned in `config/toolchains.json`, the headers with one hash over the directory.
+- **R3-9.** The headers of each compiler and the Valgrind files that D3 uses were not pinned. Both are now pinned in `config/toolchains.json`, the headers with one hash over the files at the top level of the include directory. A first version also hashed the subdirectories and failed in CI, whose runner has other files there, which no cell includes.
 - **R3-10.** The licences of the Python packages, of the LLVM tools and of Valgrind and its client request headers were not recorded, and codespell was pinned but not run. The licences are now in [sources.md](sources.md) and `config/toolchains.json`, and `make spell` runs codespell, also in CI.
 - **R3-11.** `ct_minmax` followed the `minmax` function of the HAETAE reference code, which a reply in the S5 thread shows, too closely. It is written again in this repository's own form, with the same object code in all 80 cells. [sources.md](sources.md) now lists, for every corpus function, the code or paper it follows, the licence of that code and how close the function is.
 - **R3-12.** The commits before the fix of R1-2 still hold the earlier form of `ct_cmovznz_u64`, and those before R3-11 the earlier form of `ct_minmax`. Before publication the history is rewritten so that no commit holds either, and the commit hashes named in this repository are mapped to the rewritten commits.

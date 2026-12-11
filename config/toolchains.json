@@ -1,5 +1,5 @@
 {
-  "comment": "Pinned compilers and tools. Archives come from the official llvm-project GitHub releases. The SHA-256 of each archive was recorded at the first fetch on 10 Dec 2026. For LLVM 23.1.7 it matches the digest that GitHub shows on the release page. The older releases show no digest there and publish no signature file for these archives. clang_sha256 pins the clang binary unpacked from each archive, which links LLVM statically. The clang of Ubuntu loads LLVM from two shared libraries, so the driver and both libraries are pinned, recorded on 11 Dec 2026. include_sha256 pins the headers of each compiler, as one hash over its include directory. tools pins the linker and the disassembler that every build uses and the Valgrind files that D3 uses, recorded on 11 Dec 2026.",
+  "comment": "Pinned compilers and tools. Archives come from the official llvm-project GitHub releases. The SHA-256 of each archive was recorded at the first fetch on 10 Dec 2026. For LLVM 23.1.7 it matches the digest that GitHub shows on the release page. The older releases show no digest there and publish no signature file for these archives. clang_sha256 pins the clang binary unpacked from each archive, which links LLVM statically. The clang of Ubuntu loads LLVM from two shared libraries, so the driver and both libraries are pinned, recorded on 11 Dec 2026. include_sha256 pins the headers of each compiler, as one hash over the files at the top level of its include directory (the subdirectories hold wrappers for other languages and runtime headers, which can differ between installations of the same compiler, and no cell includes them). tools pins the linker and the disassembler that every build uses and the Valgrind files that D3 uses, recorded on 11 Dec 2026.",
   "toolchains": {
     "llvm-15.0.6": {
       "kind": "llvm-release",
@@ -11,7 +11,7 @@
       "licence": "Apache-2.0 WITH LLVM-exception",
       "clang_sha256": "388be41dc565a891ced9e78da2e89a249ca9b9a26f71a3c912e8ba89585be89c",
       "resource_dir": "15.0.6",
-      "include_sha256": "41d5aef5f51ec3ec89b973531377b3c0bb006718e5851490648738d56194e24b"
+      "include_sha256": "7887844723e1a934d578dfd25fdeaf965f61623bc4d08e28fffc68aabc7e5505"
     },
     "llvm-17.0.6": {
       "kind": "llvm-release",
@@ -23,7 +23,7 @@
       "licence": "Apache-2.0 WITH LLVM-exception",
       "clang_sha256": "d8e993285cc7a68bb6c6e4010206213964e4fa7e6b70197f04c8bffa5ed8a414",
       "resource_dir": "17",
-      "include_sha256": "0df76aac5c2bdcff8cbf1da0689cb3fce680e7a3c5653da0d9216e26458d3204"
+      "include_sha256": "842d53e626aa9f4f6f14738a0e7c01ec605631f3fdcc39bccb0b3cbb00393f17"
     },
     "llvm-23.1.7": {
       "kind": "llvm-release",
@@ -35,7 +35,7 @@
       "licence": "Apache-2.0 WITH LLVM-exception",
       "clang_sha256": "b0cf2d916e613e3124365d6ccfedab404333c2c07f5767d8a1156192ce876b2e",
       "resource_dir": "23",
-      "include_sha256": "e62d8503bb9b10c00d2553b7b38a7e907ad7ac1423aa956eabac127544d8bd13"
+      "include_sha256": "bd8cc41c37e30cf19b7bed70bcd15a6d25bb267ed6670471a46d3a11e2469664"
     },
     "ubuntu-clang-18.1.3": {
       "kind": "system",
@@ -50,7 +50,7 @@
         "/usr/lib/llvm-18/lib/libLLVM.so.1": "5c3a63957e28c15cdf1503892074f032d29b72e36a9824a77dfa87e48a0dafb0"
       },
       "resource_dir": "18",
-      "include_sha256": "4aa9f8cfc7a8e15fad6d5e689747de7d095aa62efa5fb35b10d9653cbefb445a"
+      "include_sha256": "a053c7c93489a53167c234c568b46822e2076a1e507f459ff4a26d110eadfa6c"
     }
   },
   "tools": {
