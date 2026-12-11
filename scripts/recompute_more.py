@@ -140,7 +140,6 @@ def outputs(root):
         compilers = sorted({r["compiler"] for r in bad}, key=list(COMPILER_LABEL).index)
         values[f"rq1_prefix_levels_{p}"] = _and_list(levels)
         values[f"rq1_prefix_compilers_{p}"] = _and_list(COMPILER_LABEL[c] for c in compilers)
-        values[f"rq1_prefix_compiler_count_{p}"] = len(compilers)
     for code in (PRE, POST):
         values[f"rq1_x86_violations_{code}"] = sum(1 for r in x86 if r["code"] == code and r.get("d1") == "violation")
     for x in rows:
@@ -161,6 +160,10 @@ def outputs(root):
     # pre-fix and post-fix RQ1 cells whose GlobalISel fallback reports name invntt of ntt.c
     values["rq1_fallback_cells_invntt"] = sum(1 for r in cases if any(
         f.endswith("invntt") for f in r.get("globalisel_fallback_functions") or []))
+    # RQ1 cells built with -fglobal-isel, and those whose fallback reports name any function
+    gisel = [r for r in cases if "-fglobal-isel" in (r.get("extra") or [])]
+    values["rq1_globalisel_cells"] = len(gisel)
+    values["rq1_fallback_cells"] = sum(1 for r in gisel if r.get("globalisel_fallback_functions"))
     more_files, more_values = rq3_outputs(root, cells)
     files.update(more_files)
     values.update(more_values)
@@ -168,8 +171,9 @@ def outputs(root):
 
 
 def it_values(cells):
-    """In how many cells that branch on the Cortex-M0+ does the same cell on the Cortex-M4
-    and the Cortex-M33 use conditionally executed (IT block) instructions instead."""
+    """In how many cells that branch on the Cortex-M0+ does the cell of the same function,
+    compiler and level on the Cortex-M4 and on the Cortex-M33 contain conditionally executed
+    (IT block) instructions."""
     idx = {(r["function"], r["profile"], r["compiler"], r["level"]): r for r in cells
            if r.get("variant") == "plain" and not r.get("extra")}
     values = {}
