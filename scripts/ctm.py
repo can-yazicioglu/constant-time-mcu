@@ -29,7 +29,7 @@ def main(argv):
     if command == "disasm":
         from ctmcu import disasm
         # --code names the Kyber commit of the case function (kyber-b628ba7 or kyber-9b8d306),
-        # --extra adds one compiler option of the cell, and can be repeated
+        # --extra adds one compiler option that cells of the matrices use, and can be repeated
         usage = "usage: disasm FUNCTION PROFILE COMPILER LEVEL [VARIANT] [--code CODE] [--extra FLAG ...]"
         args, code, extra = [], None, []
         while rest:
@@ -51,8 +51,9 @@ def main(argv):
         if problem:
             print(f"{problem}\n{usage}")
             return 2
-        if any(e.startswith(("-D", "-U", "-I", "-include")) for e in extra):
-            print(f"--extra takes compiler options of the cell, not defines or include paths: the variant sets them\n{usage}")
+        problem = disasm.unknown_extra(extra)
+        if problem:
+            print(f"{problem}\n{usage}")
             return 2
         spec = {"function": args[0], "profile": args[1], "compiler": args[2], "level": args[3],
                 "variant": args[4] if len(args) == 5 else "plain", "extra": extra}
@@ -66,8 +67,8 @@ def main(argv):
             lines = disasm.listing(spec)
         except (BuildError, RuntimeError) as exc:
             # for example a control that is written for other profiles, or an extra option
-            # that changes the cell
-            print(f"cannot show this cell: {str(exc).strip().splitlines()[0]}")
+            # that changes the cell: the message with the compiler's own lines, at most 20
+            print("cannot show this cell: " + "\n".join(str(exc).strip().splitlines()[:20]))
             return 2
         print("\n".join(lines))
         return 0

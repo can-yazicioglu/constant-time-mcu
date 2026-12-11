@@ -1,7 +1,10 @@
 """Unit tests of harness parts that the controls do not reach: D2 on IT blocks, calls and
-tail calls, the D1 and D2 consistency rule, the output check of input buffers, the
-GlobalISel fallback reader, each rule of the check of the real invocation, the pin check,
-the instruction set checks, each clause of the validity rule and the input enumeration.
+tail calls and its classification of every kind of branch, the D1 and D2 consistency rule,
+the output check of input, output and in-out buffers, the order in which `cell.run` merges
+D3 and judges a cell, the fixed tool paths, the options that `scripts/ctm.py disasm` takes,
+the GlobalISel fallback reader, the target feature check, each rule of the check of the real
+invocation, the pin check, the instruction set checks, each clause of the validity rule and
+the input enumeration.
 
 The byte strings were assembled with the system clang 18 and linked at 0x10000. The
 disassembly that llvm-objdump gives for them is in the comments."""
@@ -132,6 +135,19 @@ def test_fixed_tool_paths_are_the_pinned_ones():
     assert toolchains.LINKER == toolchains.tools()["ld.lld"]["path"]
     assert disasm.OBJDUMP == toolchains.tools()["llvm-objdump"]["path"]
     assert native.DRIVER_CC == toolchains.config()["ubuntu-clang-18.1.3"]["path"]
+
+
+def test_disasm_takes_only_the_extra_options_of_the_matrices():
+    from ctmcu import disasm
+    for flag in ("-DCTM_VARIANT_ASM", "-UCTM_BARRIER32", "-I/tmp", "-isystem/tmp", "-iquote/tmp", "-idirafter/tmp",
+                 "-include", "-imacros", "--sysroot=/tmp", "-nostdinc", "-O0", "-fvectorize"):
+        assert disasm.unknown_extra([flag]), flag
+        assert disasm.unknown_extra(["-fglobal-isel", flag]), flag
+    assert disasm.unknown_extra(["-fglobal-isel", "-fno-vectorize", "-fno-unroll-loops",
+                                 "-mllvm --x86-cmov-converter=false"]) is None
+    assert disasm.extra_options() == ["-fglobal-isel", "-fno-unroll-loops", "-fno-vectorize",
+                                      "-mllvm --disable-cgp-select2branch=true", "-mllvm --unswitch-threshold=1",
+                                      "-mllvm --x86-cmov-converter=false"]
 
 
 def test_output_check_sees_a_changed_input_buffer():

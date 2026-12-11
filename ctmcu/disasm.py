@@ -24,6 +24,24 @@ def unknown_names(args, code):
     return None
 
 
+def extra_options():
+    """The compiler options that cells of the three matrices add to their level."""
+    from .matrix import case_specs, rq2_specs, rq3_specs
+    return sorted({flag for specs in (rq2_specs, case_specs, rq3_specs) for spec in specs()
+                   for flag in spec.get("extra") or []})
+
+
+def unknown_extra(extra):
+    """A message for the first option of `--extra` that no cell of the matrices uses, or
+    None. Other options, such as defines, include paths or another level, would build a
+    cell that the matrices do not have."""
+    known = extra_options()
+    for flag in extra:
+        if flag not in known:
+            return f"--extra takes only the options that cells of the matrices use, not {flag}: {', '.join(known)}"
+    return None
+
+
 def needs_code(function):
     """True for a function that is built from the fetched Kyber sources, which need the
     commit as `code` in the cell specification."""
