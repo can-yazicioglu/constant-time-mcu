@@ -124,11 +124,11 @@ tests/           unit tests of the references, the comparison logic and the pros
 
 The full list, with what was taken from each source and how much of it was read, is in [docs/sources.md](docs/sources.md).
 
-- S1. M. Schneider, D. Lain, I. Puddu, N. Dutly and S. Čapkun. Breaking Bad: How Compilers Break Constant-Time Implementations. ASIA CCS 2025. doi:10.1145/3708821.3733909.
-- S2. L. Gerlach, R. Pietsch and M. Schwarz. Do Compilers Break Constant-time Guarantees? Financial Cryptography and Data Security 2025.
-- S3. A. Geimer and C. Maurice. Fun with flags: How Compilers Break and Fix Constant-Time Code. arXiv:2507.06112.
-- S4. J. Liu, L. Martínez Gavier, Z. Zhang, M. Böhme and G. Barthe. Analyzing Compiler-induced Constant-time Violations with Compiler at Scale. IACR ePrint 2026/2653, IEEE S&P 2027.
-- S5. The Clangover report on the Kyber reference implementation (2024).
+- S1. M. Schneider, D. Lain, I. Puddu, N. Dutly and S. Čapkun. "Breaking Bad: How Compilers Break Constant-Time Implementations". ASIA CCS 2025. doi:10.1145/3708821.3733909.
+- S2. L. Gerlach, R. Pietsch and M. Schwarz. "Do Compilers Break Constant-time Guarantees?". Financial Cryptography and Data Security 2025.
+- S3. A. Geimer and C. Maurice. "Fun with flags: How Compilers Break and Fix Constant-Time Code". arXiv:2507.06112.
+- S4. J. Liu, L. Martínez Gavier, Z. Zhang, M. Böhme and G. Barthe. "Analyzing Compiler-induced Constant-time Violations with Compiler at Scale". IACR ePrint 2026/2653, listed there as IEEE S&P 2027.
+- S5. A. Purnal. "Compiler-introduced timing leak in Kyber reference implementation". NIST pqc-forum, 3 June 2024.
 - S6. pq-crystals/kyber commit 9b8d306 (3 June 2024).
 
 ## Licence

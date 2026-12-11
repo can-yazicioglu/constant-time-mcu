@@ -116,9 +116,21 @@ def json_prose(src):
     return out
 
 
+def cff_prose(src):
+    """Only the free-text values of a citation file are prose, its keys are a fixed schema."""
+    out = []
+    for i, line in enumerate(src.splitlines(), 1):
+        m = re.match(r'\s*(message|title|abstract):\s*"?(.*?)"?\s*$', line)
+        if m:
+            out.append((i, m.group(2)))
+    return out
+
+
 def prose_chunks(path, src):
     suffix = path.suffix.lower()
-    if suffix in (".md", ".txt", ".cff") or path.name in ("LICENSE",):
+    if suffix == ".cff":
+        return cff_prose(src)
+    if suffix in (".md", ".txt") or path.name in ("LICENSE",):
         return [(1, src)]
     if suffix == ".py":
         return python_prose(src)

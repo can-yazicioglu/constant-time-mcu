@@ -26,3 +26,8 @@ def test_ignores_code_and_quoted_titles(tmp_path):
     assert check(tmp_path, "f.c", "int x; int y;\n")[0] == 0
     assert check(tmp_path, "g.md", "Code `a; b` and a title \"Analyzing Things\".\n")[0] == 0
     assert check(tmp_path, "h.py", "x = 1; y = 2\n")[0] == 0
+
+
+def test_citation_file_keys_are_not_prose(tmp_path):
+    assert check(tmp_path, "CITATION.cff", 'cff-version: 1.2.0\nlicense: MIT\ntitle: "A study"\n')[0] == 0
+    assert check(tmp_path, "CITATION.cff", 'title: "We analyze it"\n')[0] == 1
