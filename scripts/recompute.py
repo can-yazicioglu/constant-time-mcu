@@ -160,16 +160,24 @@ def heatmap_svg(s, compiler):
     return "\n".join(parts) + "\n"
 
 
-CLAIM = re.compile(r"<!--c:([a-z0-9_.\-]+)-->(.*?)<!--/c-->", re.S)
+CLAIM = re.compile(r"<!--c:([A-Za-z0-9_.\-]+)-->(.*?)<!--/c-->", re.S)
+OPENING = "<!--c:"
 
 
-def check_claims(values):
+def check_claims(values, files=None):
     problems = []
-    files = [ROOT / "README.md"] + sorted((ROOT / "docs").glob("*.md"))
+    if files is None:
+        files = [ROOT / "README.md"] + sorted((ROOT / "docs").glob("*.md"))
     for path in files:
         if not path.exists():
             continue
-        for m in CLAIM.finditer(path.read_text()):
+        text = path.read_text()
+        # every opening must start a complete marker, so that no marker escapes the check
+        starts = {m.start() for m in CLAIM.finditer(text)}
+        for i in range(len(text)):
+            if text.startswith(OPENING, i) and i not in starts:
+                problems.append(f"{path.name}: malformed marker at line {text.count(chr(10), 0, i) + 1}")
+        for m in CLAIM.finditer(text):
             key, shown = m.group(1), m.group(2).strip()
             if key not in values:
                 problems.append(f"{path.name}: unknown claim {key}")

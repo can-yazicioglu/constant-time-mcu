@@ -396,7 +396,7 @@ def g6_claims_table_covers_markers():
     claims = (ROOT / "docs" / "claims.md").read_text()
     patterns = [re.compile("^" + re.sub(r"<[^>]+>|\\\*", ".*", re.escape(tok)) + "$")
                 for tok in re.findall(r"`((?:rq\d|primer)[^`]*)`", claims)]
-    keys = set(re.findall(r"<!--c:([a-z0-9_.\-]+)-->", (ROOT / "README.md").read_text()))
+    keys = set(re.findall(r"<!--c:([A-Za-z0-9_.\-]+)-->", (ROOT / "README.md").read_text()))
     uncovered = sorted(k for k in keys if not any(p.match(k) for p in patterns))
     return bool(keys) and not uncovered, f"{len(keys)} README claim keys, not named in docs/claims.md: {uncovered or 'none'}"
 
