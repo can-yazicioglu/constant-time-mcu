@@ -1,0 +1,27 @@
+"""Disassembly of one linked cell, for reading and for docs/primer-listings.txt."""
+import subprocess
+import tempfile
+from pathlib import Path
+
+from . import cell
+from .profiles import PROFILES
+
+OBJDUMP = "/usr/lib/llvm-18/bin/llvm-objdump"
+
+
+def listing(spec):
+    """Build the cell of `spec` and return the disassembly of its function as lines."""
+    prof = PROFILES[spec["profile"]]
+    with tempfile.TemporaryDirectory() as tmp:
+        image, _ = cell.build_cell(spec, tmp)
+        sym = image.symbols[cell.BY_NAME[spec["function"]].name]
+        elf = next(Path(tmp).glob("*.elf"))
+        # The linked image carries no build attributes, so name the target for the disassembler.
+        target = [f"--triple={prof.triple}"] + [f.replace("-mcpu=", "--mcpu=") for f in prof.cpu_flags
+                                                if f.startswith("-mcpu=")]
+        r = subprocess.run([OBJDUMP, "-d", "--no-show-raw-insn", *target, f"--start-address={sym.addr:#x}",
+                            f"--stop-address={sym.addr + sym.size:#x}", str(elf)],
+                           capture_output=True, text=True, check=True)
+    return [ln.rstrip() for ln in r.stdout.splitlines()
+            if ln.strip() and not ln.startswith(("/", "Disassembly of section")) and "file format" not in ln
+            and not ln.split(" ", 1)[-1].startswith("<.L")]

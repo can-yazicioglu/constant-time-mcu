@@ -1,0 +1,26 @@
+Disassembly of ct_sel_and_or (corpus/tierA/a01_sel_and_or.c), plain variant, as linked for a matrix cell.
+Built by scripts/primer_listing.py and shown with llvm-objdump 18.
+
+== m0plus, llvm-23.1.7, -O2
+00010000 <ct_sel_and_or>:
+   10000:      	lsls	r0, r0, #0x1f
+   10002:      	beq	0x10006 <ct_sel_and_or+0x6> @ imm = #0x0
+   10004:      	mov	r2, r1
+   10006:      	mov	r0, r2
+   10008:      	bx	lr
+
+== m4, llvm-23.1.7, -O2
+00010000 <ct_sel_and_or>:
+   10000:      	lsls	r0, r0, #0x1f
+   10002:      	it	eq
+   10004:      	moveq	r1, r2
+   10006:      	mov	r0, r1
+   10008:      	bx	lr
+
+== rv32imc, llvm-23.1.7, -O2
+00010000 <ct_sel_and_or>:
+   10000:      	andi	a0, a0, 0x1
+   10002:      	beqz	a0, 0x10006 <.L0 >
+   10004:      	mv	a2, a1
+   10006:      	mv	a0, a2
+   10008:      	ret

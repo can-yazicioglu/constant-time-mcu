@@ -5,6 +5,7 @@ Usage:
   python3 -I scripts/ctm.py selftest [CHECK ...]
   python3 -I scripts/ctm.py matrix rq2|rq1|rq3 [--budget SECONDS] [--out FILE]
   python3 -I scripts/ctm.py compare rq2|rq1|rq3 FILE_A FILE_B
+  python3 -I scripts/ctm.py disasm FUNCTION PROFILE COMPILER LEVEL [VARIANT]
 
 rq2 results go to results/cells.jsonl, rq3 results to results/protections.jsonl. rq1 results go to private/cases.jsonl first and
 are copied to results/ only if no cell of the post-fix library code shows a violation.
@@ -25,6 +26,15 @@ def main(argv):
     if command == "selftest":
         from ctmcu import selftest
         return selftest.main(rest)
+    if command == "disasm":
+        from ctmcu import disasm
+        if len(rest) not in (4, 5):
+            print("usage: disasm FUNCTION PROFILE COMPILER LEVEL [VARIANT]")
+            return 2
+        spec = {"function": rest[0], "profile": rest[1], "compiler": rest[2], "level": rest[3],
+                "variant": rest[4] if len(rest) == 5 else "plain", "extra": []}
+        print("\n".join(disasm.listing(spec)))
+        return 0
     if command in ("matrix", "compare"):
         from ctmcu import matrix
         sets = {"rq2": (matrix.rq2_specs, ROOT / "results" / "cells.jsonl"),
