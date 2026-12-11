@@ -1,8 +1,10 @@
 """D2, the static detector. Disassembles with Capstone and lists every instruction that can
 make control flow depend on data: conditional branches, IT blocks and the instructions
 they predicate (Arm), indirect jumps and calls, tail calls included. It also checks that a
-Cortex-M0+ cell uses only ARMv6-M instructions and that an RV32IMC cell uses no
-instruction outside RV32IMC, because the emulator does not enforce either.
+Cortex-M0+ cell uses only ARMv6-M instructions and that an RV32IMC cell uses no atomic or
+floating point instruction, because the emulator does not enforce either, and that every
+code byte of the function was decoded. Capstone 5 does not decode Zicond, so a Zicond
+instruction fails the last check.
 """
 import capstone
 
@@ -17,7 +19,7 @@ ARMV6M_FORBIDDEN = {"cbz", "cbnz"}
 RV_COND_BRANCH = {"beq", "bne", "blt", "bge", "bltu", "bgeu", "beqz", "bnez", "blez", "bgez", "bltz",
                   "bgtz", "bgt", "ble", "bgtu", "bleu", "c.beqz", "c.bnez"}
 # Mnemonic prefixes outside RV32IMC: atomics (A), floating point (F, D, and their compressed
-# forms) and the conditional zero instructions (Zicond).
+# forms) and the conditional zero instructions (Zicond), in case a Capstone version decodes them.
 RV32IMC_FORBIDDEN = ("amo", "lr.", "sc.", "czero.", "c.fl", "c.fs")
 X86_COND = {"jrcxz", "jecxz", "loop", "loope", "loopne"}
 
@@ -215,12 +217,19 @@ def analyse_function(profile, image, name):
             it["tail"] = True
         if it["kind"] == "call" or (it["kind"] == "cond_branch" and leaves):
             calls.append(image.symbol_at(tgt) or (hex(tgt) if tgt is not None else it["insn"]))
+    # Capstone stops at an instruction it cannot decode, which would hide everything after
+    # it from D2. Every code byte of the function (literal pools excluded) must be decoded.
+    end = sym.addr + sym.size
+    code_bytes = sym.size - sum(max(0, min(hi, end) - max(lo, sym.addr)) for lo, hi in image.data_ranges)
+    problems = isa_problems(profile, insns)
+    if decoded != code_bytes and not planted("P21"):
+        problems.append(f"D2 decoded {decoded} of {code_bytes} code bytes")
     return {
         "candidates": [i for i in items if i["kind"] in CANDIDATE_KINDS],
         "predicated": [i for i in items if i["kind"] in ("it_block", "predicated")],
         "conditional_selects": [i for i in items if i["kind"] == "conditional_select"],
         "calls": sorted(set(calls)),
-        "isa_problems": isa_problems(profile, insns),
+        "isa_problems": problems,
         "decoded_bytes": decoded,
         "size": sym.size,
         "instructions": len(insns),

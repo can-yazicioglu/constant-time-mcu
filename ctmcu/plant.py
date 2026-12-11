@@ -25,6 +25,7 @@ FAULTS = {
     "P18": "D2 does not check the instruction set of the Cortex-M0+ and RV32IMC profiles",
     "P19": "the build does not read the GlobalISel fallback reports",
     "P20": "the build drops -mno-unaligned-access on the Arm profiles",
+    "P21": "D2 does not check that every code byte of the function was decoded",
 }
 
 

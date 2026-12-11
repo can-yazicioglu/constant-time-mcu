@@ -188,6 +188,35 @@ def check_globalisel_fallback_seen():
     return ok, [] if ok else [f"fallback functions read: {fns}"]
 
 
+def check_undecodable_code():
+    """An instruction that Capstone cannot decode must make the cell invalid, or D2 would
+    miss everything after it. A Zicond instruction, which Capstone 5 does not decode, is
+    followed by a branch on the secret."""
+    prof = PROFILES["rv32imc"]
+    src = """    .text
+    .globl ctl_undecodable
+    .type ctl_undecodable, @function
+ctl_undecodable:
+    .insn r 0x33, 5, 7, a0, a0, a1
+    beqz a0, 1f
+    li a0, 1
+1:
+    ret
+    .size ctl_undecodable, . - ctl_undecodable
+"""
+    with tempfile.TemporaryDirectory() as tmp:
+        asm = Path(tmp) / "undecodable.S"
+        asm.write_text(src)
+        obj = Path(tmp) / "undecodable.o"
+        build.assemble(prof, asm, obj)
+        elf = Path(tmp) / "undecodable.elf"
+        build.link(prof, [obj], elf, "ctl_undecodable", tmp)
+        image = build.read_image(elf, prof)
+        d2 = static.analyse_function(prof, image, "ctl_undecodable")
+    ok = any("decoded" in p for p in d2["isa_problems"])
+    return ok, [] if ok else [f"undecodable instruction not reported: {d2['isa_problems']}"]
+
+
 def check_literal_pool():
     """A literal pool inside Arm code must not be decoded as instructions. This cell has
     one right after the function (found in the first matrix run)."""
@@ -210,6 +239,7 @@ CHECKS = {
     "isa_m0plus": check_isa_m0plus,
     "m0_model_runs_it": check_m0_model_runs_it,
     "globalisel_fallback_seen": check_globalisel_fallback_seen,
+    "undecodable_code": check_undecodable_code,
     "literal_pool": check_literal_pool,
 }
 
