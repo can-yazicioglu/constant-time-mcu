@@ -53,3 +53,30 @@ Commit before this run: 9639360.
 - PASS `g1_unit_tests`: 40 passed in 0.31s
 - PASS `g1_lint`: All checks passed!
 - PASS `g1_prose`: prose check: PASS (0 problems)
+
+## Gate 4, 2026-12-11 00:05 UTC, PASS
+Commit before this run: c569c84.
+
+- PASS `g4_protections_complete_and_valid`: 3200 of 3200 cells, invalid, inconsistent or with unexpected flags: 0
+- PASS `g4_functions_are_the_breaking_ones`: RQ2 functions with a violation: 10, RQ3 functions: 10
+- PASS `g4_variants_reach_the_compiler`: cells whose cc1 line lacks an intended option or define, or has an extra one: 0
+- PASS `g4_volatile_barrier_changes_code`: volatile barrier cells with the same object code as plain: 0 of 800
+- PASS `g4_two_runs_identical`: compare: IDENTICAL (3200 cells, 0 differences)
+- PASS `g4_recompute_planted`: planted miscount P16 caught
+- PASS `g3_cases_complete_and_valid`: 260 of 260 cells, invalid or with wrong outputs: 0
+- PASS `g3_consistent_and_real_flags`: D1 and D2 inconsistent: 0, unexpected cc1 options: 0, ISA problems: 0, GlobalISel fallbacks: 0
+- PASS `g3_expectations`: reproduced: E1, E2, E3, E4, E5, E6, E7, E9, differs: none, without expectation: E8, E10
+- PASS `g3_d1_d3_agree`: 80 x86-64 cells, D1 and D3 disagree in 0
+- PASS `g3_no_private_finding`: 126 post-fix cells, not clean: 0
+- PASS `g3_two_runs_identical`: compare: IDENTICAL (260 cells, 0 differences)
+- PASS `g3_recompute_planted`: planted misreading P15 caught
+- PASS `g2_matrix_complete_and_valid`: 1360 cells, invalid 0, recompute: recompute: PASS (199 values, 4 files)
+- PASS `g2_d1_d2_consistent`: inconsistent cells: 0
+- PASS `g2_real_flags`: cells with unexpected cc1 options: 0, with ISA problems: 0
+- PASS `g2_two_runs_identical`: compare: IDENTICAL (1360 cells, 0 differences)
+- PASS `g2_recompute_planted`: planted miscount P14 caught
+- PASS `g1_selftest`: 10 checks, failing: none
+- PASS `g1_planted_faults`: 13 faults, each failing its predicted check: all caught
+- PASS `g1_unit_tests`: 42 passed in 0.34s
+- PASS `g1_lint`: All checks passed!
+- PASS `g1_prose`: prose check: PASS (0 problems)
