@@ -4,7 +4,9 @@ they predicate (Arm), indirect jumps and calls, tail calls included. It also che
 Cortex-M0+ cell uses only ARMv6-M instructions and that an RV32IMC cell uses no atomic or
 floating point instruction, because the emulator does not enforce either, and that every
 code byte of the function was decoded. Capstone 5 does not decode Zicond, so a Zicond
-instruction fails the last check.
+instruction fails the last check. D2 takes literal pools from the compiler's $d mapping
+symbols and leaves them out of the disassembly and of that check, so code that a compiler
+marked as data would escape both. Every cell here carries the compiler's own symbols.
 """
 import capstone
 

@@ -46,7 +46,7 @@
       "d2_candidates_at_least": 1,
       "d2_explains_divergence": true,
       "outputs_matches_reference": true,
-      "note": "Added on 11 Dec 2026 after a review round, before the control ran: an IT block whose last instruction returns when the secret bit is set. The instruction sequence depends on the bit, and D2 must list the conditional return."
+      "note": "Added on 11 Dec 2026 after a review round, in the same commit as the control, so the history does not show which came first: an IT block whose last instruction returns when the secret bit is set. The instruction sequence depends on the bit, and D2 must list the conditional return."
     },
     "ctl_cmov_select": {
       "profiles": [

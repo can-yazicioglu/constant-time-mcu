@@ -1,7 +1,9 @@
 """The resumable matrix runner. Writes one JSON line per cell to a results file.
 
 A run stops submitting new cells when its time budget is used up, so that each
-foreground step stays short. Running it again continues with the missing cells.
+foreground step stays short. Running it again continues with the missing cells, runs again
+the cells that another harness version logged, and drops cells that the matrix no longer
+specifies.
 """
 import json
 import time
