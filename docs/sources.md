@@ -74,7 +74,7 @@ Every Tier A function was written for this repository. Several of them are one-l
 
 | Function | Follows | Licence of that code | How close |
 |---|---|---|---|
-| `ct_sel_and_or` | BoringSSL `constant_time_select_w` (tag above), S1 Figure 1(b) | Apache-2.0 | same expression, without the value barrier |
+| `ct_sel_and_or` | BoringSSL `constant_time_select_w` (tag above), S1 Figure 1(b) | printed in S1 (CC BY 4.0), BoringSSL code Apache-2.0 | same expression, without the value barrier |
 | `ct_sel_xor` | BearSSL `MUX` (below) | MIT | same expression |
 | `ct_cswap` | RFC 7748 Section 5, `cswap` (below) | not applicable, pseudocode | written from the pseudocode |
 | `ct_cmov_buf` | Kyber reference `cmov` in verify.c (S6 commits) | CC0-1.0 OR Apache-2.0 | same loop, without the empty asm statement |
@@ -83,9 +83,9 @@ Every Tier A function was written for this repository. Several of them are one-l
 | `ct_is_zero_mask` | BoringSSL `constant_time_is_zero_w` | Apache-2.0 | same expression |
 | `ct_verify` | Kyber reference `verify` in verify.c | CC0-1.0 OR Apache-2.0 | same loop |
 | `ct_table_scan` | the BearSSL table access as S3 Figure 3(a) prints it | printed in S3 (CC BY-NC-SA 4.0), BearSSL code MIT | the same masked OR of every entry, one word per entry, own form |
-| `ct_csubq` | the Libgcrypt Kyber line that S4 Table 10 prints, which with the subtraction before it is `csubq` of the earlier Kyber reference code (below) | printed in S4 (CC BY), Libgcrypt code LGPL-2.1-or-later and also CC0-1.0 OR Apache-2.0, licence of the earlier `csubq` not checked | same two lines as `csubq`, in 32 bits |
+| `ct_csubq` | the Libgcrypt Kyber line that S4 Table 10 prints, which with the subtraction before it is `csubq` of the earlier Kyber reference code (below) | printed in S4 (CC BY), Libgcrypt code LGPL-2.1-or-later and also CC0 OR Apache-2.0, licence of the earlier `csubq` not checked | same two lines as `csubq`, in 32 bits |
 | `ct_frommsg_bits` | Kyber reference `poly_frommsg` at b628ba7 | CC0-1.0 OR Apache-2.0 | same loop body, on 4 bytes instead of 32 |
-| `ct_cmovznz_u64` | HACL\* `cmovznz4` as S1 Figure 5(a) prints it, and karamel `FStar_UInt64_eq_mask` (below) | printed in S1 (CC BY 4.0), karamel Apache 2.0 and MIT | same select expression, the equality mask in its own form |
+| `ct_cmovznz_u64` | HACL\* `cmovznz4` as S1 Figure 5(a) prints it, and karamel `FStar_UInt64_eq_mask` (both below) | printed in S1 (CC BY 4.0), HACL\* code Apache 2.0 and its generated C code also MIT, karamel Apache 2.0 and MIT | same select expression, the equality mask in its own form |
 | `ct_add128` | the Botan 128-bit helper type as S1 Figure 7 prints it | printed in S1 (CC BY 4.0), Botan code under BSD-2-Clause | same expressions |
 | `ct_ghash_halve` | the Botan GHASH step as S1 Figure 6(a) prints it | printed in S1 (CC BY 4.0), Botan code under BSD-2-Clause | same expressions |
 | `ct_minmax` | HAETAE `minmax` as the S5 reply of 15 July 2024 shows it, the same arithmetic as the `int32` minmax of djbsort | djbsort public domain (below), HAETAE licence not found | same arithmetic, own names |
@@ -125,6 +125,14 @@ A. Langley, M. Hamburg and S. Turner. "Elliptic Curves for Security". RFC 7748, 
 - Taken: the `cswap` step of the Montgomery ladder, a mask from the swap bit applied to the XOR of the two values (Section 5).
 - Mark: **read in part** (Section 5).
 
+### HACL\*
+
+HACL\* repository, https://github.com/hacl-star/hacl-star, README, section on the licence: all its code under Apache 2.0, and the generated C code also under MIT.
+
+- Opened: 11 Dec 2026, read with the web tools.
+- Taken: nothing beyond the lines of `cmovznz4` that S1 prints in Figure 5(a).
+- Mark: **read in part** (the licence statement).
+
 ### karamel support library of HACL\*
 
 FStarLang/karamel, file krmllib/dist/minimal/FStar_UInt_8_16_32_64.h, branch master, licensed Apache 2.0 and MIT. https://github.com/FStarLang/karamel
@@ -152,7 +160,7 @@ The compilers, the linker, the disassembler and the files of Valgrind that D3 ru
 
 The packages are installed into a local environment and not distributed with this repository.
 
-The continuous integration workflow ([.github/workflows/ci.yml](../.github/workflows/ci.yml)) runs two GitHub actions, each pinned to the commit of a release: actions/checkout v4.4.0 (commit 11d5960a326750d5838078e36cf38b85af677262) and actions/setup-python v5.6.0 (commit a26af69be951a213d495a4c3e4e4022e16d87065). The commits of the two release tags were read with `git ls-remote` on 11 Dec 2026. The README of each project states the MIT licence (read through the web tools on 11 Dec 2026). Neither action is distributed with this repository.
+The continuous integration workflow ([.github/workflows/ci.yml](../.github/workflows/ci.yml)) runs two GitHub actions, each pinned to the commit of a release: actions/checkout v4.4.0 (commit 11d5960a326750d5838078e36cf38b85af677262) and actions/setup-python v5.6.0 (commit a26af69be951a213d495a4c3e4e4022e16d87065). The commits of the two release tags were read with `git ls-remote` on 11 Dec 2026. The README of each project states the MIT licence (https://github.com/actions/checkout and https://github.com/actions/setup-python, read with the web tools on 11 Dec 2026). Neither action is distributed with this repository. Mark: **read in part** (the licence sections).
 
 ## Architecture and tool manuals (for the primer and the README)
 
@@ -200,5 +208,5 @@ Valgrind developers, "Memcheck: a memory error detector", sections 4.2.2, 4.5.1 
 
 ## Compiler facts
 
-- `__builtin_ct_select`: proposed for Clang in llvm-project pull request 166703 (https://github.com/llvm/llvm-project/pull/166703) and described by Trail of Bits on 2 Dec 2025 (https://blog.trailofbits.com/2025/12/02/introducing-constant-time-support-for-llvm-to-protect-cryptographic-code/). Checked on 10 Dec 2026 with `__has_builtin` in all four tested compilers: not available. **read in part**.
+- `__builtin_ct_select`: proposed for Clang in llvm-project pull request 166703 (https://github.com/llvm/llvm-project/pull/166703) and described by Trail of Bits on 2 Dec 2025 (https://blog.trailofbits.com/2025/12/02/introducing-constant-time-support-for-llvm-to-protect-cryptographic-code/), both read with the web tools on 11 Dec 2026. Checked on 10 Dec 2026 with `__has_builtin` in all four tested compilers: not available. **read in part**.
 - Clang 23.1.0 release notes (https://releases.llvm.org/23.1.0/tools/clang/docs/ReleaseNotes.html): no constant-time builtin mentioned. Read on 11 Dec 2026 with the web tools, searched for `__builtin_ct_select`, `ct_select` and "constant time". **read in part**.
