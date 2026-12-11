@@ -47,7 +47,7 @@ AMERICAN = {
     "prioritize": "prioritise", "serialize": "serialise", "serialized": "serialised",
     "parallelize": "parallelise", "parallelized": "parallelised", "catalog": "catalogue",
     "gray": "grey", "license": "licence (noun)", "licenses": "licences", "defense": "defence",
-    "defenses": "defences", "artefact": None,
+    "defenses": "defences", "artifact": "artefact", "artifacts": "artefacts",
 }
 AMERICAN = {k: v for k, v in AMERICAN.items() if v}
 ALLOWED_PHRASES = ["MIT License", "LICENSE", "Apache License"]
