@@ -1,2 +1,2 @@
 """constant-time-mcu: detect secret-dependent control flow in compiled constant-time code."""
-HARNESS_VERSION = "0.7.0"
+HARNESS_VERSION = "0.8.0"
