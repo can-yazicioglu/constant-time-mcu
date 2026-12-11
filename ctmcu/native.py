@@ -6,8 +6,9 @@ conditional jump on the secret as "Conditional jump or move depends on uninitial
 value(s)" (S11 section 4.2.2), and a value formed from the secret that is used as a memory
 address or as a jump target as "Use of uninitialised value of size N" (controls
 ctl_secret_load and ctl_secret_indirect_jump). A conditional move on the secret gives no
-report with Valgrind 3.22.0 (control ctl_cmov_select). S11 does not cover conditional
-moves: it says that most low-level operations, such as adds, compute the definedness of
+report with Valgrind 3.22.0 (control ctl_cmov_select). S11 names a move only in the text
+of the message for a conditional jump and does not say when a conditional move is
+reported. It says that most low-level operations, such as adds, compute the definedness of
 their result without a report (section 4.5.1). After a report Memcheck regards the value as
 defined and tries to avoid reporting errors derived from it again (S11 section 4.5.1). The
 place of a report is where Memcheck saw it, at times the call instruction in the caller.
@@ -20,8 +21,9 @@ Valgrind runs from the pinned paths of config/toolchains.json, in the work direc
 with only PATH and HOME (the work directory) set, so that the caller's VALGRIND_OPTS and
 ~/.valgrindrc do not apply. Its XML must show exactly the options that D3 passed, which
 also rejects a .valgrindrc in the work directory, and it must report the pinned version.
-The driver around the function is built with the system C library and linker, which are not
-pinned. The function under test is the object of the cell.
+The driver around the function is built with the system C library, linker and GCC runtime
+objects (docs/sources.md), which are not pinned. The function under test is the object of
+the cell.
 """
 import subprocess
 import xml.etree.ElementTree as ET

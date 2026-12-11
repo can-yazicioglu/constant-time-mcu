@@ -550,8 +550,9 @@ def check_d3_clean_environment():
 
 def check_d3_wrong_outputs():
     """Wrong outputs of the native run under Memcheck must make a cell invalid. tst_wrong
-    returns b whatever the bit, and tst_wrong_buf writes 0 into the first byte of its output
-    buffer where the reference has the bit, so half of their runs give a wrong output."""
+    returns b whatever the bit, and tst_wrong_buf writes 0 into the four bytes of its output
+    buffer, where the reference has the bit in the first byte, so half of their runs give a
+    wrong output."""
     prof = PROFILES["x86_64"]
     src = """    .intel_syntax noprefix
     .text
