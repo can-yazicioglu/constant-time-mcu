@@ -110,8 +110,8 @@ def outputs(root):
         "rq1_postfix_violations": sum(1 for r in post if r.get("d1") != "clean"),
         "rq1_postfix_d3_flagged": sum(1 for r in post if r.get("d3") == "flagged"),
         # all reports, by kind, not the shortened list of d3_reports
-        "rq1_d3_reports": sum(sum((r.get("d3_report_counts") or {}).values()) for r in x86),
-        "rq1_d3_address_reports": sum((r.get("d3_report_counts") or {}).get("address", 0) for r in x86),
+        "rq1_d3_reports": sum((r.get("d3_report_counts") or {}).get(k, 0) for r in x86 for k in ("conditional", "value")),
+        "rq1_d3_value_reports": sum((r.get("d3_report_counts") or {}).get("value", 0) for r in x86),
         "rq1_d3_errors": sum(1 for r in x86 if r.get("d3") == "error"),
         "rq1_mirror_cells": len(mirror_cells),
         "rq1_mirror_agree": mirror_agree,
@@ -360,7 +360,11 @@ def _markdown(rows, v, index, matrix, cases):
            f"Function `poly_frommsg` of the Kyber reference implementation (`KYBER_K=2`), before the fix "
            f"(`{PRE}`) and after it (`{POST}`). Cells: {v['rq1_cells']}. Invalid: {v['rq1_invalid']}. "
            f"Cells where D1 and D2 disagree: {v['rq1_inconsistent']}. On x86-64, D1 and D3 give the same "
-           f"verdict in {v['rq1_d1_d3_agree']} of {v['rq1_x86_cells']} cells.", "",
+           f"verdict in {v['rq1_d1_d3_agree']} of {v['rq1_x86_cells']} cells. D3 gives "
+           f"{v['rq1_d3_reports']} reports of a jump or a value that depends on the secret (Memcheck reports "
+           f"each place once per call stack), {v['rq1_d3_value_reports']} of them of a value used as an "
+           f"address or a jump target, and finds a Memcheck error of another kind in {v['rq1_d3_errors']} "
+           f"cells.", "",
            "## Expected results and observed verdicts", "",
            "E1 to E8 were written before any detector ran, E9 and E10 before their own cells ran. E8 and E10 to E13 "
            "carry no expectation. E11 to E13 were added after a review round had reported their result.", "",
