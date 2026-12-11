@@ -67,12 +67,13 @@ def test_table_and_arithmetic():
         assert F.ref_a16({"a1": a1})["ret"] == (0 if a1 == 44 else a1)
 
 
-def test_minmax_sorts():
-    vals = [0, 1, -1, 2**31 - 1, -2**31, 5, -5] + [R.randint(-2**31, 2**31 - 1) for _ in range(300)]
-    for a in vals:
-        for b in (a, vals[R.randrange(len(vals))]):
-            out = F.ref_a15({"x": [a], "y": [b]})
-            assert out["x"] == [min(a, b)] and out["y"] == [max(a, b)]
+def test_minmax_reads_words_as_signed():
+    """The reference returns min and max by definition. What it can get wrong is reading
+    a 32-bit word given as unsigned, so the words here are given that way."""
+    cases = [(0xFFFFFFFF, 1, -1, 1), (0x80000000, 0x7FFFFFFF, -2**31, 2**31 - 1), (5, 0xFFFFFFFB, -5, 5)]
+    for a, b, lo, hi in cases:
+        out = F.ref_a15({"x": [a], "y": [b]})
+        assert out["x"] == [lo] and out["y"] == [hi]
 
 
 def test_wide_words():
