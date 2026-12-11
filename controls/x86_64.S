@@ -55,4 +55,24 @@ ctl_cmov_select:
     cmovne eax, esi
     ret
     .size ctl_cmov_select, . - ctl_cmov_select
+
+/* ctl_secret_indirect_jump(bit, a, b) returns a when bit is not zero, otherwise b. It
+   chooses the jump target with a conditional move on bit and jumps through a register,
+   so the executed instructions depend on bit, and Memcheck reports the target as a use
+   of an uninitialised value. */
+    .globl ctl_secret_indirect_jump
+    .type ctl_secret_indirect_jump, @function
+ctl_secret_indirect_jump:
+    lea rcx, [rip + 1f]
+    lea r8, [rip + 2f]
+    test edi, edi
+    cmovne rcx, r8
+    jmp rcx
+1:
+    mov eax, edx
+    ret
+2:
+    mov eax, esi
+    ret
+    .size ctl_secret_indirect_jump, . - ctl_secret_indirect_jump
     .section .note.GNU-stack,"",@progbits

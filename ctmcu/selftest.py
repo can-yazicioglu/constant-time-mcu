@@ -73,9 +73,13 @@ def check_controls_d3():
         build.assemble(prof, ROOT / prof.asm_source, obj)
         for name in _controls_for("x86_64"):
             r = native.run_d3(BY_NAME[name], [obj], tmp)
-            want = EXPECTED["controls"][name]["d3_x86_64"]
+            exp = EXPECTED["controls"][name]
+            want = exp["d3_x86_64"]
             if r["d3"] != want or r["d3_output_mismatches"]:
                 bad.append(f"{name}: D3 {r['d3']} instead of {want}, output mismatches {r['d3_output_mismatches']}")
+            least = exp.get("d3_value_reports_at_least", 0)
+            if r["d3_report_counts"]["value"] < least:
+                bad.append(f"{name}: {r['d3_report_counts']['value']} value reports, fewer than {least}")
     return not bad, bad
 
 

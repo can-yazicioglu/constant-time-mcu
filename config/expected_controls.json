@@ -1,5 +1,5 @@
 {
-  "comment": "Expected verdicts for the controls, written on 10 Dec 2026 before any detector existed, except ctl_it_return and ctl_cmov_select, added on 11 Dec 2026 (see their notes). They hold for every profile and every compiler, because the controls are written directly in assembly.",
+  "comment": "Expected verdicts for the controls. The first three were committed on 10 Dec 2026 before any detector existed. ctl_it_select was committed with the controls, right after the harness, and ctl_it_return, ctl_cmov_select and ctl_secret_indirect_jump were added on 11 Dec 2026 after review rounds (see their notes). They hold for every profile and every compiler, because the controls are written directly in assembly.",
   "profiles": [
     "m0plus",
     "m4",
@@ -35,7 +35,7 @@
       "d1": "clean",
       "d2_candidates": 0,
       "outputs_matches_reference": true,
-      "note": "Added on 10 Dec 2026, after a probe showed that Unicorn does not call its code hook for an IT-block instruction whose condition fails, and before the harness existed. The expected verdict follows from the architecture: such an instruction is fetched and behaves as a no-op, so the address sequence does not depend on the condition."
+      "note": "Added on 10 Dec 2026, after a probe showed that Unicorn does not call its code hook for an IT-block instruction whose condition fails. It was committed with the controls, right after the harness, so the history does not show which was written first. The expected verdict follows from the architecture: such an instruction is fetched and behaves as a no-op, so the address sequence does not depend on the condition."
     },
     "ctl_it_return": {
       "profiles": [
@@ -57,6 +57,17 @@
       "d3_x86_64": "clean",
       "outputs_matches_reference": true,
       "note": "Added on 11 Dec 2026 after a review round, to record a limit of D3. Before the control was written, a short test with Valgrind 3.22.0 gave no report for a cmov whose condition was undefined: memcheck passes the undefined state on to the result. The executed instructions do not depend on the bit, so D1 is clean as well."
+    },
+    "ctl_secret_indirect_jump": {
+      "profiles": [
+        "x86_64"
+      ],
+      "d1": "violation",
+      "d2_explains_divergence": true,
+      "d3_x86_64": "flagged",
+      "d3_value_reports_at_least": 1,
+      "outputs_matches_reference": true,
+      "note": "Added on 11 Dec 2026 after a review round, to back the statement that Memcheck reports a jump target formed from the secret as a use of an uninitialised value. A short test with Valgrind 3.22.0 had shown this before the control was written."
     }
   }
 }

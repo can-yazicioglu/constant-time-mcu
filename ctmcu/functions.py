@@ -182,6 +182,8 @@ CONTROLS = (
     Function("ctl_it_select", SELECT_PARAMS, "u32", ref_select, "control", "controls/arm_it.S", tier="control"),
     Function("ctl_it_return", SELECT_PARAMS, "u32", ref_select, "control", "controls/arm_it.S", tier="control"),
     Function("ctl_cmov_select", SELECT_PARAMS, "u32", ref_select, "control", "controls/x86_64.S", tier="control"),
+    Function("ctl_secret_indirect_jump", SELECT_PARAMS, "u32", ref_select, "control", "controls/x86_64.S",
+             tier="control"),
 )
 
 TIER_A = (
