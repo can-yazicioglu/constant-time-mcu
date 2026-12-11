@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use this repository, please cite it as below."
+title: "constant-time-mcu: compiler-introduced secret-dependent branches on microcontroller profiles"
+type: software
+authors:
+  - family-names: "Yazıcıoğlu"
+    given-names: "Can"
+    orcid: "https://orcid.org/0009-0002-5685-7479"
+repository-code: "https://github.com/can-yazicioglu/constant-time-mcu"
+license: MIT
+version: "0.1.0"
+keywords:
+  - constant-time
+  - side channels
+  - compilers
+  - Cortex-M
+  - RISC-V

@@ -1,0 +1,30 @@
+# Common tasks. `make check` needs only Python 3, everything else needs `make setup` first.
+PY ?= python3
+VENV := .venv/bin/python
+
+.PHONY: check setup gates matrix test listings
+
+check:
+	$(PY) -I scripts/recompute.py --check
+	$(PY) -I scripts/prose_check.py
+
+setup:
+	$(PY) -I scripts/fetch_toolchains.py
+	$(PY) -I scripts/fetch_sources.py
+	$(PY) -m venv .venv
+	$(VENV) -m pip install --require-hashes --no-deps -r requirements.lock
+
+gates:
+	for g in 0 1 2 3 4 6; do bash scripts/gate.sh $$g || exit 1; done
+
+matrix:
+	$(VENV) -I scripts/ctm.py matrix rq2
+	$(VENV) -I scripts/ctm.py matrix rq1
+	$(VENV) -I scripts/ctm.py matrix rq3
+	$(PY) -I scripts/recompute.py
+
+test:
+	$(VENV) -m pytest -q tests
+
+listings:
+	$(VENV) -I scripts/primer_listing.py

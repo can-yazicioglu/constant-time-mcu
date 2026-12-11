@@ -1,0 +1,68 @@
+#!/usr/bin/env python3
+"""The checks that CI runs on every push, with the system clang 18 only.
+
+1. The system clang is the pinned one (SHA-256 in config/toolchains.json).
+2. The self-tests that need no other compiler: the controls on every profile, the IT
+   normalisation and the ARMv6-M instruction check.
+3. A small matrix: every RQ2 function on every profile with clang 18.1.3 at -O2, and the
+   x86-64 RQ1 cells of clang 18.1.3 with Valgrind. Each cell is built and run again and
+   compared with the committed log.
+
+Usage: python3 -I scripts/ci_check.py
+"""
+import hashlib
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from ctmcu import matrix, selftest  # noqa: E402
+
+COMPILER = "ubuntu-clang-18.1.3"
+SELFTESTS = ["controls_verdicts", "controls_outputs", "controls_d2", "controls_d3", "it_normalisation_needed",
+             "isa_m0plus"]
+KEYS = ("object_sha256", "d1", "d1_divergence", "insns_min", "insns_max", "d2_candidates", "d2_not_executed",
+        "valid", "consistent", "d3", "d3_reports")
+
+
+def committed(path):
+    return {json.loads(x)["cell_id"]: json.loads(x) for x in (ROOT / path).read_text().splitlines() if x.strip()}
+
+
+def main():
+    ok = True
+    tc = json.loads((ROOT / "config" / "toolchains.json").read_text())["toolchains"][COMPILER]
+    digest = hashlib.sha256(Path(tc["path"]).read_bytes()).hexdigest()
+    same = digest == tc["sha256"]
+    print(f"{'PASS' if same else 'FAIL'} system clang {tc['path']}: sha256 {digest[:16]}, pinned {tc['sha256'][:16]}")
+    ok &= same
+
+    print("self-tests:", ", ".join(SELFTESTS))
+    ok &= selftest.main(SELFTESTS) == 0
+
+    rq2 = [s for s in matrix.rq2_specs() if s["compiler"] == COMPILER and s["level"] == "-O2"]
+    rq1 = [s for s in matrix.case_specs() if s["compiler"] == COMPILER and s["profile"] == "x86_64"]
+    for name, specs, log in (("rq2", rq2, "results/cells.jsonl"), ("rq1", rq1, "results/cases.jsonl")):
+        old = committed(log)
+        diffs = []
+        for spec in specs:
+            new = matrix._work(spec)
+            ref = old.get(new["cell_id"])
+            if ref is None:
+                diffs.append(f"{new['cell_id']} not in {log}")
+                continue
+            diffs += [f"{spec['function']} {spec['profile']} {spec['level']} {spec.get('extra')}: {k} differs"
+                      for k in KEYS if new.get(k) != ref.get(k)]
+        print(f"{'PASS' if not diffs else 'FAIL'} small matrix {name}: {len(specs)} cells rebuilt and compared "
+              f"with {log}, {len(diffs)} differences")
+        for d in diffs[:10]:
+            print("  ", d)
+        ok &= not diffs
+    print(f"ci: {'PASS' if ok else 'FAIL'}")
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
