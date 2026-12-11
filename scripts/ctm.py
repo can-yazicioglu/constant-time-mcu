@@ -5,7 +5,7 @@ Usage:
   python3 -I scripts/ctm.py selftest [CHECK ...]
   python3 -I scripts/ctm.py matrix rq2|rq1|rq3 [--budget SECONDS] [--out FILE]
   python3 -I scripts/ctm.py compare rq2|rq1|rq3 FILE_A FILE_B
-  python3 -I scripts/ctm.py disasm FUNCTION PROFILE COMPILER LEVEL [VARIANT]
+  python3 -I scripts/ctm.py disasm FUNCTION PROFILE COMPILER LEVEL [VARIANT] [--code CODE] [--extra FLAG ...]
 
 rq2 results go to results/cells.jsonl, rq3 results to results/protections.jsonl. rq1 results go to private/cases.jsonl first and
 are copied to results/ only if no cell of the post-fix library code shows a violation.
@@ -28,11 +28,25 @@ def main(argv):
         return selftest.main(rest)
     if command == "disasm":
         from ctmcu import disasm
-        if len(rest) not in (4, 5):
-            print("usage: disasm FUNCTION PROFILE COMPILER LEVEL [VARIANT]")
+        # --code names the Kyber commit of the case function (kyber-b628ba7 or kyber-9b8d306),
+        # --extra adds one compiler option of the cell, and can be repeated
+        args, code, extra = [], None, []
+        while rest:
+            item = rest.pop(0)
+            if item in ("--code", "--extra") and rest:
+                if item == "--code":
+                    code = rest.pop(0)
+                else:
+                    extra.append(rest.pop(0))
+            else:
+                args.append(item)
+        if len(args) not in (4, 5):
+            print("usage: disasm FUNCTION PROFILE COMPILER LEVEL [VARIANT] [--code CODE] [--extra FLAG ...]")
             return 2
-        spec = {"function": rest[0], "profile": rest[1], "compiler": rest[2], "level": rest[3],
-                "variant": rest[4] if len(rest) == 5 else "plain", "extra": []}
+        spec = {"function": args[0], "profile": args[1], "compiler": args[2], "level": args[3],
+                "variant": args[4] if len(args) == 5 else "plain", "extra": extra}
+        if code:
+            spec["code"] = code
         print("\n".join(disasm.listing(spec)))
         return 0
     if command in ("matrix", "compare"):
