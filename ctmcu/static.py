@@ -65,9 +65,21 @@ def is_it(m):
     return m.startswith("it") and m.isalpha() and len(m) <= 5 and set(m[2:]) <= {"t", "e"}
 
 
-def disassemble(profile, code, addr, data_ranges=()):
+def _undecodable_length(profile, code, offset):
+    """Bytes to step over at an instruction that Capstone cannot decode: the length that its
+    first halfword gives on RISC-V and in Thumb, one byte on x86-64."""
+    if profile.arch == "riscv":
+        return 4 if code[offset] & 3 == 3 else 2
+    if profile.arch == "arm":
+        return 4 if int.from_bytes(code[offset:offset + 2], "little") >> 11 in (0b11101, 0b11110, 0b11111) else 2
+    return 1
+
+
+def disassemble(profile, code, addr, data_ranges=(), resume=False):
     """Disassemble code that starts at addr, skipping data inside the code (Arm literal
-    pools), which the $d mapping symbols mark."""
+    pools), which the $d mapping symbols mark. Capstone stops at an instruction that it
+    cannot decode. With `resume` the disassembly steps over it and goes on, otherwise it
+    ends there, and the check of the decoded bytes of a function sees the gap."""
     md = capstone.Cs(profile.cs_arch, profile.cs_mode)
     md.detail = False
     end = addr + len(code)
@@ -82,7 +94,14 @@ def disassemble(profile, code, addr, data_ranges=()):
         pieces.append((cursor, end))
     out = []
     for lo, hi in pieces:
-        out += list(md.disasm(code[lo - addr: hi - addr], lo))
+        start = lo
+        while start < hi:
+            got = list(md.disasm(code[start - addr: hi - addr], start))
+            out += got
+            start = got[-1].address + got[-1].size if got else start
+            if not resume or start >= hi:
+                break
+            start += _undecodable_length(profile, code, start - addr)
     return out
 
 
@@ -97,7 +116,10 @@ def _classify_arm(insn, m, ops, in_it):
     if m in ARM_COND_BRANCH:
         return "cond_branch", _int(ops.split(",")[-1])
     if m in ("bl", "blx"):
-        return ("indirect", None) if ops.startswith("r") or ops in ("lr", "sp", "ip") else ("call", _int(ops))
+        # a direct call has an immediate target, any register (r0 to r8, sb, sl, fp, ip, lr)
+        # makes it an indirect call
+        target = _int(ops)
+        return ("call", target) if target is not None else ("indirect", None)
     if m == "b":
         return "jump", _int(ops)
     if m == "bx":
@@ -267,8 +289,9 @@ def reachable_functions(profile, image, name):
 
 
 def whole_text(profile, image):
-    """Classification of the whole .text, used to explain divergences and to normalise traces."""
-    insns = disassemble(profile, image.text_bytes, image.text_start, image.data_ranges)
+    """Classification of the whole .text, used to explain divergences and to normalise traces.
+    An instruction that Capstone cannot decode does not hide the code after it."""
+    insns = disassemble(profile, image.text_bytes, image.text_start, image.data_ranges, resume=True)
     items, it_blocks = classify(profile, insns)
     kinds = {i["addr"]: i["kind"] for i in items}
     return kinds, it_blocks

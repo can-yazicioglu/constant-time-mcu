@@ -90,7 +90,8 @@ def test_consistency_needs_a_reachable_callee():
     kinds = {0x10104: "cond_branch"}
     inside_g = {"branch_addr": 0x10104, "branch_symbol": "g"}
     assert cell._consistency(sym, d2, kinds, {"g"}, "violation", inside_g)[0]
-    assert not cell._consistency(sym, d2, kinds, set(), "violation", inside_g)[0]
+    assert cell._consistency(sym, d2, kinds, set(), "violation", inside_g) == (
+        False, "traces part at 0x10104 in g, which is not reached through a listed call")
     in_h = {"branch_addr": 0x10104, "branch_symbol": "h"}
     assert not cell._consistency(sym, d2, kinds, {"g"}, "violation", in_h)[0]
     unlisted = {"branch_addr": 0x10008, "branch_symbol": "f"}
@@ -98,8 +99,45 @@ def test_consistency_needs_a_reachable_callee():
     # inside a reached function the traces must part at a conditional or indirect branch
     for kind in ("call", "jump", None):
         not_a_branch = {} if kind is None else {0x10104: kind}
-        assert not cell._consistency(sym, d2, not_a_branch, {"g"}, "violation", inside_g)[0]
+        assert cell._consistency(sym, d2, not_a_branch, {"g"}, "violation", inside_g) == (
+            False, "traces part at 0x10104 in g, not at a conditional or indirect branch")
     assert cell._consistency(sym, d2, {0x10104: "indirect"}, {"g"}, "violation", inside_g)[0]
+
+
+def test_calls_through_any_register_are_indirect():
+    # blx sb / blx sl / blx fp / blx ip / blx r3 / bx lr: Capstone names r9 to r12 sb, sl,
+    # fp and ip
+    kinds, _ = _kinds(PROFILES["m4"], bytes.fromhex("c847d047d847e04798477047"))
+    assert kinds == {a: "indirect" for a in range(0x10000, 0x1000a, 2)}
+
+
+def test_whole_text_goes_on_after_undecodable_code():
+    # a Zicond instruction (czero.eqz a0, a0, a1), which Capstone 5 does not decode, before the
+    # RV32IMC bytes above: the branches and calls after it are still classified
+    rv = PROFILES["rv32imc"]
+    code = bytes.fromhex("3355b50e") + RISCV
+    image = build.Image(Path("test.elf"), [(0x10000, code, len(code))], {}, 0x10000, code, [])
+    kinds, _ = static.whole_text(rv, image)
+    assert kinds == {a + 4: k for a, k in _kinds(rv, RISCV)[0].items()}
+    assert static.disassemble(rv, code, 0x10000) == []
+    # the length of an undecodable instruction is read from its first halfword
+    for profile, code, length in ((rv, "3355b50e", 4), (rv, "0100", 2), (PROFILES["m4"], "00f0", 4),
+                                  (PROFILES["m4"], "7047", 2), (PROFILES["x86_64"], "0f0b", 1)):
+        assert static._undecodable_length(profile, bytes.fromhex(code), 0) == length, code
+
+
+def test_a_run_that_does_not_return_is_an_error(monkeypatch):
+    # Thumb b . (a loop that the instruction limit stops) and svc #0 (an exception)
+    from ctmcu import emulate
+    monkeypatch.setattr(emulate, "MAX_INSNS", 1000)
+    for code in ("fee7", "00df7047"):
+        image = _image(bytes.fromhex(code), len(code) // 2, 0x10000 + len(code) // 2, 0)
+        try:
+            emulate.run(PROFILES["m4"], image, 0x10000, [], {}, {}, collect_trace=False)
+        except emulate.EmulationError as exc:
+            assert str(exc).startswith("did not return"), code
+        else:
+            raise AssertionError(f"{code}: no error")
 
 
 def test_output_check_sees_wrong_output_buffers():
@@ -150,6 +188,20 @@ def test_disasm_takes_only_the_extra_options_of_the_matrices():
                                       "-mllvm --x86-cmov-converter=false"]
 
 
+def test_disasm_names_a_missing_tool(monkeypatch, capsys):
+    import importlib.util
+    from ctmcu import disasm
+    spec = importlib.util.spec_from_file_location("ctm", Path(__file__).resolve().parent.parent / "scripts" / "ctm.py")
+    ctm = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(ctm)
+
+    def missing(spec):
+        raise FileNotFoundError(2, "No such file or directory", "toolchains/llvm-15.0.6/bin/clang")
+    monkeypatch.setattr(disasm, "listing", missing)
+    assert ctm.main(["disasm", "ct_eq", "m4", "llvm-15.0.6", "-O2"]) == 2
+    assert "toolchains/llvm-15.0.6/bin/clang is missing, run make setup first" in capsys.readouterr().out
+
+
 def test_output_check_sees_a_changed_input_buffer():
     fn = BY_NAME["ct_verify"]
     values = inputs.generate(fn)[0]
@@ -191,6 +243,12 @@ def test_small_secret_domains_are_enumerated():
     assert {r["idx"] for r in runs} == set(range(16))
     runs = inputs.generate(BY_NAME["ct_decompose_wrap"])
     assert {r["a1"] for r in runs} == set(range(45))
+    # the limit is 64 values: a secret with 64 values takes each, one with 65 values does not
+    from ctmcu.functions import Function, Param
+    for hi, every in ((63, True), (64, False)):
+        fn = Function("tst_domain", (Param("s", "u32", "secret", domain=f"range:0:{hi}"),), "u32",
+                      lambda v: {"ret": 0}, "test", "@test", tier="control")
+        assert ({r["s"] for r in inputs.generate(fn)} == set(range(hi + 1))) == every, hi
 
 
 def _good_cc1(profile, level="-O2"):

@@ -218,9 +218,11 @@ def _consistency(sym, d2, kinds, reachable, verdict, divergence):
                 return True, "D2 lists the instruction where the traces part"
             return False, f"D2 does not list {at:#x}"
         callee = divergence.get("branch_symbol")
-        if callee in reachable and kinds.get(at) in ("cond_branch", "indirect"):
-            return True, f"traces part inside {callee} at {at:#x}, reached through calls that D2 lists"
-        return False, f"traces part at {at:#x} in {callee}, which is not reached through a listed call"
+        if callee not in reachable:
+            return False, f"traces part at {at:#x} in {callee}, which is not reached through a listed call"
+        if kinds.get(at) not in ("cond_branch", "indirect"):
+            return False, f"traces part at {at:#x} in {callee}, not at a conditional or indirect branch"
+        return True, f"traces part inside {callee} at {at:#x}, reached through calls that D2 lists"
     if verdict == "clean":
         return True, "D1 clean" + ("" if has_candidate else ", D2 lists no candidate")
     return False, "D1 did not complete"
