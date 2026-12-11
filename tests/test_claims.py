@@ -26,3 +26,13 @@ def test_unknown_key_fails(tmp_path):
 def test_malformed_marker_fails(tmp_path):
     assert _check(tmp_path, "value <!--c:key with space-->1<!--/c-->", {"key": 1})
     assert _check(tmp_path, "<!--c:key-->1 and no closing comment", {"key": 1})
+
+
+def test_mistyped_markers_fail(tmp_path):
+    assert _check(tmp_path, "<!-- c:key-->1<!--/c-->", {"key": 1})
+    assert _check(tmp_path, "<!--C:key-->1<!--/c-->", {"key": 1})
+    assert _check(tmp_path, "1<!--/c-->", {})
+
+
+def test_value_shown_as_code(tmp_path):
+    assert _check(tmp_path, "<!--c:key-->`ct_eq`<!--/c-->", {"key": "ct_eq"}) == []

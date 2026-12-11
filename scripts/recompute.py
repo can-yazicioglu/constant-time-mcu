@@ -161,7 +161,9 @@ def heatmap_svg(s, compiler):
 
 
 CLAIM = re.compile(r"<!--c:([A-Za-z0-9_.\-]+)-->(.*?)<!--/c-->", re.S)
-OPENING = "<!--c:"
+# anything that looks like an opening or a closing, also with spaces or capitals
+OPENING = re.compile(r"<!--\s*c\s*:", re.I)
+CLOSING = re.compile(r"<!--\s*/\s*c\s*-->", re.I)
 
 
 def check_claims(values, files=None):
@@ -172,13 +174,20 @@ def check_claims(values, files=None):
         if not path.exists():
             continue
         text = path.read_text()
-        # every opening must start a complete marker, so that no marker escapes the check
-        starts = {m.start() for m in CLAIM.finditer(text)}
-        for i in range(len(text)):
-            if text.startswith(OPENING, i) and i not in starts:
-                problems.append(f"{path.name}: malformed marker at line {text.count(chr(10), 0, i) + 1}")
-        for m in CLAIM.finditer(text):
+        # every opening must start a complete marker and every closing must end one, so that
+        # no mistyped marker escapes the check
+        markers = list(CLAIM.finditer(text))
+        starts, ends = {m.start() for m in markers}, {m.end() for m in markers}
+        for o in OPENING.finditer(text):
+            if o.start() not in starts:
+                problems.append(f"{path.name}: malformed marker at line {text.count(chr(10), 0, o.start()) + 1}")
+        for c in CLOSING.finditer(text):
+            if c.end() not in ends:
+                problems.append(f"{path.name}: closing without a marker at line {text.count(chr(10), 0, c.start()) + 1}")
+        for m in markers:
             key, shown = m.group(1), m.group(2).strip()
+            if len(shown) > 1 and shown[0] == shown[-1] == "`":
+                shown = shown[1:-1]          # a value shown as code
             if key not in values:
                 problems.append(f"{path.name}: unknown claim {key}")
             elif shown != str(values[key]):
