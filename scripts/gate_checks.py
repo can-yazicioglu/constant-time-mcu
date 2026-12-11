@@ -437,8 +437,11 @@ def main(argv):
         print(f"{'PASS' if ok else 'FAIL'} {check.__name__}: {detail}")
     passed = all(ok for _, ok, _ in results)
     head = run(["git", "rev-parse", "--short", "HEAD"]).stdout.strip() or "no commit yet"
+    changed = sorted(line[3:] for line in run(["git", "status", "--porcelain"]).stdout.splitlines() if line.strip())
     stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
-    entry = [f"\n## Gate {gate}, {stamp}, {'PASS' if passed else 'FAIL'}", f"Commit before this run: {head}.", ""]
+    state = (f"{len(changed)} files differ from that commit: {', '.join(changed[:8])}"
+             + (", ..." if len(changed) > 8 else "") + ".") if changed else "The working tree matched that commit."
+    entry = [f"\n## Gate {gate}, {stamp}, {'PASS' if passed else 'FAIL'}", f"Commit before this run: {head}. {state}", ""]
     entry += [f"- {'PASS' if ok else 'FAIL'} `{name}`: {detail}" for name, ok, detail in results]
     if not LOG.exists():
         LOG.write_text("# Verification log\n\nOne entry per run of `scripts/gate.sh`, appended by the script. Entries are never edited afterwards.\n")

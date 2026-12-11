@@ -157,10 +157,12 @@ def compare(specs, path_a, path_b, keys=("object_sha256", "d1", "d1_divergence",
 
 def release_cases(private_path, public_path):
     """Copy the RQ1 results to results/ only if the post-fix code shows no violation in any
-    cell. Otherwise stop: a violation there would be a finding that is not in any source,
-    and it stays private until the maintainers have been told and have answered."""
+    cell, neither in D1 nor in D3. Otherwise stop: a violation there would be a finding that
+    is not in any source, and it stays private until the maintainers have been told and
+    have answered."""
     recs = load(private_path)
-    current = [r for r in recs.values() if r.get("code") == CODES[1] and r.get("d1") != "clean"]
+    current = [r for r in recs.values() if r.get("code") == CODES[1]
+               and (r.get("d1") != "clean" or r.get("d3") == "flagged")]
     if current:
         print(f"STOP: {len(current)} post-fix cells are not clean. Results stay in private/.")
         return 3
