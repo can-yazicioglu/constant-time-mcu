@@ -296,3 +296,13 @@ Commit before this run: 328b0d9. 1 file differs from that commit: docs/verificat
 - PASS `g1_unit_tests`: 54 passed in 0.54s
 - PASS `g1_lint`: All checks passed!
 - PASS `g1_prose`: prose check: PASS (0 problems)
+
+## Gate 0, 2026-12-11 03:41 UTC, PASS
+Commit before this run: c7cdb68. The working tree matched that commit.
+
+- PASS `g0_sources_marked`: 14 sources, unmarked: none
+- PASS `g0_background`: missing: none
+- PASS `g0_expectations_committed`: untracked: none
+- PASS `g0_toolchains_pinned`: 4 toolchains, 15 pinned binaries, not matching: none
+- PASS `g0_sources_pinned`: not matching: none
+- PASS `g0_prose`: prose check: PASS (0 problems)

@@ -68,7 +68,7 @@ def g0_toolchains_pinned():
             bad.append(f"{name} archive")
     bad += toolchains.pin_problems()
     n = len(toolchains.pinned_files())
-    return not bad, f"{len(cfg)} toolchains, {n} pinned binaries, not matching: {bad or 'none'}"
+    return not bad, f"{len(cfg)} toolchains, {n} pinned files and header sets, not matching: {bad or 'none'}"
 
 
 def g0_sources_pinned():
