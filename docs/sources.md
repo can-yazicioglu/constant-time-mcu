@@ -16,7 +16,7 @@ M. Schneider, D. Lain, I. Puddu, N. Dutly and S. Čapkun. "Breaking Bad: How Com
 
 ### S2. Gerlach, Pietsch and Schwarz (FC 2025)
 
-L. Gerlach, R. Pietsch and M. Schwarz. "Do Compilers Break Constant-time Guarantees?". Financial Cryptography and Data Security (FC 2025). Venue as listed on the [CISPA publication page](https://cispa.de/en/research/publications/84593-do-compilers-break-constant-time-guarantees-) (checked 10 Dec 2026). Author PDF: [misc0110.net](https://misc0110.net/web/files/docc_fc25.pdf). Artifact: [cispa/constant-time-compilers](https://github.com/cispa/constant-time-compilers).
+L. Gerlach, R. Pietsch and M. Schwarz. "Do Compilers Break Constant-time Guarantees?". Financial Cryptography and Data Security (FC 2025). Venue as listed on the [CISPA publication page](https://cispa.de/en/research/publications/84593-do-compilers-break-constant-time-guarantees-) (checked 10 Dec 2026). Author PDF: [misc0110.net](https://misc0110.net/web/files/docc_fc25.pdf). Artefact: [cispa/constant-time-compilers](https://github.com/cispa/constant-time-compilers).
 
 - Opened: 10 Dec 2026. Read the full text of the author PDF. Passages quoted in [background.md](background.md) checked again on 11 Dec 2026.
 - Taken: the DOCC pipeline and its checkers, the x86 scope, the compilers and optimisation levels, the libraries and versions, the building-block results, the OpenSSL `no-asm` finding (Sections 1, 3 to 6 and Appendices A and B, Figure 3).
@@ -25,7 +25,7 @@ L. Gerlach, R. Pietsch and M. Schwarz. "Do Compilers Break Constant-time Guarant
 
 ### S3. Geimer and Maurice (arXiv 2025)
 
-A. Geimer and C. Maurice. "Fun with flags: How Compilers Break and Fix Constant-Time Code". arXiv [2507.06112](https://arxiv.org/abs/2507.06112), version 1, 8 Jul 2025. Artifact: Zenodo record 15207769 (not opened, zenodo.org is not reachable from the build machine).
+A. Geimer and C. Maurice. "Fun with flags: How Compilers Break and Fix Constant-Time Code". arXiv [2507.06112](https://arxiv.org/abs/2507.06112), version 1, 8 Jul 2025. Artefact: Zenodo record 15207769 (not opened, zenodo.org is not reachable from the build machine).
 
 - Opened: 10 Dec 2026. Read the HTML of version 1, the only version on that date. Read again on the live page on 11 Dec 2026, when version 1 was still the only version: Sections III-B, III-C, IV-A and V with Tables I and III.
 - Taken: the Microwalk-based comparison of LLVM 12 and 18 and GCC 9 and 13 at O3 and Os on x86-64, the toy examples built with unrolling and vectorisation disabled, the pass analysis (InstCombine, loop unswitching, loop vectorisation, x86 cmov conversion, which causes the poly_frommsg violation), the flag-based mitigation, its exact spellings and its evaluation with LLVM 18 and GCC 13 at O3 (Sections III to V and the appendix).
@@ -33,7 +33,7 @@ A. Geimer and C. Maurice. "Fun with flags: How Compilers Break and Fix Constant-
 
 ### S4. Liu, Martínez Gavier, Zhang, Böhme and Barthe (S&P 2027)
 
-J. Liu, L. Martínez Gavier, Z. Zhang, M. Böhme and G. Barthe. "Analyzing Compiler-induced Constant-time Violations with Compiler at Scale". IACR Cryptology ePrint Archive, Paper [2026/2653](https://eprint.iacr.org/2026/2653), received 26 Oct 2026, revised 29 Oct 2026, CC BY. Listed there as IEEE Symposium on Security and Privacy 2027 (minor revision). Artifact: [doi.org/10.5281/zenodo.22837955](https://doi.org/10.5281/zenodo.22837955) (not opened).
+J. Liu, L. Martínez Gavier, Z. Zhang, M. Böhme and G. Barthe. "Analyzing Compiler-induced Constant-time Violations with Compiler at Scale". IACR Cryptology ePrint Archive, Paper [2026/2653](https://eprint.iacr.org/2026/2653), received 26 Oct 2026, revised 29 Oct 2026, CC BY. Listed there as IEEE Symposium on Security and Privacy 2027 (minor revision). Artefact: [doi.org/10.5281/zenodo.22837955](https://doi.org/10.5281/zenodo.22837955) (not opened).
 
 - Opened: 10 Dec 2026. Read the ePrint page and the full text of the PDF. On 11 Dec 2026 the live version list showed one PDF, of 26 Oct 2026, and a metadata update on 29 Oct 2026, so the PDF read is the current one. Passages used here checked again on that day.
 - Taken: the CTGREP method (differential analysis of LLVM IR and Machine IR), the clang versions (14, 18, 20) and the focus on Clang 18 (Section 5.1), the six platforms, the two phases of flag testing (Section 5.2), the eleven passes of its Table 4 and their descriptions (Sections 7.1 and 7.2), the extended flag mitigation and its evaluation per platform (Section 7.3), the effect of missing conditional moves on RISC-V (Section 8.2), the Clangover configurations of its Table 1 (Section 2) (Sections 2 to 9 and Appendices).
@@ -43,10 +43,10 @@ J. Liu, L. Martínez Gavier, Z. Zhang, M. Böhme and G. Barthe. "Analyzing Compi
 
 ### S5. Clangover report
 
-A. Purnal. "Compiler-introduced timing leak in Kyber reference implementation". NIST pqc-forum, 3 June 2024, with the replies up to 16 July 2024. [Thread](https://groups.google.com/a/list.nist.gov/g/pqc-forum/c/hqbtIGFKIpU). Listed as CVE-2024-37880 in S4.
+A. Purnal. "Compiler-introduced timing leak in Kyber reference implementation". NIST pqc-forum, 3 June 2024, with the replies up to 16 July 2024. [Thread](https://groups.google.com/a/list.nist.gov/g/pqc-forum/c/hqbtIGFKIpU). S4 names the case CVE-2024-37880 (Section 2).
 
 - Opened: 10 Dec 2026, live page read in the browser.
-- Taken: function (poly_frommsg), compiler versions (Clang 15 to 18, x86), the flag sets that give a branch (`-Os`, `-O1`, `-O2 -fno-vectorize`, `-O3 -fno-vectorize`) and the remark on plain `-O2` and `-O3`. From the replies: the concern about link-time optimisation and the volatile global value barrier. No attack code was opened or used.
+- Taken: function (poly_frommsg), compiler versions (Clang 15 to 18, x86), the flag sets that give a branch (`-Os`, `-O1`, `-O2 -fno-vectorize`, `-O3 -fno-vectorize`) and the remark on plain `-O2` and `-O3`. From the replies: the concern about link-time optimisation and the volatile global value barrier, and the `minmax` function of the HAETAE reference code (reply of 15 July 2024), whose arithmetic `ct_minmax` follows in its own form. No attack code was opened or used.
 - Mark: **read in full**.
 
 ### S6. Kyber reference fix
@@ -68,6 +68,46 @@ pq-crystals/kyber, commit [9b8d306](https://github.com/pq-crystals/kyber/commit/
 
 - Opened: 10 Dec 2026, the forms of the asm statements checked again on 11 Dec 2026. Mark: **read in part** (the barrier sections only).
 
+## Code that the corpus mirrors
+
+Every Tier A function was written for this repository. Several of them are one-line idioms that follow a library expression closely, and the table names that code and its licence. Where a function was written from a paper or a report, the table names the S number, and no code beyond the line that the paper prints was taken.
+
+| Function | Follows | Licence of that code | How close |
+|---|---|---|---|
+| `ct_sel_and_or` | BoringSSL `constant_time_select_w` (tag above), S1 Figure 1(b) | Apache-2.0 | same expression, without the value barrier |
+| `ct_sel_xor` | BearSSL `MUX` (below) | MIT | same expression |
+| `ct_cswap` | RFC 7748 Section 5, `cswap` (below) | not applicable, pseudocode | written from the pseudocode |
+| `ct_cmov_buf` | Kyber reference `cmov` in verify.c (S6 commits) | CC0-1.0 OR Apache-2.0 | same loop, without the empty asm statement |
+| `ct_eq` | BearSSL `EQ` (below) | MIT | same expression |
+| `ct_lt_mask` | BoringSSL `constant_time_lt_w` | Apache-2.0 | same expression |
+| `ct_is_zero_mask` | BoringSSL `constant_time_is_zero_w` | Apache-2.0 | same expression |
+| `ct_verify` | Kyber reference `verify` in verify.c | CC0-1.0 OR Apache-2.0 | same loop |
+| `ct_table_scan` | the BearSSL table access that S3 analyses (Figure 3) | not applicable | own form |
+| `ct_csubq` | the Libgcrypt Kyber line that S4 Table 10 prints | printed in S4 (CC BY) | written from that line |
+| `ct_frommsg_bits` | Kyber reference `poly_frommsg` at b628ba7 | CC0-1.0 OR Apache-2.0 | same loop body, on 4 bytes instead of 32 |
+| `ct_cmovznz_u64` | HACL\* `cmovznz4` as S1 Section 6.1 describes it, and karamel `FStar_UInt64_eq_mask` (below) | Apache 2.0 and MIT | own form |
+| `ct_add128` | the Botan 128-bit helper type as S1 Section 6.2 describes it | not applicable | written from the description |
+| `ct_ghash_halve` | the Botan GHASH step as S1 Section 6.2 describes it | not applicable | written from the description |
+| `ct_minmax` | HAETAE `minmax` as the S5 reply of 15 July 2024 shows it | not applicable | own form |
+| `ct_decompose_wrap` | the ML-DSA line of `decompose` that S4 Table 7 prints | printed in S4 (CC BY) | same expression |
+| `ct_xts_double` | the Libgcrypt XTS carry line that S4 Table 10 prints | printed in S4 (CC BY) | same expression for the carry |
+
+### BearSSL
+
+T. Pornin, BearSSL, file src/inner.h, branch master, MIT licence (header of the file). https://bearssl.org/gitweb/?p=BearSSL;a=blob_plain;f=src/inner.h;hb=HEAD
+
+- Opened: 11 Dec 2026, read with the web tools, not fetched into the build.
+- Taken: the definitions of MUX, EQ and NOT.
+- Mark: **read in part** (those functions and the licence header).
+
+### RFC 7748
+
+A. Langley, M. Hamburg and S. Turner. "Elliptic Curves for Security". RFC 7748, January 2016. https://www.rfc-editor.org/rfc/rfc7748
+
+- Opened: 11 Dec 2026.
+- Taken: the `cswap` step of the Montgomery ladder, a mask from the swap bit applied to the XOR of the two values (Section 5).
+- Mark: **read in part** (Section 5).
+
 ### karamel support library of HACL\*
 
 FStarLang/karamel, file krmllib/dist/minimal/FStar_UInt_8_16_32_64.h, branch master, licensed Apache 2.0 and MIT. https://github.com/FStarLang/karamel
@@ -75,6 +115,25 @@ FStarLang/karamel, file krmllib/dist/minimal/FStar_UInt_8_16_32_64.h, branch mas
 - Opened: 11 Dec 2026, read with the web tools, not fetched into the build.
 - Taken: the arithmetic of FStar_UInt64_eq_mask, which the equality mask of `ct_cmovznz_u64` follows in its own form.
 - Mark: **read in part** (that function).
+
+## Tools and Python packages
+
+The compilers, the linker, the disassembler and the Valgrind files are pinned in [config/toolchains.json](../config/toolchains.json), each with its licence: the LLVM tools under Apache-2.0 WITH LLVM-exception, Valgrind under GPL-2.0-or-later, and its client request headers memcheck.h and valgrind.h under a BSD-style licence that the headers state. The Python packages are pinned in [requirements.lock](../requirements.lock). Their licences, as their package metadata gives them (checked on 11 Dec 2026):
+
+| Package | Version | Licence |
+|---|---|---|
+| capstone | 5.0.9 | BSD (LICENSE.TXT in the wheel) |
+| codespell | 2.4.3 | GPL-2.0-only |
+| iniconfig | 2.3.1 | MIT |
+| packaging | 26.4 | Apache-2.0 OR BSD-2-Clause |
+| pluggy | 1.7.0 | MIT |
+| pyelftools | 0.33 | public domain |
+| Pygments | 2.21.0 | BSD-2-Clause |
+| pytest | 9.2.0 | MIT |
+| ruff | 0.17.7 | MIT |
+| unicorn | 2.1.4 | metadata `BSD License`, no licence file in the wheel. The Unicorn README states GPLv2 for the engine. |
+
+The packages are installed into a local environment and not distributed with this repository.
 
 ## Architecture and tool manuals (for the primer and the README)
 
@@ -112,7 +171,7 @@ RISC-V International, ISA specifications 20240411, section 11.1 (https://docs.ri
 
 ### S11. Valgrind user manual, Memcheck
 
-Valgrind developers, "Memcheck: a memory error detector", sections 4.2.2 and 4.7. https://valgrind.org/docs/manual/mc-manual.html
+Valgrind developers, "Memcheck: a memory error detector", sections 4.2.2, 4.5.1 and 4.7. https://valgrind.org/docs/manual/mc-manual.html
 
 - Opened: 11 Dec 2026, read again on the live page on the same day.
 - Taken: Memcheck reports "Conditional jump or move depends on uninitialised value(s)" when a program decides on a value that is not defined (4.2.2). It checks definedness when a value is used to form a memory address, when a control-flow decision is made and at a system call (4.5.1). The client request VALGRIND_MAKE_MEM_UNDEFINED marks a memory range as accessible but undefined (4.7). D3 marks the secret this way.
