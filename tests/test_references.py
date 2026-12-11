@@ -175,3 +175,13 @@ def test_declared_pairs_get_their_own_runs(fn):
     assert len(block) == 3 * len(fn.equal_pairs)
     for k, (a, b) in enumerate(fn.equal_pairs):
         assert all(r[a] == r[b] for r in block[3 * k: 3 * k + 3]), (fn.name, a, b)
+
+
+def test_restricted_secrets_are_drawn_again():
+    # a secret with a restricted range gets a new value from its range instead of a flipped bit
+    from ctmcu import inputs
+    rng = random.Random(20261211)
+    for p, start in ((F.Param("x", "u32", "secret", domain="range:0:15"), 7), (F.Param("b", "u32", "secret", domain="bit"), 1)):
+        lo, hi = (0, 15) if p.domain != "bit" else (0, 1)
+        values = [inputs._flip_bit(rng, p, start) for _ in range(64)]
+        assert all(lo <= v <= hi for v in values) and any(v != start for v in values)

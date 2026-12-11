@@ -77,3 +77,15 @@ def test_compare_reads_every_field(tmp_path):
         assert matrix.compare(specs, a, b) == [f"{specs[1]['function']} x86_64 llvm-15.0.6 -O2: {field} differs"]
     matrix.write_sorted(b, {cell.cell_id(specs[0]): recs[cell.cell_id(specs[0])]})
     assert matrix.compare(specs, a, b) == [f"{cell.cell_id(specs[1])} missing in one run"]
+
+
+def test_two_runs_must_agree_in_every_field():
+    # no field of a cell may differ between two runs, and every field of a logged record is read
+    import json
+    from pathlib import Path
+    assert matrix.MAY_DIFFER == ()
+    log = Path(__file__).resolve().parent.parent / "results" / "cases.jsonl"
+    rec = json.loads(next(line for line in log.read_text().splitlines() if line.strip()))
+    for key in rec:
+        other = dict(rec, **{key: "changed"})
+        assert matrix.record_differences(rec, other) == [key]

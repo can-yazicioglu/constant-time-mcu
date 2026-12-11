@@ -173,7 +173,18 @@ def test_each_rule_of_the_invocation_check_can_fail():
         broken = [_with(good, "-O2", "-O0"), _with(good, "static", "pic"),
                   _with(good, "-mframe-pointer=none", "-mframe-pointer=all"), good + ["-fcf-protection=full"],
                   good + ["-mllvm", "-foo"], good + ["-target-feature", "+zicond" if p.arch == "riscv" else "+mve"]]
-        broken += [good + [prefix] for prefix in toolchains.FORBIDDEN_PREFIXES]
+        # written out here, not read from ctmcu/toolchains.py
+        broken += [good + [opt] for opt in ("-stack-protector", "-fsanitize=address", "-pic-is-pie", "-pic-level",
+                                            "-ftrivial-auto-var-init=zero", "-fzero-call-used-regs=all",
+                                            "-mbranch-protection=standard", "-fsplit-stack")]
+        if p.arch == "riscv":
+            broken += [good + ["-target-feature", f"+{f}"] for f in ("a", "f", "d", "zicond", "zaamo", "zalrsc")]
+        if p.arch == "arm":
+            # strict alignment is required on every Arm profile, an FPU is not allowed
+            i = good.index("+strict-align")
+            no_align = good[:i - 1] + good[i + 1:]
+            assert check(p, "-O2", (), no_align)[1] == ["target features missing: ['strict-align']"], name
+            broken += [good + ["-target-feature", "+vfp2"]]
         if p.arch == "arm":
             cpu = [f for f in p.cpu_flags if f.startswith("-mcpu=")][0].split("=", 1)[1]
             broken += [_with(good, cpu, "cortex-a53"), _with(good, "aapcs", "apcs-gnu"), _with(good, "soft", "hard")]
@@ -190,6 +201,8 @@ def test_each_rule_of_the_invocation_check_can_fail():
     assert not check(p, "-O2", ("-fno-vectorize",), good + ["-vectorize-loops"])[0]
     assert not check(p, "-O2", ("-fno-unroll-loops",), good)[0]
     assert check(p, "-O2", ("-fno-unroll-loops",), good + ["-fno-unroll-loops"]) == (True, [])
+    # the one -mllvm option that the check lets pass without being asked for
+    assert toolchains.BENIGN_MLLVM == ("-treat-scalable-fixed-error-as-warning",)
 
 
 def test_pin_check_reports_changed_and_missing_files(tmp_path, monkeypatch):
@@ -227,16 +240,23 @@ def test_pinned_files_cover_the_whole_configuration():
 # lr.w a0, (a1) / sc.w a2, a3, (a1) / amoadd.w a0, a1, (a2) / c.flw fa0, 0(a1) / c.add a0, a1 /
 # fence / c.jr ra, assembled by the system clang 18 for rv32imafc
 RV_OUTSIDE = bytes.fromhex("2fa505102fa6d5182f25b60088612e950f00f00f8280")
-# ldr.w r0, [r1] / cbz r0, 0x8 / adds r0, r0, r1 / bx lr, assembled for the Cortex-M4
-THUMB2 = bytes.fromhex("d1f8000000b140187047")
+# c.flw fa0, 0(a1) / fadd.s fa0, fa1, fa2 / c.fsw fa0, 0(a1) / fmv.w.x fa0, a0 / c.fld fa1, 8(a1) /
+# c.jr ra, assembled by the system clang 18 for rv32imafdc
+RV_FLOAT = bytes.fromhex("886153f5c50088e1530505f08c258280")
+# ldr.w r0, [r1] / cbz r0, 0x1000a / cbnz r1, 0x1000a / adds r0, r0, r1 / bx lr, assembled for the
+# Cortex-M4
+THUMB2 = bytes.fromhex("d1f8000008b101b940187047")
 
 
 def test_instruction_set_checks():
     rv = static.disassemble(PROFILES["rv32imc"], RV_OUTSIDE, 0x10000)
     found = [p.split()[1] for p in static.isa_problems(PROFILES["rv32imc"], rv)]
     assert found == ["lr.w", "sc.w", "amoadd.w", "c.flw"]
+    fl = static.disassemble(PROFILES["rv32imc"], RV_FLOAT, 0x10000)
+    found = [p.split()[1] for p in static.isa_problems(PROFILES["rv32imc"], fl)]
+    assert found == ["c.flw", "fadd.s", "c.fsw", "fmv.w.x", "c.fld"]
     th = static.disassemble(PROFILES["m0plus"], THUMB2, 0x10000)
-    assert [p.split()[1] for p in static.isa_problems(PROFILES["m0plus"], th)] == ["ldr.w", "cbz"]
+    assert [p.split()[1] for p in static.isa_problems(PROFILES["m0plus"], th)] == ["ldr.w", "cbz", "cbnz"]
 
 
 def test_validity_needs_every_clause():
@@ -247,4 +267,28 @@ def test_validity_needs_every_clause():
                    {"d1": "error"}, {"outputs_checked": 0}, {"globalisel_fallback": True}, {"d3": "error"},
                    {"d3_output_mismatches": 3}):
         assert not cell.validity(dict(good, **change)), change
+
+
+# One function per architecture, assembled by the system clang 18. RV32IMC: beq, bne, blt, bge,
+# bltu, bgeu, beqz, bnez, bgez, bltz, blez, bgtz, c.beqz, c.bnez, jalr t0, jr t0, ret.
+RV_BRANCHES = bytes.fromhex("6300b5006310b5006340b5006350b5006360b5006370b500638002006390020063d0020063c00200"
+                            "635050006340500001c101e1e78002006780020067800000")
+# x86-64: je, jne, jb, ja, jl, jg, js, jrcxz, loop, loope, loopne, cmovne, sete, call rel, call rax,
+# jmp rax, ret.
+X86_BRANCHES = bytes.fromhex("74237521721f771d7c1b7f197817e315e213e111e00f0f45c10f94c0e804000000ffd0ffe0c3")
+# Cortex-M4: beq, bne.w, cbz, cbnz, bx r3, blx r2, tbb [r0, r1], ldr pc, [r0], bx lr.
+THUMB_BRANCHES = bytes.fromhex("09d040f0088030b129b918479047d0e801f0d0f800f07047")
+
+
+def test_every_kind_of_branch_is_a_candidate():
+    # each conditional branch, indirect jump and call that D2 must list, written out here
+    want = {"rv32imc": (RV_BRANCHES, ["cond_branch"] * 14 + ["indirect", "indirect", None]),
+            "x86_64": (X86_BRANCHES, ["cond_branch"] * 11 + ["conditional_select"] * 2
+                       + ["call", "indirect", "indirect", None]),
+            "m4": (THUMB_BRANCHES, ["cond_branch"] * 4 + ["indirect"] * 4 + [None])}
+    for name, (code, kinds) in want.items():
+        insns = static.disassemble(PROFILES[name], code, 0x10000)
+        items, _ = static.classify(PROFILES[name], insns)
+        got = {i["addr"]: i["kind"] for i in items}
+        assert [got.get(i.address) for i in insns] == kinds, name
 
