@@ -334,6 +334,67 @@ def g4_recompute_planted():
     return r.returncode != 0, "planted miscount P16 " + ("caught" if r.returncode != 0 else "NOT caught")
 
 
+# ---------------------------------------------------------------- gate 6
+
+DOCS = ["README.md", "docs/primer.md", "docs/background.md", "docs/sources.md", "docs/verification-log.md",
+        "docs/review.md", "docs/claims.md", "docs/primer-listings.txt", "CITATION.cff", "LICENSE",
+        "requirements.lock", "Makefile", ".github/workflows/ci.yml"]
+README_HEADINGS = ["## Main result", "## Quick start", "## Replication", "## Protections and their cost",
+                   "## How it works", "## Limitations", "## Reproduce everything", "## Repository layout",
+                   "## References", "## Licence"]
+
+
+def g6_docs_present():
+    missing = [d for d in DOCS if not (ROOT / d).exists()]
+    cff = (ROOT / "CITATION.cff").read_text() if (ROOT / "CITATION.cff").exists() else ""
+    lic = (ROOT / "LICENSE").read_text() if (ROOT / "LICENSE").exists() else ""
+    if "0009-0002-5685-7479" not in cff:
+        missing.append("ORCID in CITATION.cff")
+    if not lic.startswith("MIT License"):
+        missing.append("MIT text in LICENSE")
+    return not missing, f"missing: {missing or 'none'}"
+
+
+def g6_readme_structure():
+    text = (ROOT / "README.md").read_text()
+    absent = [h for h in README_HEADINGS if h not in text]
+    if "It contains no timing measurement, no attack and no key recovery." not in text:
+        absent.append("detection-only statement")
+    if "docs/figures/rq2_heatmap.svg" not in text:
+        absent.append("heat map")
+    return not absent, f"missing: {absent or 'none'}"
+
+
+def g6_claims_table_covers_markers():
+    claims = (ROOT / "docs" / "claims.md").read_text()
+    patterns = [re.compile("^" + re.sub(r"<[^>]+>|\\\*", ".*", re.escape(tok)) + "$")
+                for tok in re.findall(r"`((?:rq\d|primer)[^`]*)`", claims)]
+    keys = set(re.findall(r"<!--c:([a-z0-9_.\-]+)-->", (ROOT / "README.md").read_text()))
+    uncovered = sorted(k for k in keys if not any(p.match(k) for p in patterns))
+    return bool(keys) and not uncovered, f"{len(keys)} README claim keys, not named in docs/claims.md: {uncovered or 'none'}"
+
+
+def g6_links():
+    broken = []
+    for path in [ROOT / "README.md"] + sorted((ROOT / "docs").glob("*.md")):
+        for target in re.findall(r"\]\(([^)#]+)(?:#[^)]*)?\)", path.read_text()):
+            if target.startswith(("http://", "https://", "mailto:")):
+                continue
+            if not (path.parent / target).resolve().exists():
+                broken.append(f"{path.name}: {target}")
+    return not broken, f"broken relative links: {broken or 'none'}"
+
+
+def g6_primer_listing():
+    r = run([PY, "-I", "scripts/primer_listing.py", "--check"])
+    return r.returncode == 0, (r.stdout.strip().splitlines() or ["no output"])[-1]
+
+
+def g6_ci_checks():
+    r = run([PY, "-I", "scripts/ci_check.py"])
+    return r.returncode == 0, (r.stdout.strip().splitlines() or ["no output"])[-1]
+
+
 GATES = {
     "0": [g0_sources_marked, g0_background, g0_expectations_committed, g0_toolchains_pinned, g0_sources_pinned, g0_prose],
     "1": [g1_selftest, g1_planted_faults, g1_unit_tests, g1_lint, g1_prose],
@@ -349,6 +410,8 @@ GATES = {
           g3_no_private_finding, g3_two_runs_identical, g3_recompute_planted,
           g2_matrix_complete_and_valid, g2_d1_d2_consistent, g2_real_flags, g2_two_runs_identical,
           g2_recompute_planted, g1_selftest, g1_planted_faults, g1_unit_tests, g1_lint, g1_prose],
+    "6": [g6_docs_present, g6_readme_structure, g6_claims_table_covers_markers, g6_links, g6_primer_listing,
+          g6_ci_checks, g2_matrix_complete_and_valid, g1_unit_tests, g1_lint, g1_prose],
 }
 
 
