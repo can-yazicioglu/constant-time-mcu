@@ -53,9 +53,10 @@ def g0_expectations_committed():
 
 
 def g0_toolchains_pinned():
-    """Every archive as fetched (TOOLCHAIN.json) and every binary that a build runs, hashed
-    again here: the clang of each release, the Ubuntu clang driver and its two LLVM
-    libraries, the linker and the disassembler."""
+    """Every archive as fetched (TOOLCHAIN.json) and every pinned file, hashed again here:
+    the clang of each release, the Ubuntu clang driver and its two LLVM libraries, the
+    top-level headers of each compiler, the linker, the disassembler and the files of
+    Valgrind that D3 runs."""
     sys.path.insert(0, str(ROOT))
     from ctmcu import toolchains
     cfg = json.loads((ROOT / "config" / "toolchains.json").read_text())["toolchains"]

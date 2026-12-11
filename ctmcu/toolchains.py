@@ -33,6 +33,12 @@ def config():
 
 
 @lru_cache(maxsize=None)
+def tools():
+    """The pinned tools: the linker, the disassembler and the files of Valgrind."""
+    return json.loads(CONFIG.read_text())["tools"]
+
+
+@lru_cache(maxsize=None)
 def compiler_path(name):
     tc = config()[name]
     if tc["kind"] == "system":
