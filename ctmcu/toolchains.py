@@ -45,10 +45,28 @@ def compiler_sha256(name):
     return hashlib.sha256(Path(compiler_path(name)).read_bytes()).hexdigest()
 
 
+def tree_sha256(directory):
+    """One SHA-256 over every file below a directory: its relative path and its own SHA-256,
+    in sorted order."""
+    directory = Path(directory)
+    h = hashlib.sha256()
+    for f in sorted(p for p in directory.rglob("*") if p.is_file()):
+        h.update(f"{f.relative_to(directory)}\0{hashlib.sha256(f.read_bytes()).hexdigest()}\n".encode())
+    return h.hexdigest()
+
+
+def resource_include(name):
+    """The directory of clang's own headers (stdint.h, stddef.h) for a compiler."""
+    tc = config()[name]
+    base = Path(tc["path"]).parent.parent if tc["kind"] == "system" else TOOLCHAINS / name
+    return base / "lib" / "clang" / tc["resource_dir"] / "include"
+
+
 def pinned_files(names=None):
-    """(label, path, SHA-256) for every pinned binary: the clang of each LLVM release as
-    unpacked, the Ubuntu clang driver with the two libraries it loads, the linker and the
-    disassembler. names limits the compilers, the tools are always included."""
+    """(label, path, SHA-256) for every pinned file: the clang of each LLVM release as
+    unpacked, the Ubuntu clang driver with the two libraries it loads, the headers of each
+    compiler (one hash over the directory), the linker, the disassembler and the Valgrind
+    files that D3 uses. names limits the compilers, the tools are always included."""
     raw = json.loads(CONFIG.read_text())
     out = []
     for name, tc in raw["toolchains"].items():
@@ -59,15 +77,18 @@ def pinned_files(names=None):
             out += [(f"{name} {Path(lib).name}", Path(lib), digest) for lib, digest in tc["libraries"].items()]
         else:
             out.append((name, TOOLCHAINS / name / "bin" / f"clang-{tc['major']}", tc["clang_sha256"]))
+        out.append((f"{name} headers", resource_include(name), tc["include_sha256"]))
     out += [(tool, Path(spec["path"]), spec["sha256"]) for tool, spec in raw["tools"].items()]
     return out
 
 
 def pin_problems(names=None):
-    """Labels of pinned binaries that are missing or whose SHA-256 differs."""
+    """Labels of pinned files that are missing or whose SHA-256 differs."""
     bad = []
     for label, path, digest in pinned_files(names):
-        if not path.exists() or hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+        if not path.exists():
+            bad.append(label)
+        elif (tree_sha256(path) if path.is_dir() else hashlib.sha256(path.read_bytes()).hexdigest()) != digest:
             bad.append(label)
     return bad
 

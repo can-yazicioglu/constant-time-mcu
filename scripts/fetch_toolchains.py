@@ -4,7 +4,9 @@
 Each archive is checked against the SHA-256 in config/toolchains.json before use.
 Archives stay in a cache folder outside the repository. Only clang, lld and the
 built-in headers of clang are unpacked, into third_party/toolchains/<name>/,
-which git ignores. Nothing fetched here is ever committed.
+which git ignores. Nothing fetched here is ever committed. At the end every pin of
+config/toolchains.json is checked: the unpacked clang and its headers, the system
+clang with its libraries and headers, the linker, the disassembler and Valgrind.
 
 Usage: python3 -I scripts/fetch_toolchains.py [--cache DIR] [NAME ...]
 """
@@ -75,17 +77,14 @@ def main():
     args = ap.parse_args()
 
     config = json.loads(CONFIG.read_text())["toolchains"]
-    names = args.names or [n for n, t in config.items() if t["kind"] == "llvm-release"]
+    names = args.names or list(config)
     cache = Path(args.cache) / "llvm"
     cache.mkdir(parents=True, exist_ok=True)
     status = 0
     for name in names:
         tc = config[name]
         if tc["kind"] == "system":
-            path = Path(tc["path"])
-            ok = path.exists() and sha256_file(path) == tc["sha256"]
-            print(f"{name}: system compiler {'matches the pinned hash' if ok else 'MISSING OR DIFFERENT'}")
-            status |= 0 if ok else 1
+            print(f"{name}: system compiler, checked with the pins below")
             continue
         archive = cache / tc["url"].rsplit("/", 1)[1]
         if not archive.exists() or sha256_file(archive) != tc["sha256"]:
@@ -113,7 +112,12 @@ def main():
             status = 1
             continue
         print(f"{name}: OK, {n} files, {info['clang_version']}")
-    return status
+    # every pin of these compilers and of the tools: binaries, libraries, header directories
+    sys.path.insert(0, str(ROOT))
+    from ctmcu import toolchains
+    bad = toolchains.pin_problems(names)
+    print(f"pins: {len(toolchains.pinned_files(names))} checked, not matching: {bad or 'none'}")
+    return status | (1 if bad else 0)
 
 
 if __name__ == "__main__":
