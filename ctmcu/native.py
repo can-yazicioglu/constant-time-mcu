@@ -127,7 +127,7 @@ def run_d3(function, objects, workdir):
     if r.returncode != 0:
         raise build.BuildError(f"D3 driver build failed: {r.stderr[-1500:]}")
     version = valgrind_version()
-    if version != _tool("memcheck")["version"]:
+    if version != _tool("memcheck")["version"] and not planted("P31"):
         raise build.BuildError(f"Valgrind reports {version}, pinned is {_tool('memcheck')['version']}")
     xml_path = work / f"d3_{function.name}.xml"
     options = ["--tool=memcheck", "-q", "--error-exitcode=99", "--xml=yes", f"--xml-file={xml_path}"]

@@ -1,6 +1,7 @@
 """Unit tests of harness parts that the controls do not reach: D2 on IT blocks, calls and
 tail calls, the D1 and D2 consistency rule, the output check of input buffers, the
-GlobalISel fallback reader, the target feature check and the input enumeration.
+GlobalISel fallback reader, each rule of the check of the real invocation, the pin check
+and the input enumeration.
 
 The byte strings were assembled with the system clang 18 and linked at 0x10000. The
 disassembly that llvm-objdump gives for them is in the comments."""
@@ -134,3 +135,67 @@ def test_small_secret_domains_are_enumerated():
     assert {r["idx"] for r in runs} == set(range(16))
     runs = inputs.generate(BY_NAME["ct_decompose_wrap"])
     assert {r["a1"] for r in runs} == set(range(45))
+
+
+def _good_cc1(profile, level="-O2"):
+    """A cc1 line that passes every rule of check_real_flags for the profile."""
+    line = ["-cc1", level, "-mrelocation-model", "static", "-mframe-pointer=none"]
+    if profile.arch == "arm":
+        cpu = [f for f in profile.cpu_flags if f.startswith("-mcpu=")][0].split("=", 1)[1]
+        line += ["-target-cpu", cpu, "-target-abi", "aapcs", "-mfloat-abi", "soft"]
+    elif profile.arch == "riscv":
+        abi = [f for f in profile.cpu_flags if f.startswith("-mabi=")][0].split("=", 1)[1]
+        line += ["-target-abi", abi, "-msmall-data-limit", "0"]
+    else:
+        line += ["-target-cpu", "x86-64"]
+    for f in profile.features:
+        line += ["-target-feature", f"+{f}"]
+    return line
+
+
+def _with(line, old, new):
+    return [new if a == old else a for a in line]
+
+
+def test_each_rule_of_the_invocation_check_can_fail():
+    # every rule that the README lists for the check of the real invocation reports a problem
+    # when the cc1 line breaks it, and the good line passes
+    check = toolchains.check_real_flags
+    for name in ("m0plus", "m4", "m33", "rv32imc", "x86_64"):
+        p = PROFILES[name]
+        good = _good_cc1(p)
+        assert check(p, "-O2", (), good) == (True, []), name
+        broken = [_with(good, "-O2", "-O0"), _with(good, "static", "pic"),
+                  _with(good, "-mframe-pointer=none", "-mframe-pointer=all"), good + ["-stack-protector", "2"],
+                  good + ["-fsanitize=address"], good + ["-fcf-protection=full"], good + ["-mllvm", "-foo"],
+                  good + ["-target-feature", "+zicond" if p.arch == "riscv" else "+mve"]]
+        if p.arch == "arm":
+            cpu = [f for f in p.cpu_flags if f.startswith("-mcpu=")][0].split("=", 1)[1]
+            broken += [_with(good, cpu, "cortex-a53"), _with(good, "aapcs", "apcs-gnu"), _with(good, "soft", "hard")]
+        elif p.arch == "riscv":
+            abi = [f for f in p.cpu_flags if f.startswith("-mabi=")][0].split("=", 1)[1]
+            broken += [_with(good, abi, "ilp32f"), _with(good, "0", "8")]
+        else:
+            broken += [_with(good, "x86-64", "skylake")]
+        for line in broken:
+            assert not check(p, "-O2", (), line)[0], (name, line)
+    p = PROFILES["x86_64"]
+    good = _good_cc1(p)
+    assert not check(p, "-O2", ("-mllvm -x86-cmov-converter=false",), good)[0]       # missing -mllvm
+    assert not check(p, "-O2", ("-fno-vectorize",), good + ["-vectorize-loops"])[0]
+    assert not check(p, "-O2", ("-fno-unroll-loops",), good)[0]
+    assert check(p, "-O2", ("-fno-unroll-loops",), good + ["-fno-unroll-loops"]) == (True, [])
+
+
+def test_pin_check_reports_changed_and_missing_files(tmp_path, monkeypatch):
+    import hashlib
+    f = tmp_path / "tool"
+    f.write_bytes(b"pinned")
+    headers = tmp_path / "include"
+    headers.mkdir()
+    (headers / "stdint.h").write_text("/* pinned */\n")
+    pins = [("same", f, hashlib.sha256(b"pinned").hexdigest()), ("changed", f, "0" * 64),
+            ("missing", tmp_path / "none", "0" * 64), ("headers", headers, toolchains.headers_sha256(headers)),
+            ("changed headers", headers, "0" * 64)]
+    monkeypatch.setattr(toolchains, "pinned_files", lambda names=None: pins)
+    assert toolchains.pin_problems() == ["changed", "missing", "changed headers"]

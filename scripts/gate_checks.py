@@ -110,6 +110,7 @@ PLANTED_PREDICTIONS = {
     "P28": "d3_other_errors",
     "P29": "globalisel_fallback_seen",
     "P30": "smoke_flags",
+    "P31": "d3_clean_environment",
 }
 
 

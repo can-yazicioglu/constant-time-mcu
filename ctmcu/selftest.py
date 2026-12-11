@@ -369,10 +369,12 @@ def check_d3_other_errors():
 
 
 def check_d3_clean_environment():
-    """D3 must not take Valgrind options from elsewhere. With a suppression of the
+    """D3 must run the pinned Valgrind with its own options only. With a suppression of the
     conditional jump reports and of the value reports of size 8 in the caller's
-    VALGRIND_OPTS, the branch on the secret must still be flagged. With the same suppression in a .valgrindrc of the work directory, which the
-    clean environment does not keep out, D3 must refuse to give a verdict."""
+    VALGRIND_OPTS, the branch on the secret must still be flagged. With the same suppression
+    in a .valgrindrc of the work directory, which the clean environment does not keep out,
+    D3 must refuse to give a verdict, and so it must when the pinned version is not the one
+    that Valgrind reports."""
     import os
     prof = PROFILES["x86_64"]
     with tempfile.TemporaryDirectory() as tmp:
@@ -397,9 +399,21 @@ def check_d3_clean_environment():
             refused = False
         except build.BuildError as exc:
             r2, refused = None, "Valgrind ran with" in str(exc)
+        memcheck = toolchains.tools()["memcheck"]
+        pinned = memcheck["version"]
+        memcheck["version"] = "valgrind-0.0.0"
+        try:
+            r3 = native.run_d3(BY_NAME["ctl_secret_branch"], [ctl], tmp)
+            version_refused = False
+        except build.BuildError as exc:
+            r3, version_refused = None, "Valgrind reports" in str(exc)
+        finally:
+            memcheck["version"] = pinned
     bad = [] if r["d3"] == "flagged" else [f"ctl_secret_branch: D3 {r['d3']} with a suppression in VALGRIND_OPTS"]
     if not refused:
         bad.append(f"ctl_secret_branch: D3 {r2['d3'] if r2 else 'error'} with a suppression in .valgrindrc")
+    if not version_refused:
+        bad.append(f"ctl_secret_branch: D3 {r3['d3'] if r3 else 'error'} with another pinned Valgrind version")
     return not bad, bad
 
 

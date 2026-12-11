@@ -118,10 +118,22 @@ def write_sorted(path, recs):
     Path(path).write_text("\n".join(lines) + "\n")
 
 
+def cells_to_run(specs, done):
+    """The specified cells that are missing from the log or that another harness version
+    logged: those are run again."""
+    return [s for s in specs if cell.cell_id(s) not in done or done[cell.cell_id(s)].get("harness") != HARNESS_VERSION]
+
+
+def cells_to_keep(done, specs):
+    """The logged cells that the matrix still specifies, so that a changed matrix leaves no
+    stale cell."""
+    wanted = {cell.cell_id(s) for s in specs}
+    return {cid: r for cid, r in done.items() if cid in wanted}
+
+
 def run(specs, path, budget_s=480, workers=2):
     done = load(path)
-    # a cell logged by another harness version is run again
-    todo = [s for s in specs if cell.cell_id(s) not in done or done[cell.cell_id(s)].get("harness") != HARNESS_VERSION]
+    todo = cells_to_run(specs, done)
     start = time.time()
     finished = 0
     with ProcessPoolExecutor(max_workers=workers) as pool:
@@ -142,11 +154,9 @@ def run(specs, path, budget_s=480, workers=2):
                     if s is not None:
                         pending.add(pool.submit(_work, s))
                 break
-    # keep only the cells of the current specification, so that a changed matrix leaves no stale cell
-    wanted = {cell.cell_id(s) for s in specs}
-    done = {cid: r for cid, r in done.items() if cid in wanted}
+    done = cells_to_keep(done, specs)
     write_sorted(path, done)
-    missing = sum(1 for s in specs if cell.cell_id(s) not in done or done[cell.cell_id(s)].get("harness") != HARNESS_VERSION)
+    missing = len(cells_to_run(specs, done))
     return finished, missing, round(time.time() - start, 1)
 
 
