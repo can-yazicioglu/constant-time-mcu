@@ -123,10 +123,44 @@ def outputs(root):
 
     path = root / "docs" / "results" / "rq1.md"
     files = {path: _markdown(rows, values, index, matrix, cases)}
+    values.update(primer_values(cells))
+    values.update(it_values(cells))
     more_files, more_values = rq3_outputs(root, cells)
     files.update(more_files)
     values.update(more_values)
     return files, values
+
+
+def it_values(cells):
+    """In how many cells that branch on the Cortex-M0+ does the same cell on the Cortex-M4
+    and the Cortex-M33 use conditionally executed (IT block) instructions instead."""
+    idx = {(r["function"], r["profile"], r["compiler"], r["level"]): r for r in cells
+           if r.get("variant") == "plain" and not r.get("extra")}
+    values = {}
+    for p in ("m4", "m33"):
+        values[f"rq2_it_where_m0plus_branches_{p}"] = sum(
+            1 for (f, pp, c, lv), r in idx.items() if pp == "m0plus" and r.get("d1") == "violation"
+            and (idx.get((f, p, c, lv)) or {}).get("d2_predicated", 0) > 0)
+    return values
+
+
+def primer_values(cells):
+    """The numbers that docs/primer.md quotes for its worked example."""
+    values = {}
+    runs = [r["d1_runs"] for r in cells if r.get("d1_runs")]
+    values["rq2_runs_min"], values["rq2_runs_max"] = (min(runs), max(runs)) if runs else ("n/a", "n/a")
+    for r in cells:
+        if (r.get("function"), r.get("compiler"), r.get("level"), r.get("variant")) == \
+                ("ct_sel_and_or", "llvm-23.1.7", "-O2", "plain") and not r.get("extra"):
+            p = r["profile"]
+            values[f"primer_d1_{p}"] = r["d1"]
+            div = r.get("d1_divergence") or {}
+            if div:
+                values[f"primer_branch_{p}"] = f"{div['branch_addr']:#x}"
+                values[f"primer_next_{p}"] = " and ".join(f"{a:#x}" for a in div["next_addrs"])
+            values[f"primer_insns_{p}"] = (f"{r['insns_min']}" if r["insns_min"] == r["insns_max"]
+                                           else f"{r['insns_min']} or {r['insns_max']}")
+    return values
 
 
 VARIANT_LABEL = {"plain": "plain", "asm_barrier": "empty asm barrier", "volatile_barrier": "volatile barrier",
@@ -174,7 +208,10 @@ def rq3_outputs(root, cells):
               "rq3_present": present,
               "rq3_invalid": sum(1 for r in prot if not r.get("valid")),
               "rq3_inconsistent": sum(1 for r in prot if not r.get("consistent")),
-              "rq3_functions": len(m["functions"]), "rq3_variants": len(m["variants"])}
+              "rq3_functions": len(m["functions"]), "rq3_variants": len(m["variants"]),
+              "rq3_cells_per_function": len(m["profiles"]) * len(m["compilers"]) * len(m["levels"]),
+              "rq3_cells_per_profile": len(m["functions"]) * len(m["compilers"]) * len(m["levels"]),
+              "rq3_cells_per_variant": len(keys)}
     for v in variants:
         values[f"rq3_violations_{v}"] = sum(n for (vv, f, p), n in viol.items() if vv == v)
         for p in m["profiles"]:
@@ -193,6 +230,10 @@ def rq3_outputs(root, cells):
             same_object += a.get("object_sha256") == b.get("object_sha256")
         values.update({f"rq3_removed_{v}": removed, f"rq3_kept_{v}": kept, f"rq3_introduced_{v}": introduced,
                        f"rq3_same_verdict_{v}": same_verdict, f"rq3_same_object_{v}": same_object})
+        for f in m["functions"]:
+            values[f"rq3_same_object_{v}_{f}"] = sum(
+                1 for key in keys if key[0] == f and plain.get(key) and var.get((v,) + key)
+                and plain[key].get("object_sha256") == var[(v,) + key].get("object_sha256"))
         for p in m["profiles"]:
             size, insns = [], []
             for key in keys:

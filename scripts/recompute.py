@@ -77,6 +77,7 @@ def claims_rq2(s):
         "rq2_compilers": len(m["compilers"]),
         "rq2_profiles": len(m["profiles"]),
         "rq2_levels": len(m["levels"]),
+        "rq2_cells_per_profile": len(m["functions"]) * len(m["compilers"]) * len(m["levels"]),
     }
     for p in m["profiles"]:
         c[f"rq2_violations_{p}"] = sum(v for (f, pp, cc), v in s["grid"].items() if pp == p)
