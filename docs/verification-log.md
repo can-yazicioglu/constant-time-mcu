@@ -516,3 +516,17 @@ Commit before this run: 7bb3976. The working tree matched that commit.
 - PASS `g1_unit_tests`: 60 passed in 0.52s
 - PASS `g1_lint`: All checks passed!
 - PASS `g1_prose`: prose check: PASS (0 problems)
+
+## Gate 6, 2026-12-11 05:52 UTC, PASS
+Commit before this run: 2122f68. The working tree matched that commit.
+
+- PASS `g6_docs_present`: missing: none
+- PASS `g6_readme_structure`: missing: none
+- PASS `g6_claims_table_covers_markers`: 103 README claim keys, not named in docs/claims.md: none
+- PASS `g6_links`: broken relative links: none
+- PASS `g6_primer_listing`: primer listing: PASS
+- PASS `g6_ci_checks`: ci: PASS
+- PASS `g2_matrix_complete_and_valid`: 1360 cells, invalid 0, from an older harness 0, recompute: recompute: PASS (466 values, 4 files)
+- PASS `g1_unit_tests`: 60 passed in 0.49s
+- PASS `g1_lint`: All checks passed!
+- PASS `g1_prose`: prose check: PASS (0 problems)
