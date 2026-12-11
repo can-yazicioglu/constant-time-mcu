@@ -5,8 +5,8 @@ Builds corpus/tierA/a01_sel_and_or.c with the same flags as a matrix cell and pr
 the function with llvm-objdump. Needs the pinned toolchains (scripts/fetch_toolchains.py).
 
 Usage:
-  python3 -I scripts/primer_listing.py            write docs/primer-listings.txt
-  python3 -I scripts/primer_listing.py --check    fail if the committed file differs
+  .venv/bin/python -I scripts/primer_listing.py            write docs/primer-listings.txt (make listings)
+  .venv/bin/python -I scripts/primer_listing.py --check    fail if the committed file differs
 """
 import sys
 from pathlib import Path

@@ -30,10 +30,14 @@ def main(argv):
         from ctmcu import disasm
         # --code names the Kyber commit of the case function (kyber-b628ba7 or kyber-9b8d306),
         # --extra adds one compiler option of the cell, and can be repeated
+        usage = "usage: disasm FUNCTION PROFILE COMPILER LEVEL [VARIANT] [--code CODE] [--extra FLAG ...]"
         args, code, extra = [], None, []
         while rest:
             item = rest.pop(0)
-            if item in ("--code", "--extra") and rest:
+            if item in ("--code", "--extra"):
+                if not rest:
+                    print(usage)
+                    return 2
                 if item == "--code":
                     code = rest.pop(0)
                 else:
@@ -41,7 +45,11 @@ def main(argv):
             else:
                 args.append(item)
         if len(args) not in (4, 5):
-            print("usage: disasm FUNCTION PROFILE COMPILER LEVEL [VARIANT] [--code CODE] [--extra FLAG ...]")
+            print(usage)
+            return 2
+        problem = disasm.unknown_names(args, code)
+        if problem:
+            print(f"{problem}\n{usage}")
             return 2
         spec = {"function": args[0], "profile": args[1], "compiler": args[2], "level": args[3],
                 "variant": args[4] if len(args) == 5 else "plain", "extra": extra}

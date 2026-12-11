@@ -9,6 +9,21 @@ from .profiles import PROFILES
 OBJDUMP = "/usr/lib/llvm-18/bin/llvm-objdump"
 
 
+def unknown_names(args, code):
+    """A message for the first name of a disasm call that does not exist, or None."""
+    from .toolchains import LEVELS, config
+    names = [("function", args[0], cell.BY_NAME), ("profile", args[1], PROFILES), ("compiler", args[2], config()),
+             ("level", args[3], LEVELS)]
+    for what, name, known in names:
+        if name not in known:
+            return f"unknown {what} {name}, known: {', '.join(sorted(known))}"
+    if len(args) == 5 and args[4] not in cell.VARIANT_DEFINES:
+        return f"unknown variant {args[4]}, known: {', '.join(sorted(cell.VARIANT_DEFINES))}"
+    if code is not None and code not in ("kyber-b628ba7", "kyber-9b8d306"):
+        return f"unknown code {code}, known: kyber-b628ba7, kyber-9b8d306"
+    return None
+
+
 def needs_code(function):
     """True for a function that is built from the fetched Kyber sources, which need the
     commit as `code` in the cell specification."""
