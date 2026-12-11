@@ -143,7 +143,7 @@ FStarLang/karamel, file krmllib/dist/minimal/FStar_UInt_8_16_32_64.h, branch mas
 
 ## Tools and Python packages
 
-The compilers, the linker, the disassembler and the files of Valgrind that D3 runs (the launcher, the Memcheck tool, its preload objects, its default suppressions and the two client request headers) are pinned in [config/toolchains.json](../config/toolchains.json), each with its licence: the LLVM tools under Apache-2.0 WITH LLVM-exception, Valgrind under GPL-2.0-or-later, and its client request headers memcheck.h and valgrind.h under a BSD-style licence that the headers state. The Python packages are pinned in [requirements.lock](../requirements.lock). Their licences, as their package metadata gives them (checked on 11 Dec 2026):
+The compilers, the linker, the disassembler and the files of Valgrind that D3 runs (the Debian wrapper `/usr/bin/valgrind`, which D3 starts, the launcher, the Memcheck tool, its preload objects, its default suppressions and the two client request headers) are pinned in [config/toolchains.json](../config/toolchains.json), each with its licence: the LLVM tools under Apache-2.0 WITH LLVM-exception, Valgrind under GPL-2.0-or-later, and its client request headers memcheck.h and valgrind.h under a BSD-style licence that the headers state. The Python packages are pinned in [requirements.lock](../requirements.lock). Their licences, as their package metadata gives them (checked on 11 Dec 2026):
 
 | Package | Version | Licence |
 |---|---|---|
@@ -156,7 +156,7 @@ The compilers, the linker, the disassembler and the files of Valgrind that D3 ru
 | Pygments | 2.21.0 | BSD-2-Clause |
 | pytest | 9.2.0 | MIT |
 | ruff | 0.17.7 | MIT |
-| unicorn | 2.1.4 | metadata `BSD License`, no licence file in the wheel. The Unicorn README releases the project under the GPL, and its repository page lists GPL-2.0 (https://github.com/unicorn-engine/unicorn, read with the web tools on 11 Dec 2026). |
+| unicorn | 2.1.4 | metadata `BSD License`, no licence file in the wheel. The Unicorn README says that Unicorn is distributed under the free software licence GPLv2 and releases the project under the GPL, and its repository page lists GPL-2.0 (https://github.com/unicorn-engine/unicorn, read with the web tools on 11 Dec 2026). |
 
 The packages are installed into a local environment and not distributed with this repository.
 
@@ -203,7 +203,7 @@ Valgrind developers, "Using and understanding the Valgrind core", sections 2.4 a
 Valgrind developers, "Memcheck: a memory error detector", sections 4.2.2, 4.5.1 and 4.7. https://valgrind.org/docs/manual/mc-manual.html
 
 - Opened: 11 Dec 2026, the Memcheck chapter read again on the live page on the same day.
-- Taken: Memcheck reports "Conditional jump or move depends on uninitialised value(s)" when a program decides on a value that is not defined (4.2.2). It checks definedness when a value is used to form a memory address, when a control-flow decision is made and at a system call, and after it reports an undefined value it regards that value as defined, which avoids long chains of errors (4.5.1). The client request VALGRIND_MAKE_MEM_UNDEFINED marks a memory range as accessible but undefined (4.7). D3 marks the secret this way. Valgrind compares a new error with the errors it has reported and notes a duplicate without showing it again (2.4), and it commons up errors using only the top four function locations of the call stack (2.7.3, option `--num-callers`).
+- Taken: Memcheck reports "Conditional jump or move depends on uninitialised value(s)" when a program decides on a value that is not defined (4.2.2). It checks definedness when a value is used to form a memory address, when a control-flow decision is made and at a system call. Most low-level operations, such as adds, compute the definedness of their result from that of their operands without a report, and after Memcheck reports an undefined value it regards that value as defined, which avoids long chains of errors (4.5.1). The chapter does not cover conditional moves. The client request VALGRIND_MAKE_MEM_UNDEFINED marks a memory range as accessible but undefined (4.7). D3 marks the secret this way. Valgrind compares a new error with the errors it has reported and notes a duplicate without showing it again (2.4), and it commons up errors using only the top four function locations of the call stack (2.7.3, option `--num-callers`).
 - Mark: **read in part** (sections 2.4, 2.7.3, 4.2.2, 4.5.1 and 4.7).
 
 ## Compiler facts

@@ -5,15 +5,16 @@ address and when a control-flow decision is made (S11 section 4.5.1). It reports
 conditional jump on the secret as "Conditional jump or move depends on uninitialised
 value(s)" (S11 section 4.2.2), and a value formed from the secret that is used as a memory
 address or as a jump target as "Use of uninitialised value of size N" (controls
-ctl_secret_load and ctl_secret_indirect_jump). A conditional move on the secret is not
-reported (control ctl_cmov_select): Memcheck computes the definedness of a result from that
-of its operands without a report (S11 section 4.5.1). After a report Memcheck regards the
-value as defined and tries to avoid reporting errors derived from it again (S11 section
-4.5.1). The place of a report is where Memcheck saw it, at times the call instruction in
-the caller. Memcheck writes its errors as XML, and D3 sorts them by kind. Any error of
-another kind, such as an invalid read, makes the cell an error, also when the cell has a
-report, and so do a fatal signal and an exit status that does not match the errors, so that
-no verdict hides one.
+ctl_secret_load and ctl_secret_indirect_jump). A conditional move on the secret gives no
+report with Valgrind 3.22.0 (control ctl_cmov_select). S11 does not cover conditional
+moves: it says that most low-level operations, such as adds, compute the definedness of
+their result without a report (section 4.5.1). After a report Memcheck regards the value as
+defined and tries to avoid reporting errors derived from it again (S11 section 4.5.1). The
+place of a report is where Memcheck saw it, at times the call instruction in the caller.
+Memcheck writes its errors as XML, and D3 sorts them by kind. Any error of another kind,
+such as an invalid read, makes the cell an error, also when the cell has a report, and so
+do a fatal signal and an exit status that does not match the errors, so that no verdict
+hides one.
 
 Valgrind runs from the pinned paths of config/toolchains.json, in the work directory and
 with only PATH and HOME (the work directory) set, so that the caller's VALGRIND_OPTS and

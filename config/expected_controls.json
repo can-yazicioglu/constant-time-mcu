@@ -56,7 +56,7 @@
       "d2_candidates": 0,
       "d3_x86_64": "clean",
       "outputs_matches_reference": true,
-      "note": "Added on 11 Dec 2026 after a review round, to record a limit of D3. Before the control was written, a short test with Valgrind 3.22.0 gave no report for a cmov whose condition was undefined: memcheck passes the undefined state on to the result. The executed instructions do not depend on the bit, so D1 is clean as well."
+      "note": "Added on 11 Dec 2026 after a review round, to record a limit of D3. Before the control was written, a short test with Valgrind 3.22.0 gave no report for a cmov whose condition was undefined. The executed instructions do not depend on the bit, so D1 is clean as well."
     },
     "ctl_secret_indirect_jump": {
       "profiles": [

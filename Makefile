@@ -19,7 +19,7 @@ gates:
 
 # Runs the missing cells of each matrix without a time limit, and runs again the cells that
 # another harness version logged. RQ1 writes to private/ first and is copied to results/
-# only when no post-fix cell shows a violation.
+# only when every post-fix cell is clean in D1 and not flagged by D3.
 matrix:
 	$(VENV) -I scripts/ctm.py matrix rq2 --budget 1000000
 	$(VENV) -I scripts/ctm.py matrix rq1 --budget 1000000
