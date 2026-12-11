@@ -4,8 +4,9 @@
    barrier. The variant is chosen on the command line:
      plain             no barrier (the default)
      CTM_VARIANT_ASM    empty inline assembly that hides the value from the optimiser,
-                        as in BoringSSL value_barrier_w and Mbed TLS
-                        mbedtls_ct_compiler_opaque
+                        written as in BoringSSL value_barrier_w, without volatile.
+                        Mbed TLS mbedtls_ct_compiler_opaque and mlkem-native write
+                        the same statement as asm volatile.
      CTM_VARIANT_VOLATILE  XOR with a volatile global that holds zero, as in the
                         fallback of mlkem-native and Mbed TLS
    The volatile globals are defined in runtime/rt.c, a separate translation unit. */

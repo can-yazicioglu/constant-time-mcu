@@ -17,10 +17,12 @@ setup:
 gates:
 	for g in 0 1 2 3 4 6; do bash scripts/gate.sh $$g || exit 1; done
 
+# Runs the missing cells of each matrix without a time limit. RQ1 writes to private/
+# first and is copied to results/ only when no post-fix cell shows a violation.
 matrix:
-	$(VENV) -I scripts/ctm.py matrix rq2
-	$(VENV) -I scripts/ctm.py matrix rq1
-	$(VENV) -I scripts/ctm.py matrix rq3
+	$(VENV) -I scripts/ctm.py matrix rq2 --budget 1000000
+	$(VENV) -I scripts/ctm.py matrix rq1 --budget 1000000
+	$(VENV) -I scripts/ctm.py matrix rq3 --budget 1000000
 	$(PY) -I scripts/recompute.py
 
 test:
