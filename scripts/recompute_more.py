@@ -113,6 +113,7 @@ def outputs(root):
         "rq1_d3_reports": sum((r.get("d3_report_counts") or {}).get(k, 0) for r in x86 for k in ("conditional", "value")),
         "rq1_d3_value_reports": sum((r.get("d3_report_counts") or {}).get("value", 0) for r in x86),
         "rq1_d3_errors": sum(1 for r in x86 if r.get("d3") == "error"),
+        "rq1_d3_flagged_cells": sum(1 for r in x86 if r.get("d3") == "flagged"),
         "rq1_mirror_cells": len(mirror_cells),
         "rq1_mirror_agree": mirror_agree,
     }
@@ -131,6 +132,13 @@ def outputs(root):
     files = {path: _markdown(rows, values, index, matrix, cases)}
     values.update(primer_values(cells))
     values.update(it_values(cells))
+    # D1 runs per cell over all three matrices
+    runs = [r["d1_runs"] for log in (cells, cases, _load(root / "results" / "protections.jsonl"))
+            for r in log if r.get("d1_runs")]
+    values["runs_min"], values["runs_max"] = (min(runs), max(runs)) if runs else ("n/a", "n/a")
+    # pre-fix and post-fix RQ1 cells whose GlobalISel fallback reports name invntt of ntt.c
+    values["rq1_fallback_cells_invntt"] = sum(1 for r in cases if any(
+        f.endswith("invntt") for f in r.get("globalisel_fallback_functions") or []))
     more_files, more_values = rq3_outputs(root, cells)
     files.update(more_files)
     values.update(more_values)
@@ -153,8 +161,6 @@ def it_values(cells):
 def primer_values(cells):
     """The numbers that docs/primer.md quotes for its worked example."""
     values = {}
-    runs = [r["d1_runs"] for r in cells if r.get("d1_runs")]
-    values["rq2_runs_min"], values["rq2_runs_max"] = (min(runs), max(runs)) if runs else ("n/a", "n/a")
     for r in cells:
         if (r.get("function"), r.get("compiler"), r.get("level"), r.get("variant")) == \
                 ("ct_sel_and_or", "llvm-23.1.7", "-O2", "plain") and not r.get("extra"):
@@ -261,6 +267,8 @@ def rq3_outputs(root, cells):
             values[f"rq3_insns_median_{v}_{p}"] = _fmt_pct(median(x for x, _ in insns)) if insns else "n/a"
             values[f"rq3_insns_max_{v}_{p}"] = _fmt_pct(max(insns)[0]) if insns else "n/a"
             values[f"rq3_insns_max_function_{v}_{p}"] = max(insns)[1] if insns else "n/a"
+    values["rq3_violations_m4_m33"] = sum(viol[(v, f, p)] for v in ["plain"] + list(m["variants"])
+                                          for f in m["functions"] for p in ("m4", "m33") if p in m["profiles"])
     for v in m["variants"]:
         values[f"rq3_helper_cells_{v}"] = sum(1 for r in prot if r.get("variant") == v and r.get("d2_reachable"))
         values[f"rq3_helper_functions_{v}"] = ", ".join(sorted({f for r in prot if r.get("variant") == v
