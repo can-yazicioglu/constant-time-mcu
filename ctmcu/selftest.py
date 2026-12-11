@@ -205,10 +205,22 @@ def check_isa_m0plus():
         own = static.analyse_function(m0, image, "tst_isa_caller")["isa_problems"]
         reached = static.reachable_functions(m0, image, "tst_isa_caller")
         callees = static.callee_isa_problems(m0, image, reached)
+        # the same image as a cell: the problem of the called function must make it invalid
+        fn = Function("tst_isa_caller", SELECT_PARAMS, "u32", ref_select, "self-test", "@selftest", tier="control")
+        BY_NAME[fn.name] = fn
+        try:
+            out = cell.evaluate({"function": fn.name, "profile": "m0plus", "compiler": build.ASSEMBLER,
+                                 "level": "-O1", "variant": "plain"}, image, {})
+        finally:
+            del BY_NAME[fn.name]
     if own or reached != {"tst_isa_callee"}:
         bad.append(f"caller: own problems {own}, reached {sorted(reached)}")
     elif not any(p.startswith("tst_isa_callee:") for p in callees):
         bad.append("IT block in a called function accepted for Cortex-M0+")
+    if out["output_mismatches"] or not out["outputs_checked"] or out["d1"] == "error":
+        bad.append(f"cell of the caller: outputs {out['output_mismatches']}, D1 {out['d1']}")
+    elif not any(p.startswith("tst_isa_callee:") for p in out["isa_problems"]) or cell.validity(out):
+        bad.append("a cell whose called function has an IT block is valid on the Cortex-M0+")
     return not bad, bad
 
 
@@ -260,8 +272,8 @@ def check_globalisel_fallback_seen():
     also when it is in a function that the cell reaches through a call. Kyber's poly.c
     (pre-fix) built for RV64 with -fglobal-isel by the system clang reports a fallback for
     other functions than poly_frommsg, so the list must name some functions and not
-    poly_frommsg. In a small file whose function under test calls a function that falls
-    back, the cell must be invalid."""
+    poly_frommsg. In a small file, the cell of a function that falls back and the cell of a
+    function that calls it must both be invalid."""
     prof = PROFILES["rv64"]
     src_dir = ROOT / "third_party" / "sources" / "kyber-b628ba7" / "ref"
     bad = []
@@ -277,29 +289,34 @@ def check_globalisel_fallback_seen():
         rec = build.compile_c(build.ASSEMBLER, prof, "-O1", src, obj, extra=("-fglobal-isel",), warnings=False)
         build.link(prof, [obj], elf, "tst_gis_caller", tmp)
         image = build.read_image(elf, prof)
-        fn = Function("tst_gis_caller", (Param("b", "u32", "secret"),), "u32",
-                      lambda v: {"ret": (1 - v["b"]) & 0xFFFFFFFF}, "self-test", "@selftest")
-        spec = {"function": fn.name, "profile": "rv64", "compiler": build.ASSEMBLER, "level": "-O1",
-                "variant": "plain", "extra": ["-fglobal-isel"]}
-        BY_NAME[fn.name] = fn
-        try:
-            out = cell.evaluate(spec, image, dict(rec))
-        finally:
-            del BY_NAME[fn.name]
-    fns = rec["globalisel_fallback_functions"]
+        outs = {}
+        # the caller, which reaches the function that fell back, and that function itself
+        for name, ref in (("tst_gis_caller", lambda v: {"ret": (1 - v["b"]) & 0xFFFFFFFF}),
+                          ("tst_gis_callee", lambda v: {"ret": (0 - v["b"]) & 0xFFFFFFFF})):
+            fn = Function(name, (Param("b", "u32", "secret"),), "u32", ref, "self-test", "@selftest")
+            spec = {"function": name, "profile": "rv64", "compiler": build.ASSEMBLER, "level": "-O1",
+                    "variant": "plain", "extra": ["-fglobal-isel"]}
+            BY_NAME[name] = fn
+            try:
+                outs[name] = cell.evaluate(spec, image, dict(rec))
+            finally:
+                del BY_NAME[name]
+    fns, out = rec["globalisel_fallback_functions"], outs["tst_gis_caller"]
     if "tst_gis_callee" not in fns or "tst_gis_caller" in fns or "tst_gis_callee" not in out["d2_reachable"]:
         bad.append(f"small file: fallback functions {fns}, reached {out['d2_reachable']}")
-    elif not out["globalisel_fallback"] or cell.validity(out):
-        bad.append("a fallback in a called function leaves the cell valid")
+    else:
+        for name, o in outs.items():
+            if o["output_mismatches"] or not o["outputs_checked"]:
+                bad.append(f"{name}: outputs {o['output_mismatches']}")
+            elif not o["globalisel_fallback"] or cell.validity(o):
+                bad.append(f"{name}: a fallback {'in a called function ' if name == 'tst_gis_caller' else ''}"
+                           f"leaves the cell valid")
     return not bad, bad
 
 
-def check_undecodable_code():
-    """An instruction that Capstone cannot decode must make the cell invalid, or D2 would
-    miss everything after it. A Zicond instruction, which Capstone 5 does not decode, is
-    followed by a branch on the secret."""
-    prof = PROFILES["rv32imc"]
-    src = """    .text
+UNDECODABLE = """    .text
+/* ctl_undecodable holds a Zicond instruction, which Capstone 5 does not decode, followed
+   by a branch on the secret. tst_calls_undecodable calls it. */
     .globl ctl_undecodable
     .type ctl_undecodable, @function
 ctl_undecodable:
@@ -309,18 +326,46 @@ ctl_undecodable:
 1:
     ret
     .size ctl_undecodable, . - ctl_undecodable
+    .globl tst_calls_undecodable
+    .type tst_calls_undecodable, @function
+tst_calls_undecodable:
+    addi sp, sp, -16
+    sw ra, 12(sp)
+    call ctl_undecodable
+    lw ra, 12(sp)
+    addi sp, sp, 16
+    ret
+    .size tst_calls_undecodable, . - tst_calls_undecodable
 """
+
+
+def check_undecodable_code():
+    """An instruction that Capstone cannot decode must make the cell invalid, or D2 would
+    miss everything after it, also when it is in a function that the function under test
+    calls. Both cells are judged as cells of the matrix are."""
+    prof = PROFILES["rv32imc"]
+    bad = []
     with tempfile.TemporaryDirectory() as tmp:
         asm = Path(tmp) / "undecodable.S"
-        asm.write_text(src)
+        asm.write_text(UNDECODABLE)
         obj = Path(tmp) / "undecodable.o"
         build.assemble(prof, asm, obj)
-        elf = Path(tmp) / "undecodable.elf"
-        build.link(prof, [obj], elf, "ctl_undecodable", tmp)
-        image = build.read_image(elf, prof)
-        d2 = static.analyse_function(prof, image, "ctl_undecodable")
-    ok = any("decoded" in p for p in d2["isa_problems"])
-    return ok, [] if ok else [f"undecodable instruction not reported: {d2['isa_problems']}"]
+        for name, prefix in (("ctl_undecodable", "D2 decoded"), ("tst_calls_undecodable", "ctl_undecodable: D2 decoded")):
+            elf = Path(tmp) / f"{name}.elf"
+            build.link(prof, [obj], elf, name, tmp)
+            image = build.read_image(elf, prof)
+            # the output of these functions is not checked here: only the decoding matters
+            fn = Function(name, (Param("a", "u32", "secret"), Param("b", "u32", "public", value=0)), "u32",
+                          lambda v: {"ret": 0}, "self-test", "@selftest", tier="control")
+            BY_NAME[name] = fn
+            try:
+                out = cell.evaluate({"function": name, "profile": "rv32imc", "compiler": build.ASSEMBLER,
+                                     "level": "-O1", "variant": "plain"}, image, {})
+            finally:
+                del BY_NAME[name]
+            if not any(p.startswith(prefix) for p in out["isa_problems"]) or cell.validity(out):
+                bad.append(f"{name}: undecodable instruction not reported: {out['isa_problems']}")
+    return not bad, bad
 
 
 D3_OTHER_ERRORS = """    .intel_syntax noprefix
@@ -378,6 +423,12 @@ tst_exit3:
 """
 
 
+# The D1, D2 and build fields of a cell that is valid on its own, so that only D3 can make
+# it invalid. D3 is merged into it with cell.add_d3 and judged by cell.finish, as in a cell.
+D1_VALID = {"cc1_checked": True, "isa_problems": [], "output_mismatches": [], "d1": "clean", "outputs_checked": 1,
+            "globalisel_fallback": False}
+
+
 def check_d3_other_errors():
     """A Memcheck error of another kind must make a D3 cell an error, also when the cell
     has a report on the secret: an invalid read with a branch on the secret, the same read
@@ -397,14 +448,12 @@ def check_d3_other_errors():
                                  ("tst_branch_crash", [obj], "error"), ("tst_exit3", [obj], "error"),
                                  ("ctl_secret_branch", [ctl], "flagged")):
             fn = Function(name, SELECT_PARAMS, "u32", ref_select, "self-test", "@selftest", tier="control")
-            r = native.run_d3(fn, objs, tmp)
-            record = {"cc1_checked": True, "isa_problems": [], "output_mismatches": 0, "d1": "clean",
-                      "outputs_checked": 1, "globalisel_fallback": False, **r}
+            r = cell.finish({"function": name}, cell.add_d3(dict(D1_VALID), fn, objs, tmp))
             if r["d3"] != want or (want != "error" and r["d3_output_mismatches"]):
                 bad.append(f"{name}: D3 {r['d3']} instead of {want}, counts {r['d3_report_counts']}, "
                            f"exit {r['d3_exit']}")
-            elif want == "error" and cell.validity(record):
-                bad.append(f"{name}: a D3 error leaves the cell valid")
+            elif r["valid"] != (want != "error"):
+                bad.append(f"{name}: D3 {r['d3']} and valid {r['valid']}")
     return not bad, bad
 
 
@@ -477,11 +526,9 @@ tst_wrong:
         obj = Path(tmp) / "wrong.o"
         build.assemble(prof, asm, obj)
         fn = Function("tst_wrong", SELECT_PARAMS, "u32", ref_select, "self-test", "@selftest", tier="control")
-        r = native.run_d3(fn, [obj], tmp)
-    record = {"cc1_checked": True, "isa_problems": [], "output_mismatches": 0, "d1": "clean", "outputs_checked": 1,
-              "globalisel_fallback": False, **r}
-    ok = r["d3_output_mismatches"] > 0 and not cell.validity(record)
-    return ok, [] if ok else [f"tst_wrong: {r['d3_output_mismatches']} wrong outputs, valid {cell.validity(record)}"]
+        r = cell.finish({"function": "tst_wrong"}, cell.add_d3(dict(D1_VALID), fn, [obj], tmp))
+    ok = r["d3_output_mismatches"] > 0 and r["d3"] != "error" and not r["valid"]
+    return ok, [] if ok else [f"tst_wrong: {r['d3_output_mismatches']} wrong outputs, D3 {r['d3']}, valid {r['valid']}"]
 
 
 def check_literal_pool():

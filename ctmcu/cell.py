@@ -17,7 +17,7 @@ RUNTIME_INCLUDE = ROOT / "runtime" / "include"
 KYBER_FILES = ("poly.c", "ntt.c", "reduce.c", "cbd.c", "fips202.c", "symmetric-shake.c", "verify.c")
 VARIANT_DEFINES = {"plain": [], "asm_barrier": ["CTM_VARIANT_ASM"], "asm_volatile_barrier": ["CTM_VARIANT_ASM_VOLATILE"],
                    "volatile_barrier": ["CTM_VARIANT_VOLATILE"], "flags_gm": [], "flags_gm_ctgrep": []}
-# Flag sets from the papers, spelled as there (docs/sources.md, S3 Section V and S4 Section 7.3).
+# Flag sets from the papers, spelled as there (docs/background.md, S3 Section V and S4 Section 7.3).
 # The x86 cmov option controls an x86-only pass, so it is passed on x86-64 only.
 GM_X86 = ("-mllvm --x86-cmov-converter=false",)
 GM_FLAGS = ("-mllvm --disable-cgp-select2branch=true", "-mllvm --unswitch-threshold=1", "-fno-vectorize")
@@ -233,12 +233,24 @@ def run(spec, workdir=None, d3=False):
         record = evaluate(spec, image, record)
         objects = record.pop("_objects")
         if d3 and spec["profile"] == "x86_64":
-            from . import native
-            record.update(native.run_d3(BY_NAME[spec["function"]], objects, work))
-            if record["d3"] == "error":
-                record["valid_reason"] = "memcheck reported an error of another kind, a fatal signal or an odd exit"
-            elif record["d3_output_mismatches"]:
-                record["valid_reason"] = "the native run under memcheck gave wrong outputs"
+            add_d3(record, BY_NAME[spec["function"]], objects, work)
+    return finish(spec, record)
+
+
+def add_d3(record, function, objects, workdir):
+    """Run D3 on the objects of a cell and merge its result into the record."""
+    from . import native
+    record.update(native.run_d3(function, objects, workdir))
+    if record["d3"] == "error":
+        record["valid_reason"] = "memcheck reported an error of another kind, a fatal signal or an odd exit"
+    elif record["d3_output_mismatches"]:
+        record["valid_reason"] = "the native run under memcheck gave wrong outputs"
+    return record
+
+
+def finish(spec, record):
+    """The logged record of a cell: its specification, its id, the harness version, the
+    compiler, the results and the verdict of `validity`."""
     out = dict(spec)
     out["cell_id"] = cell_id(spec)
     out["harness"] = HARNESS_VERSION

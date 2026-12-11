@@ -282,7 +282,7 @@ def g3_cases_complete_and_valid():
     recs = _rq1_records()
     want = _spec_ids("case_specs")
     same = {x["cell_id"] for x in recs} == want and len(recs) == len(want)
-    bad = [x for x in recs if not x.get("valid") or x.get("d3_output_mismatches")] + _d1_bad(recs)
+    bad = [x for x in recs if not x.get("valid") or x.get("d3_output_mismatches") or x.get("d3") == "error"] + _d1_bad(recs)
     stale = _stale(recs)
     return same and not bad and not stale, (f"{len(recs)} of {len(want)} cells, the cells of the matrix: {same}, "
                                             f"invalid or with wrong outputs: {len(bad)}, from an older harness: "
@@ -371,7 +371,7 @@ def g4_functions_are_the_breaking_ones():
     return broke == m["rq3"]["functions"], f"RQ2 functions with a violation: {len(broke)}, RQ3 functions: {len(m['rq3']['functions'])}"
 
 
-# Written out here again, independently of ctmcu/cell.py, from docs/sources.md.
+# Written out here again, independently of ctmcu/cell.py, from docs/background.md.
 FLAG_OPTIONS = {"flags_gm": ["--disable-cgp-select2branch=true", "--unswitch-threshold=1"],
                 "flags_gm_ctgrep": ["--disable-cgp-select2branch=true", "--unswitch-threshold=1",
                                     "--disable-select-optimize=true", "--fast-isel=false"]}
