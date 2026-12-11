@@ -99,6 +99,41 @@ def test_consistency_needs_a_reachable_callee():
     assert cell._consistency(sym, d2, {0x10104: "indirect"}, {"g"}, "violation", inside_g)[0]
 
 
+def test_output_check_sees_wrong_output_buffers():
+    # an out buffer (ct_frommsg_bits) and an inout buffer (ct_cmov_buf) that differ from the
+    # reference in one element
+    for name, buf in (("ct_frommsg_bits", "r"), ("ct_cmov_buf", "r")):
+        fn = BY_NAME[name]
+        values = inputs.generate(fn)[1]
+        ref = fn.reference(values)
+        outs = {p.name: list(ref[p.name]) if p.direction in ("out", "inout") else list(values[p.name])
+                for p in fn.params if p.kind == "buf"}
+        ret = ref["ret"] & 0xFFFFFFFF if fn.returns != "void" else None
+        assert cell._compare(fn, ref, ret, outs, values) == [], name
+        outs[buf][5] ^= 1
+        assert cell._compare(fn, ref, ret, outs, values) == [f"buffer {buf} differs"], name
+
+
+def test_run_judges_a_cell_after_d3(monkeypatch):
+    # cell.run must merge D3 into the record before the verdict of validity
+    from ctmcu import native
+    valid_d1 = {"_objects": [], "cc1_checked": True, "isa_problems": [], "output_mismatches": [], "d1": "clean",
+                "outputs_checked": 1, "globalisel_fallback": False}
+    monkeypatch.setattr(cell, "build_cell", lambda spec, work: (None, dict(valid_d1)))
+    monkeypatch.setattr(cell, "evaluate", lambda spec, image, record: record)
+    for d3, mismatches in (("error", 0), ("flagged", 2)):
+        monkeypatch.setattr(native, "run_d3", lambda fn, objects, work: {"d3": d3, "d3_output_mismatches": mismatches})
+        out = cell.run({"function": "ctl_secret_branch", "profile": "x86_64"}, d3=True)
+        assert out["d3"] == d3 and not out["valid"], d3
+
+
+def test_fixed_tool_paths_are_the_pinned_ones():
+    from ctmcu import disasm, native
+    assert toolchains.LINKER == toolchains.tools()["ld.lld"]["path"]
+    assert disasm.OBJDUMP == toolchains.tools()["llvm-objdump"]["path"]
+    assert native.DRIVER_CC == toolchains.config()["ubuntu-clang-18.1.3"]["path"]
+
+
 def test_output_check_sees_a_changed_input_buffer():
     fn = BY_NAME["ct_verify"]
     values = inputs.generate(fn)[0]
@@ -278,10 +313,17 @@ RV_BRANCHES = bytes.fromhex("6300b5006310b5006340b5006350b5006360b5006370b500638
 X86_BRANCHES = bytes.fromhex("74237521721f771d7c1b7f197817e315e213e111e00f0f45c10f94c0e804000000ffd0ffe0c3")
 # Cortex-M4: beq, bne.w, cbz, cbnz, bx r3, blx r2, tbb [r0, r1], ldr pc, [r0], bx lr.
 THUMB_BRANCHES = bytes.fromhex("09d040f0088030b129b918479047d0e801f0d0f800f07047")
+# f then g, linked at 0x10000. Cortex-M4: bl g, tbh [r0, r1, lsl #1], it eq, bxeq r3, bx lr, and g at
+# 0x1000e: bx lr. RV32IMC: c.jal g, c.jalr t0, c.jr t0, ret, and g at 0x10008: ret. x86-64: test edi,
+# edi, jmp g (a tail call), and g at 0x10004: ret.
+THUMB_MORE = bytes.fromhex("00f005f8d0e811f008bf184770477047")
+RV_MORE = bytes.fromhex("21208292828282808280")
+X86_TAIL = bytes.fromhex("85ffeb00c3")
 
 
 def test_every_kind_of_branch_is_a_candidate():
-    # each conditional branch, indirect jump and call that D2 must list, written out here
+    # the conditional branches, indirect jumps, calls and tail calls of the byte strings above,
+    # which D2 must list, written out here
     want = {"rv32imc": (RV_BRANCHES, ["cond_branch"] * 14 + ["indirect", "indirect", None]),
             "x86_64": (X86_BRANCHES, ["cond_branch"] * 11 + ["conditional_select"] * 2
                        + ["call", "indirect", "indirect", None]),
@@ -291,4 +333,13 @@ def test_every_kind_of_branch_is_a_candidate():
         items, _ = static.classify(PROFILES[name], insns)
         got = {i["addr"]: i["kind"] for i in items}
         assert [got.get(i.address) for i in insns] == kinds, name
+    # direct calls, tbh, a branch inside an IT block, the compressed RISC-V jumps and a tail call
+    more = {"m4": (THUMB_MORE, 14, 0x1000e, 2, ["call", "indirect", "cond_branch"], []),
+            "rv32imc": (RV_MORE, 8, 0x10008, 2, ["call", "indirect", "indirect"], []),
+            "x86_64": (X86_TAIL, 4, 0x10004, 1, ["call"], [0x10002])}
+    for name, (code, f_size, g_addr, g_size, kinds, tail) in more.items():
+        d2 = static.analyse_function(PROFILES[name], _image(code, f_size, g_addr, g_size), "f")
+        assert [c["kind"] for c in d2["candidates"]] == kinds, name
+        assert [c["addr"] for c in d2["candidates"] if c.get("tail")] == tail, name
+        assert d2["calls"] == ["g"], name
 

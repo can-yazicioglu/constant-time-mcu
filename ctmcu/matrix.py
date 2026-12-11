@@ -169,9 +169,13 @@ def run(specs, path, budget_s=480, workers=2, work=None):
 MAY_DIFFER = ()
 
 
+_MISSING = object()
+
+
 def record_differences(a, b):
-    """The fields in which two records of the same cell differ."""
-    return sorted(k for k in set(a) | set(b) if k not in MAY_DIFFER and a.get(k) != b.get(k))
+    """The fields in which two records of the same cell differ. A field that one record
+    lacks differs, whatever its value in the other."""
+    return sorted(k for k in set(a) | set(b) if k not in MAY_DIFFER and a.get(k, _MISSING) != b.get(k, _MISSING))
 
 
 def compare(specs, path_a, path_b):
@@ -190,8 +194,8 @@ def compare(specs, path_a, path_b):
 
 
 def release_cases(private_path, public_path):
-    """Copy the RQ1 results to results/ only if the post-fix code shows no violation in any
-    cell, neither in D1 nor in D3. Otherwise stop: a violation there would be a finding that
+    """Copy the RQ1 results to results/ only if every post-fix cell is clean in D1 and not
+    flagged by D3. Otherwise stop: a violation there would be a finding that
     is not in any source, and the results then stay in private/ and are not published."""
     recs = load(private_path)
     current = [r for r in recs.values() if r.get("code") == CODES[1]

@@ -80,12 +80,18 @@ def test_compare_reads_every_field(tmp_path):
 
 
 def test_two_runs_must_agree_in_every_field():
-    # no field of a cell may differ between two runs, and every field of a logged record is read
+    # no field of a cell may differ between two runs, and every field of a logged record is read,
+    # also the D3 fields of an x86-64 cell and a field that one of the two records lacks
     import json
     from pathlib import Path
     assert matrix.MAY_DIFFER == ()
     log = Path(__file__).resolve().parent.parent / "results" / "cases.jsonl"
-    rec = json.loads(next(line for line in log.read_text().splitlines() if line.strip()))
-    for key in rec:
-        other = dict(rec, **{key: "changed"})
-        assert matrix.record_differences(rec, other) == [key]
+    recs = [json.loads(line) for line in log.read_text().splitlines() if line.strip()]
+    x86 = next(r for r in recs if r["profile"] == "x86_64" and "d3" in r)
+    for rec in (recs[0], x86):
+        for key in rec:
+            other = dict(rec, **{key: "changed"})
+            assert matrix.record_differences(rec, other) == [key]
+            fewer = {k: v for k, v in rec.items() if k != key}
+            assert matrix.record_differences(rec, fewer) == [key]
+            assert matrix.record_differences(fewer, rec) == [key]

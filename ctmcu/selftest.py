@@ -42,12 +42,49 @@ def check_controls_verdicts():
     return not bad, bad
 
 
+UDF_ON_BIT = """    .syntax unified
+    .thumb
+    .text
+/* tst_udf_on_bit returns b when bit is zero and stops on an undefined instruction
+   otherwise, so that half of the D1 runs fault. */
+    .globl tst_udf_on_bit
+    .type tst_udf_on_bit, %function
+    .thumb_func
+tst_udf_on_bit:
+    cmp r0, #0
+    beq 1f
+    udf #0
+1:
+    movs r0, r2
+    bx lr
+    .size tst_udf_on_bit, . - tst_udf_on_bit
+"""
+
+
 def check_controls_outputs():
+    """Every control is checked against its reference in every run without a fault, and a
+    function that faults in some runs gives a D1 error and an invalid cell."""
     bad = []
     for r in _run_controls():
         if r["outputs_checked"] != r["d1_runs"] or r["output_mismatches"] or r["d1_errors"]:
             bad.append(f"{r['profile']} {r['function']}: checked {r['outputs_checked']} of {r['d1_runs']}, "
                        f"mismatches {r['output_mismatches'][:1]}, errors {r['d1_errors'][:1]}")
+    prof = PROFILES["m0plus"]
+    with tempfile.TemporaryDirectory() as tmp:
+        asm, obj, elf = Path(tmp) / "udf.S", Path(tmp) / "udf.o", Path(tmp) / "udf.elf"
+        asm.write_text(UDF_ON_BIT)
+        build.assemble(prof, asm, obj)
+        build.link(prof, [obj], elf, "tst_udf_on_bit", tmp)
+        image = build.read_image(elf, prof)
+        fn = Function("tst_udf_on_bit", SELECT_PARAMS, "u32", ref_select, "self-test", "@selftest", tier="control")
+        BY_NAME[fn.name] = fn
+        try:
+            out = cell.evaluate({"function": fn.name, "profile": "m0plus"}, image, {})
+        finally:
+            del BY_NAME[fn.name]
+    if not out["d1_errors"] or out["d1"] != "error" or cell.validity(out):
+        bad.append(f"tst_udf_on_bit: D1 {out['d1']} with {len(out['d1_errors'])} faulting runs, "
+                   f"valid {cell.validity(out)}")
     return not bad, bad
 
 
@@ -315,12 +352,15 @@ def check_globalisel_fallback_seen():
 
 
 UNDECODABLE = """    .text
-/* ctl_undecodable holds a Zicond instruction, which Capstone 5 does not decode, followed
-   by a branch on the secret. tst_calls_undecodable calls it. */
+/* ctl_undecodable holds a Zicond instruction, which Capstone 5 does not decode, on a path
+   that no run takes, followed by a branch on the secret: it returns 0 when a is zero and 1
+   otherwise. tst_calls_undecodable calls it. */
     .globl ctl_undecodable
     .type ctl_undecodable, @function
 ctl_undecodable:
+    j 2f
     .insn r 0x33, 5, 7, a0, a0, a1
+2:
     beqz a0, 1f
     li a0, 1
 1:
@@ -342,7 +382,8 @@ tst_calls_undecodable:
 def check_undecodable_code():
     """An instruction that Capstone cannot decode must make the cell invalid, or D2 would
     miss everything after it, also when it is in a function that the function under test
-    calls. Both cells are judged as cells of the matrix are."""
+    calls. No run executes the instruction, so D1 and the outputs are fine and only the
+    decoding can make the cells invalid. Both cells are judged as cells of the matrix are."""
     prof = PROFILES["rv32imc"]
     bad = []
     with tempfile.TemporaryDirectory() as tmp:
@@ -354,16 +395,17 @@ def check_undecodable_code():
             elf = Path(tmp) / f"{name}.elf"
             build.link(prof, [obj], elf, name, tmp)
             image = build.read_image(elf, prof)
-            # the output of these functions is not checked here: only the decoding matters
             fn = Function(name, (Param("a", "u32", "secret"), Param("b", "u32", "public", value=0)), "u32",
-                          lambda v: {"ret": 0}, "self-test", "@selftest", tier="control")
+                          lambda v: {"ret": 0 if v["a"] == 0 else 1}, "self-test", "@selftest", tier="control")
             BY_NAME[name] = fn
             try:
                 out = cell.evaluate({"function": name, "profile": "rv32imc", "compiler": build.ASSEMBLER,
                                      "level": "-O1", "variant": "plain"}, image, {})
             finally:
                 del BY_NAME[name]
-            if not any(p.startswith(prefix) for p in out["isa_problems"]) or cell.validity(out):
+            if out["d1_errors"] or out["output_mismatches"] or out["outputs_checked"] != out["d1_runs"]:
+                bad.append(f"{name}: D1 {out['d1']}, outputs {out['output_mismatches'][:1]}")
+            elif not any(p.startswith(prefix) for p in out["isa_problems"]) or cell.validity(out):
                 bad.append(f"{name}: undecodable instruction not reported: {out['isa_problems']}")
     return not bad, bad
 
@@ -508,7 +550,8 @@ def check_d3_clean_environment():
 
 def check_d3_wrong_outputs():
     """Wrong outputs of the native run under Memcheck must make a cell invalid. tst_wrong
-    returns b whatever the bit, so half of its runs give a wrong output."""
+    returns b whatever the bit, and tst_wrong_buf writes 0 into the first byte of its output
+    buffer where the reference has the bit, so half of their runs give a wrong output."""
     prof = PROFILES["x86_64"]
     src = """    .intel_syntax noprefix
     .text
@@ -518,17 +561,30 @@ tst_wrong:
     mov eax, edx
     ret
     .size tst_wrong, . - tst_wrong
+    .globl tst_wrong_buf
+    .type tst_wrong_buf, @function
+tst_wrong_buf:
+    mov dword ptr [rsi], 0
+    ret
+    .size tst_wrong_buf, . - tst_wrong_buf
     .section .note.GNU-stack,"",@progbits
 """
+    buf_params = (Param("bit", "u32", "secret", domain="bit"),
+                  Param("out", "buf", "public", elem="u8", count=4, direction="out"))
+    cases = (Function("tst_wrong", SELECT_PARAMS, "u32", ref_select, "self-test", "@selftest", tier="control"),
+             Function("tst_wrong_buf", buf_params, "void", lambda v: {"out": [v["bit"], 0, 0, 0]}, "self-test",
+                      "@selftest", tier="control"))
+    bad = []
     with tempfile.TemporaryDirectory() as tmp:
         asm = Path(tmp) / "wrong.S"
         asm.write_text(src)
         obj = Path(tmp) / "wrong.o"
         build.assemble(prof, asm, obj)
-        fn = Function("tst_wrong", SELECT_PARAMS, "u32", ref_select, "self-test", "@selftest", tier="control")
-        r = cell.finish({"function": "tst_wrong"}, cell.add_d3(dict(D1_VALID), fn, [obj], tmp))
-    ok = r["d3_output_mismatches"] > 0 and r["d3"] != "error" and not r["valid"]
-    return ok, [] if ok else [f"tst_wrong: {r['d3_output_mismatches']} wrong outputs, D3 {r['d3']}, valid {r['valid']}"]
+        for fn in cases:
+            r = cell.finish({"function": fn.name}, cell.add_d3(dict(D1_VALID), fn, [obj], tmp))
+            if not (r["d3_output_mismatches"] > 0 and r["d3"] != "error" and not r["valid"]):
+                bad.append(f"{fn.name}: {r['d3_output_mismatches']} wrong outputs, D3 {r['d3']}, valid {r['valid']}")
+    return not bad, bad
 
 
 def check_literal_pool():

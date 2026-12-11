@@ -184,4 +184,5 @@ def test_restricted_secrets_are_drawn_again():
     for p, start in ((F.Param("x", "u32", "secret", domain="range:0:15"), 7), (F.Param("b", "u32", "secret", domain="bit"), 1)):
         lo, hi = (0, 15) if p.domain != "bit" else (0, 1)
         values = [inputs._flip_bit(rng, p, start) for _ in range(64)]
-        assert all(lo <= v <= hi for v in values) and any(v != start for v in values)
+        # drawn at random: inside the range, and more than one value over 64 draws
+        assert all(lo <= v <= hi for v in values) and len(set(values)) >= min(4, hi - lo + 1)

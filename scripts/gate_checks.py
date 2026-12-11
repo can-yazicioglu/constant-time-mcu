@@ -218,9 +218,10 @@ def _spec_ids(specs_function):
 
 
 def _d1_bad(recs):
-    """Cells with wrong D1 outputs, no checked output or a D1 error, read from the fields
-    themselves and not from `valid`."""
-    return [x for x in recs if x.get("output_mismatches") or not x.get("outputs_checked") or x.get("d1") == "error"]
+    """Cells with wrong D1 outputs, a run without a checked output, a faulting run or a D1
+    error, read from the fields themselves and not from `valid`."""
+    return [x for x in recs if x.get("output_mismatches") or x.get("d1_errors") or x.get("d1") == "error"
+            or not x.get("outputs_checked") or x.get("outputs_checked") != x.get("d1_runs")]
 
 
 def g2_matrix_complete_and_valid():
