@@ -56,3 +56,18 @@ Median and largest change per profile over all cells, for the code size of the f
 | S3 flags | executed instructions | +0.0% (max +125.0%) | +0.0% (max +116.7%) | +0.0% (max +116.7%) | +0.0% (max +52.6%) |
 | S3 and S4 flags | code size | +0.0% (max +125.0%) | +0.0% (max +95.0%) | +0.0% (max +95.0%) | +0.0% (max +157.9%) |
 | S3 and S4 flags | executed instructions | +0.0% (max +125.0%) | +0.0% (max +116.7%) | +0.0% (max +116.7%) | +0.0% (max +52.6%) |
+
+Function with the largest change, per variant, measure and profile:
+
+| Variant | Measure | Cortex-M0+ | Cortex-M4 | Cortex-M33 | RV32IMC |
+|---|---|---|---|---|---|
+| empty asm barrier | code size | `ct_cmovznz_u64` | `ct_cmovznz_u64` | `ct_cmovznz_u64` | `ct_cmovznz_u64` |
+| empty asm barrier | executed instructions | `ct_ghash_halve` | `ct_cmovznz_u64` | `ct_cmovznz_u64` | `ct_cmovznz_u64` |
+| volatile barrier | code size | `ct_cmovznz_u64` | `ct_cmovznz_u64` | `ct_cmovznz_u64` | `ct_cmovznz_u64` |
+| volatile barrier | executed instructions | `ct_ghash_halve` | `ct_cmovznz_u64` | `ct_cmovznz_u64` | `ct_table_scan` |
+| S3 flags | code size | `ct_cmovznz_u64` | `ct_cmovznz_u64` | `ct_cmovznz_u64` | `ct_cmovznz_u64` |
+| S3 flags | executed instructions | `ct_cmovznz_u64` | `ct_cmovznz_u64` | `ct_cmovznz_u64` | `ct_cmovznz_u64` |
+| S3 and S4 flags | code size | `ct_cmovznz_u64` | `ct_cmovznz_u64` | `ct_cmovznz_u64` | `ct_cmovznz_u64` |
+| S3 and S4 flags | executed instructions | `ct_cmovznz_u64` | `ct_cmovznz_u64` | `ct_cmovznz_u64` | `ct_cmovznz_u64` |
+
+Cells whose function calls another function: 20 empty asm barrier cells call __aeabi_lmul, 20 volatile barrier cells call __aeabi_lmul. The helpers come from `runtime/rt.c`. The executed instructions of such a cell include those of the helper, its code size counts only the function itself.
