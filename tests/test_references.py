@@ -132,3 +132,46 @@ def test_inputs_keep_publics_fixed_and_cover_pairs(fn):
     for p in fn.params:
         if p.role == "secret":
             assert len({str(r[p.name]) for r in runs}) > 1
+
+
+def _width(fn):
+    # the number of structured extremes, which come first
+    from ctmcu import inputs
+    return max((len(inputs._extremes(p)) for p in fn.params if p.role == "secret"), default=0)
+
+
+def _mask(p):
+    from ctmcu.inputs import ELEM_BITS
+    return (1 << (ELEM_BITS[p.elem] if p.kind == "buf" else 32)) - 1
+
+
+FLIP_FUNCTIONS = [f for f in F.CONTROLS + F.TIER_A
+                  if any(p.role == "secret" for p in f.params)
+                  and all(p.kind == "buf" or p.domain == "any" for p in f.params if p.role == "secret")]
+
+
+@pytest.mark.parametrize("fn", FLIP_FUNCTIONS, ids=lambda f: f.name)
+def test_random_runs_come_with_one_bit_flipped(fn):
+    # each random run is followed by a copy in which exactly one bit of one secret differs
+    from ctmcu.inputs import N_RANDOM
+    runs, w = generate(fn), _width(fn)
+    secrets = [p for p in fn.params if p.role == "secret"]
+    for i in range(N_RANDOM // 2):
+        a, b = runs[w + 2 * i], runs[w + 2 * i + 1]
+        bits = 0
+        for p in secrets:
+            x, y = a[p.name], b[p.name]
+            pairs = zip(x, y) if isinstance(x, list) else [(x, y)]
+            bits += sum(bin((u ^ v) & _mask(p)).count("1") for u, v in pairs)
+        assert bits == 1, (fn.name, i)
+
+
+@pytest.mark.parametrize("fn", [f for f in F.TIER_A if f.equal_pairs], ids=lambda f: f.name)
+def test_declared_pairs_get_their_own_runs(fn):
+    # three runs per declared pair right after the random runs, with the pair equal
+    from ctmcu.inputs import N_RANDOM
+    runs, w = generate(fn), _width(fn)
+    block = runs[w + N_RANDOM: w + N_RANDOM + 3 * len(fn.equal_pairs)]
+    assert len(block) == 3 * len(fn.equal_pairs)
+    for k, (a, b) in enumerate(fn.equal_pairs):
+        assert all(r[a] == r[b] for r in block[3 * k: 3 * k + 3]), (fn.name, a, b)
