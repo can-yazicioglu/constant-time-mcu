@@ -4,13 +4,13 @@ This file summarises, in this repository's own words, what each paper did and fo
 
 ## S1. Breaking Bad (Schneider et al., ASIA CCS 2025)
 
-**What was measured.** Whether compiled binaries of eight cryptographic libraries (HACL\*, Libsodium, Botan, BearSSL, BoringSSL, OpenSSL, WolfSSL, Mbed TLS, each at its latest release or stable version as of March 2023) contain secret-dependent control flow or memory accesses that the source does not contain (Section 4.2).
+**What was measured.** Whether compiled binaries of eight cryptographic libraries (HACL\*, Libsodium, Botan, BearSSL, BoringSSL, OpenSSL, WolfSSL, Mbed TLS, each at its latest release or stable version as of March 2023) contain secret-dependent control flow or memory accesses that the source does not contain (Sections 3 and 4.2).
 
 **How.** A new emulation-based tool built on Qiling and Unicorn runs small programs that call the libraries' public APIs with different keys, with randomness fixed, and compares the traces, eight per experiment. Control-flow traces are compared up to the first difference and then realigned, so control-flow counts are a lower bound (Sections 4.1 and 4.2). Issues that come from the source are filtered with a hand-kept list of functions and files (Section 4.2).
 
 **Scope.** Six architectures: x86-64, x86-i386, armv7, aarch64, RISC-V and MIPS-32. The appendix tables label the RISC-V target riscv64. GCC 5 to 13 and LLVM 5 to 18, with RISC-V only from version 10 of each. Levels -O0, -O1, -O2, -O3, -Ofast, -Os and -Oz (Section 4.2).
 
-**Findings.** Secret-dependent control flow in 7.5% and secret-dependent memory access in 6.4% of the 5,716 binaries that compiled (Section 5.1). More affected binaries on MIPS, RISC-V and x86-i386 (Section 5.2). Named cases include HACL\* `cmovznz4` (LLVM 13 to 15, branches on RISC-V and x86-i386, Section 6.1), Botan's GHASH key schedule (LLVM 15, RISC-V, Section 6.2), BearSSL `check_scalar` (recent LLVM on RISC-V, Section 6.3) and BoringSSL `fiat_p256_point_add` (one condition split into two branches on armv7, MIPS and x86-i386, Section 6.4). The authors attribute the bitmask case to InstCombine forming a `select` that some backends lower to a branch (Section 7).
+**Findings.** Secret-dependent control flow in 7.5% and secret-dependent memory access in 6.4% of the 5,716 binaries that compiled (Section 5.1). More affected binaries on MIPS, RISC-V and x86-i386 (Section 5.2). Named cases include HACL\* `cmovznz4` (LLVM 13 to 15, branches on RISC-V and x86-i386, Section 6.1), Botan's GHASH key schedule (LLVM 15, RISC-V, Section 6.2), BearSSL `check_scalar` (recent LLVM on RISC-V, Section 6.3) and the P-256 point addition of BoringSSL, `fiat_p256_point_add` (one condition split into two branches on armv7, MIPS and x86-i386, Section 6.4, named in Appendix A.3.3). The authors attribute the bitmask case to InstCombine forming a `select` that some backends lower to a branch (Section 7).
 
 **Not covered.** Value barriers, volatile and inline assembly are not evaluated as protections. The paper names no Cortex-M (Thumb-only) profile, and its RISC-V tables name riscv64 only.
 

@@ -11,24 +11,24 @@ Marks: **read in full**, **read in part**, **not read**.
 M. Schneider, D. Lain, I. Puddu, N. Dutly and S. Čapkun. "Breaking Bad: How Compilers Break Constant-Time Implementations". Proceedings of the 20th ACM Asia Conference on Computer and Communications Security (ASIA CCS '25), pages 1690 to 1706, published 24 August 2025. DOI [10.1145/3708821.3733909](https://doi.org/10.1145/3708821.3733909). Preprint arXiv [2410.13489](https://arxiv.org/abs/2410.13489).
 
 - Opened: 10 Dec 2026. Read the HTML of arXiv version 2 (2 Sep 2025), which carries the ASIA CCS DOI and a CC BY 4.0 licence. Page range and publication date checked on the ACM Digital Library page on the same day.
-- Taken: the architectures, compiler versions and optimisation levels the study covers, the trace-based detection method, the named library cases with their configurations, the compiler mechanisms the authors describe (Sections 4 to 7 and Appendix A).
+- Taken: the scope of the study (Section 3), the architectures, compiler versions and optimisation levels it covers, the trace-based detection method, the named library cases with their configurations, the compiler mechanisms the authors describe (Sections 4 to 7 and Appendix A), and the code that Figures 1(b), 5(a), 6(a) and 7 print.
 - Mark: **read in full**.
 
 ### S2. Gerlach, Pietsch and Schwarz (FC 2025)
 
-L. Gerlach, R. Pietsch and M. Schwarz. "Do Compilers Break Constant-time Guarantees?". Financial Cryptography and Data Security (FC 2025). Venue as listed on the [CISPA publication page](https://cispa.de/en/research/publications/84593-do-compilers-break-constant-time-guarantees-) (checked 10 Dec 2026). Author PDF: [misc0110.net](https://misc0110.net/web/files/docc_fc25.pdf). Artefact: [cispa/constant-time-compilers](https://github.com/cispa/constant-time-compilers).
+L. Gerlach, R. Pietsch and M. Schwarz. "Do Compilers Break Constant-time Guarantees?". Financial Cryptography and Data Security (FC 2025). Venue as listed on the [CISPA publication page](https://cispa.de/en/research/publications/84593-do-compilers-break-constant-time-guarantees-) (checked 10 Dec 2026). Author PDF: [misc0110.net](https://misc0110.net/web/files/docc_fc25.pdf). Artefact: [cispa/constant-time-compilers](https://github.com/cispa/constant-time-compilers) (not opened).
 
-- Opened: 10 Dec 2026. Read the full text of the author PDF. Passages quoted in [background.md](background.md) checked again on 11 Dec 2026.
+- Opened: 10 Dec 2026. Read the full text of the author PDF. The passages that [background.md](background.md) relies on checked again on 11 Dec 2026.
 - Taken: the DOCC pipeline and its checkers, the x86 scope, the compilers and optimisation levels, the libraries and versions, the building-block results, the OpenSSL `no-asm` finding (Sections 1, 3 to 6 and Appendices A and B, Figure 3).
 - Not verified: proceedings volume, page numbers and DOI. The PDF does not print them.
 - Mark: **read in full**.
 
 ### S3. Geimer and Maurice (arXiv 2025)
 
-A. Geimer and C. Maurice. "Fun with flags: How Compilers Break and Fix Constant-Time Code". arXiv [2507.06112](https://arxiv.org/abs/2507.06112), version 1, 8 Jul 2025. Artefact: Zenodo record 15207769 (not opened, zenodo.org is not reachable from the build machine).
+A. Geimer and C. Maurice. "Fun with flags: How Compilers Break and Fix Constant-Time Code". arXiv [2507.06112](https://arxiv.org/abs/2507.06112), version 1, 8 Jul 2025, licence CC BY-NC-SA 4.0 (arXiv page). Artefact: Zenodo record 15207769 (not opened, zenodo.org is not reachable from the build machine).
 
 - Opened: 10 Dec 2026. Read the HTML of version 1, the only version on that date. Read again on the live page on 11 Dec 2026, when version 1 was still the only version: Sections III-B, III-C, IV-A and V with Tables I and III.
-- Taken: the Microwalk-based comparison of LLVM 12 and 18 and GCC 9 and 13 at O3 and Os on x86-64, the toy examples built with unrolling and vectorisation disabled, the pass analysis (InstCombine, loop unswitching, loop vectorisation, x86 cmov conversion, which causes the poly_frommsg violation), the flag-based mitigation, its exact spellings and its evaluation with LLVM 18 and GCC 13 at O3 (Sections III to V and the appendix).
+- Taken: the definition of the x86 cmov conversion (Section II-C), the Microwalk-based comparison of LLVM 12 and 18 and GCC 9 and 13 at O3 and Os on x86-64, the toy examples built with unrolling and vectorisation disabled, the pass analysis (InstCombine, loop unswitching, loop vectorisation, x86 cmov conversion, which causes the poly_frommsg violation), the flag-based mitigation, its exact spellings and its evaluation with LLVM 18 and GCC 13 at O3 (Sections III to V and the appendix).
 - Mark: **read in full**.
 
 ### S4. Liu, Martínez Gavier, Zhang, Böhme and Barthe (S&P 2027)
@@ -82,15 +82,15 @@ Every Tier A function was written for this repository. Several of them are one-l
 | `ct_lt_mask` | BoringSSL `constant_time_lt_w` | Apache-2.0 | same expression |
 | `ct_is_zero_mask` | BoringSSL `constant_time_is_zero_w` | Apache-2.0 | same expression |
 | `ct_verify` | Kyber reference `verify` in verify.c | CC0-1.0 OR Apache-2.0 | same loop |
-| `ct_table_scan` | the BearSSL table access that S3 analyses (Figure 3) | not applicable | own form |
-| `ct_csubq` | the Libgcrypt Kyber line that S4 Table 10 prints | printed in S4 (CC BY) | written from that line |
+| `ct_table_scan` | the BearSSL table access as S3 Figure 3(a) prints it | printed in S3 (CC BY-NC-SA 4.0), BearSSL code MIT | the same masked OR of every entry, one word per entry, own form |
+| `ct_csubq` | the Libgcrypt Kyber line that S4 Table 10 prints, which with the subtraction before it is `csubq` of the earlier Kyber reference code (below) | printed in S4 (CC BY), Libgcrypt code LGPL-2.1-or-later and also CC0-1.0 OR Apache-2.0, Kyber `csubq` public domain (CC0) in PQClean | same two lines as `csubq`, in 32 bits |
 | `ct_frommsg_bits` | Kyber reference `poly_frommsg` at b628ba7 | CC0-1.0 OR Apache-2.0 | same loop body, on 4 bytes instead of 32 |
 | `ct_cmovznz_u64` | HACL\* `cmovznz4` as S1 Figure 5(a) prints it, and karamel `FStar_UInt64_eq_mask` (below) | printed in S1 (CC BY 4.0), karamel Apache 2.0 and MIT | same select expression, the equality mask in its own form |
 | `ct_add128` | the Botan 128-bit helper type as S1 Figure 7 prints it | printed in S1 (CC BY 4.0), Botan code under BSD-2-Clause | same expressions |
 | `ct_ghash_halve` | the Botan GHASH step as S1 Figure 6(a) prints it | printed in S1 (CC BY 4.0), Botan code under BSD-2-Clause | same expressions |
-| `ct_minmax` | HAETAE `minmax` as the S5 reply of 15 July 2024 shows it, the same arithmetic as the `int32` minmax of djbsort | not checked | same arithmetic, own names |
-| `ct_decompose_wrap` | the ML-DSA line of `decompose` that S4 Table 7 prints | printed in S4 (CC BY) | same expression |
-| `ct_xts_double` | the Libgcrypt XTS carry line that S4 Table 10 prints | printed in S4 (CC BY) | same expression for the carry |
+| `ct_minmax` | HAETAE `minmax` as the S5 reply of 15 July 2024 shows it, the same arithmetic as the `int32` minmax of djbsort | djbsort public domain (below), HAETAE licence not found | same arithmetic, own names |
+| `ct_decompose_wrap` | the ML-DSA line of `decompose` that S4 Table 7 prints | printed in S4 (CC BY), PQClean ML-DSA code public domain (CC0) | same expression |
+| `ct_xts_double` | the Libgcrypt XTS carry line that S4 Table 10 prints | printed in S4 (CC BY), Libgcrypt code LGPL-2.1-or-later | same expression for the carry |
 
 ### BearSSL
 
@@ -107,8 +107,15 @@ Botan is released under the Simplified BSD licence, BSD-2-Clause (Botan README a
 djbsort, file int32/portable4/sort.c of release 20180710, https://sorting.cr.yp.to/djbsort-20180710/int32/portable4/sort.c.html
 
 - Opened: 11 Dec 2026, read with the web tools.
-- Taken: nothing. Its `minmax` has the arithmetic of the HAETAE code in the S5 reply, which `ct_minmax` follows. Its licence was not checked.
+- Taken: nothing. Its `minmax` has the arithmetic of the HAETAE code in the S5 reply, which `ct_minmax` follows. djbsort is placed in the public domain, with the SPDX identifiers LicenseRef-PD-hp OR CC0-1.0 OR 0BSD OR MIT-0 OR MIT (https://sorting.cr.yp.to/license.html, read on 11 Dec 2026).
 - Mark: **read in part** (that function).
+
+### Libgcrypt, PQClean and the earlier Kyber reference code
+
+- Libgcrypt cipher/cipher-xts.c holds `u64 carry = -(hi >> 63) & 0x87;` under LGPL-2.1-or-later (https://searchfox.org/comm-central/source/third_party/libgcrypt/cipher/cipher-xts.c). The Kyber files of Libgcrypt are under LGPL-2.1-or-later and may also be used under CC0 OR Apache-2.0, the licence of the original code (https://dev.gnupg.org/rCeec1a576dbd080eb54ad7c6027271fe3f71c8847).
+- PQClean ML-DSA-44 is in the public domain, CC0 (https://raw.githubusercontent.com/PQClean/PQClean/master/crypto_sign/ml-dsa-44/clean/LICENSE).
+- The earlier Kyber reference code has `csubq`: `a -= KYBER_Q` and then `a += (a >> 15) & KYBER_Q`, read in PQClean kyber512 as s2n-tls carries it (https://opensource.netapp.com/Active_Data_Connector/1.6/source/aws-sdk-cpp/s2n-tls/pq-crypto/kyber_r2/reduce.c).
+- Opened: 11 Dec 2026, read with the web tools, not fetched into the build. Mark: **read in part** (those lines and the licence headers).
 
 ### RFC 7748
 
