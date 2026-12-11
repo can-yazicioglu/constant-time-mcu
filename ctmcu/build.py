@@ -30,14 +30,27 @@ def _run(cmd, cwd=None):
     return r.returncode, r.stdout, r.stderr
 
 
+FALLBACK = re.compile(r"Instruction selection used fallback path for (\S+)")
+
+
+def fallback_functions(stderr):
+    """Functions for which GlobalISel gave up and SelectionDAG built the code instead,
+    from the warnings that clang prints with -fglobal-isel."""
+    if planted("P19"):
+        return []
+    return sorted(set(FALLBACK.findall(stderr)))
+
+
 def compile_c(compiler, profile, level, src, out, extra=(), includes=(), defines=(), warnings=True):
-    """Compile one C file. Returns a record with the flags, the real cc1 line and its check."""
+    """Compile one C file. Returns a record with the flags, the real cc1 line and its check.
+
+    warnings=True turns warnings into errors (the corpus). warnings=False keeps the default
+    warnings without making them errors (third-party files). Warnings are never switched
+    off, because the GlobalISel fallback report is a warning."""
     flags = toolchains.cell_flags(profile, level, extra)
     flags += [f"-I{i}" for i in includes] + [f"-D{d}" for d in defines]
     if warnings:
         flags += ["-Wall", "-Wextra", "-Werror"]
-    else:
-        flags += ["-w"]
     cc1 = toolchains.real_invocation(compiler, flags, src)
     valid, problems = toolchains.check_real_flags(profile, level, extra, cc1)
     code, _, err = _run([toolchains.compiler_path(compiler), *flags, "-c", src, "-o", out])
@@ -52,7 +65,7 @@ def compile_c(compiler, profile, level, src, out, extra=(), includes=(), defines
                                                               "-fcoverage-compilation-dir", "-resource-dir",
                                                               "-internal-isystem", "-internal-externc-isystem"))
                         and "/" not in a],
-        "globalisel_fallback": "fallback" in err.lower(),
+        "globalisel_fallback_functions": fallback_functions(err),
         "stderr": err.strip()[-500:],
         "object_sha256": sha256_file(out),
     }

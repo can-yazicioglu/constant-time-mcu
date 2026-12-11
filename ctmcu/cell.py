@@ -105,9 +105,12 @@ def build_cell(spec, workdir):
         record["cc1_checked"] = all(r["cc1_checked"] for r in recs)
         record["cc1_problems"] = sorted({p for r in recs for p in r["cc1_problems"]})
         record["objects_sha256"] = [r["object_sha256"] for r in recs]
-        record["globalisel_fallback"] = recs[0]["globalisel_fallback"]
+        # Other functions of these files may fall back to SelectionDAG. Only the function
+        # under test matters: if it fell back, its code did not come from GlobalISel.
+        record["globalisel_fallback_functions"] = sorted({f for r in recs for f in r["globalisel_fallback_functions"]})
     else:
         raise ValueError(f"unknown tier for {fn.name}")
+    record["globalisel_fallback"] = fn.name in record.get("globalisel_fallback_functions", [])
     record["_objects"] = [str(o) for o in objects]
     elf = work / (objects[0].stem + ".elf")
     build.link(prof, objects, elf, fn.name, work)
@@ -226,5 +229,5 @@ def run(spec, workdir=None, d3=False):
     out.update(record)
     out["valid"] = (record.get("cc1_checked", True) and not record["isa_problems"]
                     and not record["output_mismatches"] and record["d1"] != "error"
-                    and record["outputs_checked"] > 0)
+                    and record["outputs_checked"] > 0 and not record["globalisel_fallback"])
     return out

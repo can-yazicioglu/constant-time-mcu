@@ -224,9 +224,11 @@ def g3_consistent_and_real_flags():
     cc1 = [x for x in recs if not x.get("cc1_checked") or x.get("cc1_problems")]
     isa = [x for x in recs if x.get("isa_problems")]
     gis = [x for x in recs if x.get("globalisel_fallback")]
+    other = [x for x in recs if x.get("globalisel_fallback_functions") and not x.get("globalisel_fallback")]
     ok = bool(recs) and not (inc or cc1 or isa or gis)
     return ok, (f"D1 and D2 inconsistent: {len(inc)}, unexpected cc1 options: {len(cc1)}, ISA problems: {len(isa)}, "
-                f"GlobalISel fallbacks: {len(gis)}")
+                f"function under test built by the GlobalISel fallback: {len(gis)}, "
+                f"cells where only other functions fell back: {len(other)}")
 
 
 def g3_expectations():
