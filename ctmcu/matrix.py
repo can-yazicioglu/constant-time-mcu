@@ -107,6 +107,7 @@ def load(path):
 
 def write_sorted(path, recs):
     lines = [json.dumps(r, sort_keys=True) for r in sorted(recs.values(), key=sort_key)]
+    Path(path).parent.mkdir(parents=True, exist_ok=True)   # private/ does not exist in a fresh clone
     Path(path).write_text("\n".join(lines) + "\n")
 
 
