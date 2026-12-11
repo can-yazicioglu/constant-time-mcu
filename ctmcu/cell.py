@@ -194,7 +194,8 @@ def evaluate(spec, image, record, objects_note=None):
         "d2_reachable": sorted(reachable),
         "globalisel_fallback": bool(set(record.get("globalisel_fallback_functions", []))
                                     & ({fn.name} | (set() if planted("P29") else set(reachable)))),
-        "isa_problems": d2["isa_problems"],
+        # the function under test and every function that it reaches through calls
+        "isa_problems": d2["isa_problems"] + static.callee_isa_problems(prof, image, reachable),
         "code_size_linked": sym.size,
         "consistent": consistency[0],
         "consistency_note": consistency[1],

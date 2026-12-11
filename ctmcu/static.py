@@ -193,7 +193,9 @@ def isa_problems(profile, insns):
                 bad.append(f"{insn.address:#x} {insn.mnemonic} (32-bit)")
     elif profile.name == "rv32imc":
         for insn in insns:
-            m = _mn(insn)
+            # the mnemonic as Capstone gives it: the Arm width suffixes that _mn strips are
+            # part of RISC-V names such as lr.w and sc.w
+            m = insn.mnemonic.lower()
             if m.startswith(RV32IMC_FORBIDDEN) or (m.startswith("f") and not m.startswith("fence")):
                 bad.append(f"{insn.address:#x} {insn.mnemonic}")
     return bad
@@ -236,6 +238,17 @@ def analyse_function(profile, image, name):
         "size": sym.size,
         "instructions": len(insns),
     }
+
+
+def callee_isa_problems(profile, image, reachable):
+    """The instruction set problems, and the code bytes left undecoded, of every function
+    that a cell reaches through calls, each prefixed with the name of its function."""
+    if planted("P32"):
+        return []
+    problems = []
+    for callee in sorted(reachable):
+        problems += [f"{callee}: {p}" for p in analyse_function(profile, image, callee)["isa_problems"]]
+    return problems
 
 
 def reachable_functions(profile, image, name):

@@ -158,18 +158,58 @@ def check_it_normalisation_needed():
     return differs, [] if differs else ["raw IT traces do not differ, the normalisation test proves nothing"]
 
 
+ISA_CALLEE = """    .syntax unified
+    .thumb
+    .text
+/* tst_isa_caller uses only ARMv6-M instructions and calls tst_isa_callee, which selects
+   with an IT block that ARMv6-M does not have. */
+    .globl tst_isa_caller
+    .type tst_isa_caller, %function
+    .thumb_func
+tst_isa_caller:
+    push {r7, lr}
+    bl tst_isa_callee
+    pop {r7, pc}
+    .size tst_isa_caller, . - tst_isa_caller
+    .globl tst_isa_callee
+    .type tst_isa_callee, %function
+    .thumb_func
+tst_isa_callee:
+    cmp r0, #0
+    ite ne
+    movne r0, r1
+    moveq r0, r2
+    bx lr
+    .size tst_isa_callee, . - tst_isa_callee
+"""
+
+
 def check_isa_m0plus():
-    """An object with Thumb-2 instructions must be refused for Cortex-M0+."""
-    m4 = PROFILES["m4"]
+    """An object with Thumb-2 instructions must be refused for Cortex-M0+, also when the
+    instructions are in a function that the function under test calls."""
+    m4, m0 = PROFILES["m4"], PROFILES["m0plus"]
+    bad = []
     with tempfile.TemporaryDirectory() as tmp:
         obj = Path(tmp) / "it.o"
         build.assemble(m4, ROOT / "controls" / "arm_it.S", obj)
         elf = Path(tmp) / "it.elf"
         build.link(m4, [obj], elf, "ctl_it_select", tmp)
-        image = build.read_image(elf, PROFILES["m0plus"])
-        d2 = static.analyse_function(PROFILES["m0plus"], image, "ctl_it_select")
-    ok = bool(d2["isa_problems"])
-    return ok, [] if ok else ["IT block accepted for Cortex-M0+"]
+        image = build.read_image(elf, m0)
+        if not static.analyse_function(m0, image, "ctl_it_select")["isa_problems"]:
+            bad.append("IT block accepted for Cortex-M0+")
+        asm, obj, elf = Path(tmp) / "callee.S", Path(tmp) / "callee.o", Path(tmp) / "callee.elf"
+        asm.write_text(ISA_CALLEE)
+        build.assemble(m4, asm, obj)
+        build.link(m4, [obj], elf, "tst_isa_caller", tmp)
+        image = build.read_image(elf, m0)
+        own = static.analyse_function(m0, image, "tst_isa_caller")["isa_problems"]
+        reached = static.reachable_functions(m0, image, "tst_isa_caller")
+        callees = static.callee_isa_problems(m0, image, reached)
+    if own or reached != {"tst_isa_callee"}:
+        bad.append(f"caller: own problems {own}, reached {sorted(reached)}")
+    elif not any(p.startswith("tst_isa_callee:") for p in callees):
+        bad.append("IT block in a called function accepted for Cortex-M0+")
+    return not bad, bad
 
 
 def check_m0_model_runs_it():

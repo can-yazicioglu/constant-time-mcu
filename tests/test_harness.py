@@ -1,7 +1,7 @@
 """Unit tests of harness parts that the controls do not reach: D2 on IT blocks, calls and
 tail calls, the D1 and D2 consistency rule, the output check of input buffers, the
-GlobalISel fallback reader, each rule of the check of the real invocation, the pin check
-and the input enumeration.
+GlobalISel fallback reader, each rule of the check of the real invocation, the pin check,
+the instruction set checks, each clause of the validity rule and the input enumeration.
 
 The byte strings were assembled with the system clang 18 and linked at 0x10000. The
 disassembly that llvm-objdump gives for them is in the comments."""
@@ -92,6 +92,11 @@ def test_consistency_needs_a_reachable_callee():
     assert not cell._consistency(sym, d2, kinds, {"g"}, "violation", in_h)[0]
     unlisted = {"branch_addr": 0x10008, "branch_symbol": "f"}
     assert not cell._consistency(sym, d2, kinds, {"g"}, "violation", unlisted)[0]
+    # inside a reached function the traces must part at a conditional or indirect branch
+    for kind in ("call", "jump", None):
+        not_a_branch = {} if kind is None else {0x10104: kind}
+        assert not cell._consistency(sym, d2, not_a_branch, {"g"}, "violation", inside_g)[0]
+    assert cell._consistency(sym, d2, {0x10104: "indirect"}, {"g"}, "violation", inside_g)[0]
 
 
 def test_output_check_sees_a_changed_input_buffer():
@@ -166,9 +171,9 @@ def test_each_rule_of_the_invocation_check_can_fail():
         good = _good_cc1(p)
         assert check(p, "-O2", (), good) == (True, []), name
         broken = [_with(good, "-O2", "-O0"), _with(good, "static", "pic"),
-                  _with(good, "-mframe-pointer=none", "-mframe-pointer=all"), good + ["-stack-protector", "2"],
-                  good + ["-fsanitize=address"], good + ["-fcf-protection=full"], good + ["-mllvm", "-foo"],
-                  good + ["-target-feature", "+zicond" if p.arch == "riscv" else "+mve"]]
+                  _with(good, "-mframe-pointer=none", "-mframe-pointer=all"), good + ["-fcf-protection=full"],
+                  good + ["-mllvm", "-foo"], good + ["-target-feature", "+zicond" if p.arch == "riscv" else "+mve"]]
+        broken += [good + [prefix] for prefix in toolchains.FORBIDDEN_PREFIXES]
         if p.arch == "arm":
             cpu = [f for f in p.cpu_flags if f.startswith("-mcpu=")][0].split("=", 1)[1]
             broken += [_with(good, cpu, "cortex-a53"), _with(good, "aapcs", "apcs-gnu"), _with(good, "soft", "hard")]
@@ -199,3 +204,47 @@ def test_pin_check_reports_changed_and_missing_files(tmp_path, monkeypatch):
             ("changed headers", headers, "0" * 64)]
     monkeypatch.setattr(toolchains, "pinned_files", lambda names=None: pins)
     assert toolchains.pin_problems() == ["changed", "missing", "changed headers"]
+
+
+def test_pinned_files_cover_the_whole_configuration():
+    import json
+    raw = json.loads(toolchains.CONFIG.read_text())
+    pins = toolchains.pinned_files()
+    digests = {d for _, _, d in pins}
+    want = 0
+    for tc in raw["toolchains"].values():
+        assert tc["include_sha256"] in digests
+        if tc["kind"] == "system":
+            assert tc["sha256"] in digests and set(tc["libraries"].values()) <= digests
+            want += 2 + len(tc["libraries"])
+        else:
+            assert tc["clang_sha256"] in digests
+            want += 2
+    assert {spec["sha256"] for spec in raw["tools"].values()} <= digests
+    assert len(pins) == want + len(raw["tools"])
+
+
+# lr.w a0, (a1) / sc.w a2, a3, (a1) / amoadd.w a0, a1, (a2) / c.flw fa0, 0(a1) / c.add a0, a1 /
+# fence / c.jr ra, assembled by the system clang 18 for rv32imafc
+RV_OUTSIDE = bytes.fromhex("2fa505102fa6d5182f25b60088612e950f00f00f8280")
+# ldr.w r0, [r1] / cbz r0, 0x8 / adds r0, r0, r1 / bx lr, assembled for the Cortex-M4
+THUMB2 = bytes.fromhex("d1f8000000b140187047")
+
+
+def test_instruction_set_checks():
+    rv = static.disassemble(PROFILES["rv32imc"], RV_OUTSIDE, 0x10000)
+    found = [p.split()[1] for p in static.isa_problems(PROFILES["rv32imc"], rv)]
+    assert found == ["lr.w", "sc.w", "amoadd.w", "c.flw"]
+    th = static.disassemble(PROFILES["m0plus"], THUMB2, 0x10000)
+    assert [p.split()[1] for p in static.isa_problems(PROFILES["m0plus"], th)] == ["ldr.w", "cbz"]
+
+
+def test_validity_needs_every_clause():
+    good = {"cc1_checked": True, "isa_problems": [], "output_mismatches": [], "d1": "clean", "outputs_checked": 30,
+            "globalisel_fallback": False, "d3": "flagged", "d3_output_mismatches": 0}
+    assert cell.validity(good)
+    for change in ({"cc1_checked": False}, {"isa_problems": ["0x10000 it eq"]}, {"output_mismatches": ["ret 1"]},
+                   {"d1": "error"}, {"outputs_checked": 0}, {"globalisel_fallback": True}, {"d3": "error"},
+                   {"d3_output_mismatches": 3}):
+        assert not cell.validity(dict(good, **change)), change
+
