@@ -439,7 +439,8 @@ def main(argv):
     head = run(["git", "rev-parse", "--short", "HEAD"]).stdout.strip() or "no commit yet"
     changed = sorted(line[3:] for line in run(["git", "status", "--porcelain"]).stdout.splitlines() if line.strip())
     stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
-    state = (f"{len(changed)} files differ from that commit: {', '.join(changed[:8])}"
+    noun = "file differs" if len(changed) == 1 else "files differ"
+    state = (f"{len(changed)} {noun} from that commit: {', '.join(changed[:8])}"
              + (", ..." if len(changed) > 8 else "") + ".") if changed else "The working tree matched that commit."
     entry = [f"\n## Gate {gate}, {stamp}, {'PASS' if passed else 'FAIL'}", f"Commit before this run: {head}. {state}", ""]
     entry += [f"- {'PASS' if ok else 'FAIL'} `{name}`: {detail}" for name, ok, detail in results]
