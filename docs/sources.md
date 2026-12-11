@@ -10,7 +10,7 @@ Marks: **read in full**, **read in part**, **not read**.
 
 M. Schneider, D. Lain, I. Puddu, N. Dutly and S. Čapkun. "Breaking Bad: How Compilers Break Constant-Time Implementations". Proceedings of the 20th ACM Asia Conference on Computer and Communications Security (ASIA CCS '25), pages 1690 to 1706, published 24 August 2025. DOI [10.1145/3708821.3733909](https://doi.org/10.1145/3708821.3733909). Preprint arXiv [2410.13489](https://arxiv.org/abs/2410.13489).
 
-- Opened: 10 Dec 2026. Read the HTML of arXiv version 2 (2 Sep 2025), which carries the ASIA CCS DOI and a CC BY licence. Page range and publication date checked on the ACM Digital Library page on the same day.
+- Opened: 10 Dec 2026. Read the HTML of arXiv version 2 (2 Sep 2025), which carries the ASIA CCS DOI and a CC BY 4.0 licence. Page range and publication date checked on the ACM Digital Library page on the same day.
 - Taken: the architectures, compiler versions and optimisation levels the study covers, the trace-based detection method, the named library cases with their configurations, the compiler mechanisms the authors describe (Sections 4 to 7 and Appendix A).
 - Mark: **read in full**.
 
@@ -70,7 +70,7 @@ pq-crystals/kyber, commit [9b8d306](https://github.com/pq-crystals/kyber/commit/
 
 ## Code that the corpus mirrors
 
-Every Tier A function was written for this repository. Several of them are one-line idioms that follow a library expression closely, and the table names that code and its licence. Where a function was written from a paper or a report, the table names the S number, and no code beyond the line that the paper prints was taken.
+Every Tier A function was written for this repository. Several of them are one-line idioms that follow a library expression closely, and the table names that code and its licence. Where a function follows code that a paper or a report prints, the table names the S number and the figure or table, and no code beyond the lines printed there was taken.
 
 | Function | Follows | Licence of that code | How close |
 |---|---|---|---|
@@ -85,10 +85,10 @@ Every Tier A function was written for this repository. Several of them are one-l
 | `ct_table_scan` | the BearSSL table access that S3 analyses (Figure 3) | not applicable | own form |
 | `ct_csubq` | the Libgcrypt Kyber line that S4 Table 10 prints | printed in S4 (CC BY) | written from that line |
 | `ct_frommsg_bits` | Kyber reference `poly_frommsg` at b628ba7 | CC0-1.0 OR Apache-2.0 | same loop body, on 4 bytes instead of 32 |
-| `ct_cmovznz_u64` | HACL\* `cmovznz4` as S1 Section 6.1 describes it, and karamel `FStar_UInt64_eq_mask` (below) | Apache 2.0 and MIT | own form |
-| `ct_add128` | the Botan 128-bit helper type as S1 Section 6.2 describes it | not applicable | written from the description |
-| `ct_ghash_halve` | the Botan GHASH step as S1 Section 6.2 describes it | not applicable | written from the description |
-| `ct_minmax` | HAETAE `minmax` as the S5 reply of 15 July 2024 shows it | not applicable | own form |
+| `ct_cmovznz_u64` | HACL\* `cmovznz4` as S1 Figure 5(a) prints it, and karamel `FStar_UInt64_eq_mask` (below) | printed in S1 (CC BY 4.0), karamel Apache 2.0 and MIT | same select expression, the equality mask in its own form |
+| `ct_add128` | the Botan 128-bit helper type as S1 Figure 7 prints it | printed in S1 (CC BY 4.0), Botan code under BSD-2-Clause | same expressions |
+| `ct_ghash_halve` | the Botan GHASH step as S1 Figure 6(a) prints it | printed in S1 (CC BY 4.0), Botan code under BSD-2-Clause | same expressions |
+| `ct_minmax` | HAETAE `minmax` as the S5 reply of 15 July 2024 shows it, the same arithmetic as the `int32` minmax of djbsort | not checked | same arithmetic, own names |
 | `ct_decompose_wrap` | the ML-DSA line of `decompose` that S4 Table 7 prints | printed in S4 (CC BY) | same expression |
 | `ct_xts_double` | the Libgcrypt XTS carry line that S4 Table 10 prints | printed in S4 (CC BY) | same expression for the carry |
 
@@ -99,6 +99,16 @@ T. Pornin, BearSSL, file src/inner.h, branch master, MIT licence (header of the 
 - Opened: 11 Dec 2026, read with the web tools, not fetched into the build.
 - Taken: the definitions of MUX, EQ and NOT.
 - Mark: **read in part** (those functions and the licence header).
+
+### Botan and djbsort
+
+Botan is released under the Simplified BSD licence, BSD-2-Clause (Botan README and the Debian copyright file of the botan package, checked on 11 Dec 2026). No Botan code was read beyond the lines that S1 prints in Figures 6(a) and 7.
+
+djbsort, file int32/portable4/sort.c of release 20180710, https://sorting.cr.yp.to/djbsort-20180710/int32/portable4/sort.c.html
+
+- Opened: 11 Dec 2026, read with the web tools.
+- Taken: nothing. Its `minmax` has the arithmetic of the HAETAE code in the S5 reply, which `ct_minmax` follows. Its licence was not checked.
+- Mark: **read in part** (that function).
 
 ### RFC 7748
 
@@ -118,7 +128,7 @@ FStarLang/karamel, file krmllib/dist/minimal/FStar_UInt_8_16_32_64.h, branch mas
 
 ## Tools and Python packages
 
-The compilers, the linker, the disassembler and the Valgrind files are pinned in [config/toolchains.json](../config/toolchains.json), each with its licence: the LLVM tools under Apache-2.0 WITH LLVM-exception, Valgrind under GPL-2.0-or-later, and its client request headers memcheck.h and valgrind.h under a BSD-style licence that the headers state. The Python packages are pinned in [requirements.lock](../requirements.lock). Their licences, as their package metadata gives them (checked on 11 Dec 2026):
+The compilers, the linker, the disassembler and the files of Valgrind that D3 runs (the launcher, the Memcheck tool, its preload objects, its default suppressions and the two client request headers) are pinned in [config/toolchains.json](../config/toolchains.json), each with its licence: the LLVM tools under Apache-2.0 WITH LLVM-exception, Valgrind under GPL-2.0-or-later, and its client request headers memcheck.h and valgrind.h under a BSD-style licence that the headers state. The Python packages are pinned in [requirements.lock](../requirements.lock). Their licences, as their package metadata gives them (checked on 11 Dec 2026):
 
 | Package | Version | Licence |
 |---|---|---|
