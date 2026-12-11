@@ -208,7 +208,7 @@ TIER_A = (
     Function("ct_table_scan", (Param("table", "buf", S, elem="u32", count=16), Param("idx", "u32", S, "range:0:15")), "u32",
              ref_a09, "S3 Figure 3 (BearSSL table access)", "corpus/tierA/a09_table_scan.c"),
     Function("ct_csubq", (Param("a", "i32", S, "range:0:6657"),), "u32",
-             ref_a10, "S4 Table 10 (Libgcrypt Kyber)", "corpus/tierA/a10_csubq.c"),
+             ref_a10, "S4 Table 10 (Libgcrypt Kyber), Kyber reference csubq", "corpus/tierA/a10_csubq.c"),
     Function("ct_frommsg_bits", (Param("r", "buf", P, elem="i16", count=32, direction="out"),
                                  Param("msg", "buf", S, elem="u8", count=4)), "void",
              ref_a11, "Kyber reference poly_frommsg before 3 June 2024", "corpus/tierA/a11_frommsg_bits.c"),

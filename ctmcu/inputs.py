@@ -1,8 +1,10 @@
 """Input generation for D1. Public parameters keep one fixed value. Secret parameters get
-structured extremes (all zero, all one, single-bit differences, equal and unequal buffers)
-and random values from a seed that depends only on the function name. A secret scalar
-whose domain has at most SMALL_DOMAIN values takes every value of its domain in at least
-one run.
+structured extremes (all zero, all one and boundary values, alternating bit patterns for
+buffers), then random values from a seed that depends only on the function name, each
+followed by a copy with one bit flipped in one secret (a new random value in its range
+when the secret has a restricted range), then three runs in which the two secrets of each
+declared pair are equal. A secret scalar whose domain has at most SMALL_DOMAIN values
+takes every value of its domain in at least one run.
 """
 import hashlib
 import random
