@@ -156,7 +156,7 @@ The compilers, the linker, the disassembler and the files of Valgrind that D3 ru
 | Pygments | 2.21.0 | BSD-2-Clause |
 | pytest | 9.2.0 | MIT |
 | ruff | 0.17.7 | MIT |
-| unicorn | 2.1.4 | metadata `BSD License`, no licence file in the wheel. The Unicorn README states GPLv2 for the engine. |
+| unicorn | 2.1.4 | metadata `BSD License`, no licence file in the wheel. The Unicorn README releases the project under the GPL, and its repository page lists GPL-2.0 (https://github.com/unicorn-engine/unicorn, read with the web tools on 11 Dec 2026). |
 
 The packages are installed into a local environment and not distributed with this repository.
 

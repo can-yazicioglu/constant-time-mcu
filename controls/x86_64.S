@@ -46,7 +46,8 @@ ctl_public_branch:
 
 /* ctl_cmov_select(bit, a, b) returns a when bit is not zero, otherwise b, with a
    conditional move and no branch. The executed instructions do not depend on bit, and
-   memcheck passes the undefined state of bit on to the result without a report. */
+   memcheck gives no report for it: it computes the definedness of a result from that of
+   its operands without a report (S11 section 4.5.1). */
     .globl ctl_cmov_select
     .type ctl_cmov_select, @function
 ctl_cmov_select:
