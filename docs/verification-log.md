@@ -80,3 +80,33 @@ Commit before this run: c569c84.
 - PASS `g1_unit_tests`: 42 passed in 0.34s
 - PASS `g1_lint`: All checks passed!
 - PASS `g1_prose`: prose check: PASS (0 problems)
+
+## Gate 6, 2026-12-11 00:21 UTC, FAIL
+Commit before this run: da2734f.
+
+- PASS `g6_docs_present`: missing: none
+- PASS `g6_readme_structure`: missing: none
+- PASS `g6_claims_table_covers_markers`: 77 README claim keys, not named in docs/claims.md: none
+- PASS `g6_links`: broken relative links: none
+- PASS `g6_primer_listing`: primer listing: PASS
+- PASS `g6_ci_checks`: ci: PASS
+- PASS `g6_forbidden_words`: hits: none
+- PASS `g2_matrix_complete_and_valid`: 1360 cells, invalid 0, recompute: recompute: PASS (259 values, 4 files)
+- PASS `g1_unit_tests`: 42 passed in 0.35s
+- PASS `g1_lint`: All checks passed!
+- FAIL `g1_prose`: prose check: FAIL (2 problems)
+
+## Gate 6, 2026-12-11 00:22 UTC, PASS
+Commit before this run: 5b69356.
+
+- PASS `g6_docs_present`: missing: none
+- PASS `g6_readme_structure`: missing: none
+- PASS `g6_claims_table_covers_markers`: 77 README claim keys, not named in docs/claims.md: none
+- PASS `g6_links`: broken relative links: none
+- PASS `g6_primer_listing`: primer listing: PASS
+- PASS `g6_ci_checks`: ci: PASS
+- PASS `g6_forbidden_words`: hits: none
+- PASS `g2_matrix_complete_and_valid`: 1360 cells, invalid 0, recompute: recompute: PASS (259 values, 4 files)
+- PASS `g1_unit_tests`: 43 passed in 0.40s
+- PASS `g1_lint`: All checks passed!
+- PASS `g1_prose`: prose check: PASS (0 problems)
