@@ -1,6 +1,6 @@
 # Review rounds
 
-After the documentation was written, the repository went through review rounds. Each round read only the repository, without the history of the build. Round 1 looked for bugs, wrong verdicts, untested paths and breaches of the conduct rules (detection only, no attack code, no contact, third-party code fetched and never committed). Round 2 checked every sentence of the README, the primer and the background notes against the evidence in this repository and against the papers. Rounds 3 and 4 repeated both kinds of review on the fixed repository. Every finding and its fix are listed below. Where a later round corrected an earlier entry, the entry says so. Rounds continue until one finds nothing material.
+After the documentation was written, the repository went through review rounds. Each round read only the repository, without the history of the build. Round 1 looked for bugs, wrong verdicts, untested paths and breaches of the conduct rules (detection only, no attack code, no contact, third-party code fetched and never committed). Round 2 checked every sentence of the README, the primer and the background notes against the evidence in this repository and against the papers. Rounds 3 to 5 repeated both kinds of review on the fixed repository. Every finding and its fix are listed below. Where a later round corrected an earlier entry, the entry says so. Rounds continue until one finds nothing material.
 
 ## Rounds 1 and 2 (11 Dec 2026)
 
@@ -13,7 +13,7 @@ Round 1 reported no published verdict or number as wrong. It found two breaches 
 
 ### Harness
 
-- **R1-3.** The Kyber files were compiled with `-w`, which also hid clang's report that GlobalISel fell back to SelectionDAG, so the check for such a fallback could not fail. The files are now compiled with the default warnings, the reports are read per function, and a cell is invalid only if the function under test fell back. `poly_frommsg` never does. Other functions of `poly.c`, `cbd.c` and `verify.c` do, in every `-fglobal-isel` cell, and `invntt` of `ntt.c` does in two cells (corrected in round 3). Self-test `globalisel_fallback_seen` and planted fault P19 show that the reader works. The earlier gate entries that report "GlobalISel fallbacks: 0" came from the check that could not fail.
+- **R1-3.** The Kyber files were compiled with `-w`, which also hid clang's report that GlobalISel fell back to SelectionDAG, so the check for such a fallback could not fail. The files are now compiled with the default warnings, the reports are read per function, and a cell is invalid only if the function under test fell back. `poly_frommsg` never does. Other functions of `poly.c`, `cbd.c` and `verify.c` do, in every `-fglobal-isel` cell, and `invntt` of `ntt.c` does in <!--c:rq1_fallback_cells_invntt-->2<!--/c--> cells (corrected in round 3). Self-test `globalisel_fallback_seen` and planted fault P19 show that the reader works. The earlier gate entries that report "GlobalISel fallbacks: 0" came from the check that could not fail.
 - **R1-4.** D2 did not count an IT-block instruction that writes the program counter, such as `popeq {r4, r5, r7, pc}`, as a branch, and it would have counted `bicne` or `bfieq` as one. D2 now removes the condition suffix before it decides, following the list of PC-writing instructions in S9. The effect was on D2's lists only: in the cells concerned D1 was clean, so the consistency check had nothing to explain. Unit tests in `tests/test_harness.py` cover these cases.
 - **R1-5.** Clang 15, 17 and 18 enable `+strict-align` for the Cortex-M4 and the Cortex-M33 by default, clang 23.1.7 does not. All Arm cells now pass `-mno-unaligned-access`, and the check of the real invocation compares the target features that the cc1 line enables with the set the profile allows, which also checks that RV32IMC has no Zicond, atomic or floating point feature. Planted fault P20 drops the option and must fail the check.
 - **R1-6.** The inputs did not cover every value of small secret domains: `ct_table_scan` saw 11 of its 16 indices and `ct_decompose_wrap` 19 of its 45 values. A secret scalar with at most 64 values now takes every value. The earlier runs of every function stay as they were.
@@ -57,7 +57,7 @@ Round 1 reported no published verdict or number as wrong. It found two breaches 
 
 ### Effect on the results
 
-All three matrices were run again with harness 0.2.0. In the 4,820 cells that existed before, no D1, D2 consistency, D3 or validity verdict changed. The object code changed in the clang 23.1.7 cells of the Cortex-M4 and the Cortex-M33, through `-mno-unaligned-access`. The number of runs grew for `ct_table_scan` and `ct_decompose_wrap`, so the largest number of runs per cell is now <!--c:rq2_runs_max-->54<!--/c-->. D2's lists grew where an IT block ends in a conditional return and where a call or tail call was not counted before. RQ1 gained the 16 cells of E12 and E13.
+All three matrices were run again with harness 0.2.0. In the 4,820 cells that existed before, no D1, D2 consistency, D3 or validity verdict changed. The object code changed in the clang 23.1.7 cells of the Cortex-M4 and the Cortex-M33, through `-mno-unaligned-access`. The number of runs grew for `ct_table_scan` and `ct_decompose_wrap`, so the largest number of runs per cell is now <!--c:runs_max-->54<!--/c-->. D2's lists grew where an IT block ends in a conditional return and where a call or tail call was not counted before. RQ1 gained the cells of E12 and E13 (<!--c:rq1_cells_E12-->8<!--/c--> and <!--c:rq1_cells_E13-->8<!--/c-->).
 
 ## Round 3 (11 Dec 2026)
 
@@ -74,7 +74,7 @@ Round 3 reported no published verdict as wrong. It found one number that was too
 
 ### D2
 
-- **R3-7.** D2 lists IT blocks for the consistency check but does not count them as candidates. The README said "IT blocks on D2's list". It now says which instructions are candidates.
+- **R3-7.** D2 lists IT blocks but does not count them as candidates. They serve the IT normalisation of D1 and the field `d2_predicated`, not the consistency check (corrected in round 5). The README said "IT blocks on D2's list". It now says which instructions are candidates.
 - **R3-8.** D2 did not check that it had decoded every code byte of a function. Capstone 5 does not decode the Zicond instructions, so a Zicond instruction would hide every instruction after it. D2 now compares the decoded bytes with the code bytes of the function, without its literal pools, and a cell with a byte it could not decode is invalid. Self-test `undecodable_code` and planted fault P21 show that the check works. Every cell of the three matrices is decoded in full.
 
 ### Pins and licences
@@ -86,9 +86,9 @@ Round 3 reported no published verdict as wrong. It found one number that was too
 
 ### Statements
 
-- **R3-13.** The primer said that a `select` becomes a branch on targets without conditional moves, which is too general for this corpus: clang 15.0.6 and 17.0.6 build `ct_sel_and_or` without a branch on the Cortex-M0+ at every level. The primer now gives the RQ2 row of that function. Round 4 found that the general sentence had stayed (R4-7).
+- **R3-13.** The primer said that a `select` becomes a branch on targets without conditional moves, which is too general for this corpus: clang 15.0.6 and 17.0.6 build `ct_sel_and_or` without a branch on the Cortex-M0+ at every level (RQ2 row <!--c:rq2_row_ct_sel_and_or_m0plus-->0 0 5 5<!--/c-->). The primer now gives the RQ2 row of that function. Round 4 found that the general sentence had stayed (R4-7).
 - **R3-14.** The primer counted the x86 cmov conversion among passes that act before instruction selection. It works on the conditional moves that instruction selection makes (S4 Figure 5). The `asm volatile` check of R2-18 was not part of the repository. It is now the RQ3 variant `asm_volatile_barrier`, with <!--c:rq3_cells_per_variant-->800<!--/c--> more cells.
-- **R3-15.** The README and the background notes did not say that S4 tested the S3 set and its own extension with BearSSL on six platforms (Section 7.3), and the background notes said that S4 does not cover microcontroller profiles, where S4 only names none. Both are corrected.
+- **R3-15.** The README and the background notes did not say that S4 tested the S3 set with BearSSL on six platforms and reports its own extension for x86-64 and for its platforms other than RISC-V (Section 7.3, wording corrected in round 5), and the background notes said that S4 does not cover microcontroller profiles, where S4 only names none. Both are corrected.
 - **R3-16.** S1 tests each library at its latest release or stable version as of March 2023 (Section 4.2), not at "commits from March 2023". S2 checks variable-time instructions in Section 3.1, not in Sections 3 and 4. Both are corrected.
 - **R3-17.** The primer described the D1 inputs as 24 random values. There are twelve random values, each followed by a copy with one bit flipped, and three runs with equal buffers for each pair of buffers that a function compares. The primer and the README now say so. Round 4 made both descriptions exact (R4-13).
 - **R3-18.** The README stated that every Cortex-M0+ cell that branches has IT-block instructions on the Cortex-M4 and the Cortex-M33, but `docs/results/rq2.md` did not show the count. It does now.
@@ -97,7 +97,7 @@ Round 3 reported no published verdict as wrong. It found one number that was too
 
 ### Effect on the results
 
-All three matrices were run again with harness 0.3.0. In every cell that existed before, the object code and the D1, D2 consistency, D3 and validity verdicts are unchanged. The eight cells of E13 were replaced by cells with `-fno-vectorize`, and RQ3 gained the <!--c:rq3_cells_per_variant-->800<!--/c--> cells of the `asm volatile` barrier, whose verdicts are those of the empty asm barrier in all <!--c:rq3_same_verdict_asm_barrier_asm_volatile_barrier-->800<!--/c--> cells.
+All three matrices were run again with harness 0.3.0. In every cell that existed before, the object code and the D1, D2 consistency, D3 and validity verdicts are unchanged. The <!--c:rq1_cells_E13-->8<!--/c--> cells of E13 were replaced by cells with `-fno-vectorize`, and RQ3 gained the <!--c:rq3_cells_per_variant-->800<!--/c--> cells of the `asm volatile` barrier, whose verdicts are those of the empty asm barrier in all <!--c:rq3_same_verdict_asm_barrier_asm_volatile_barrier-->800<!--/c--> cells.
 
 ## Round 4 (11 Dec 2026)
 
@@ -107,7 +107,7 @@ Round 4 reported no published verdict or number as wrong. It found a check that 
 
 - **R4-1.** D3 read Memcheck's exit status only in a cell without a report, so a cell with a report on the secret and an error of another kind, such as an invalid read, stayed valid. D3 now reads Memcheck's errors as XML and sorts them by kind, and an error of any other kind makes the cell invalid, also when the cell has a report. Self-test `d3_other_errors` builds such cells, and planted fault P22 shows that the self-test fails when D3 ignores the other error. No cell of RQ1 has an error of another kind.
 - **R4-2.** The Python reference of `ct_minmax` still repeated the HAETAE arithmetic that R3-11 removed from the C file. It now returns the smaller and the larger value, which is also an independent check. The rewrite of R3-12 covers this file too.
-- **R4-3.** The pins named in the README did not cover the Valgrind that D3 runs: D3 ran the first `valgrind` on the search path, and the launcher, the preload objects and the default suppressions were not pinned, while the driver found `memcheck.h` through the compiler's search order. D3 now runs the pinned launcher by its path, includes the pinned header by its path and checks the version that Valgrind reports. The launcher, its Debian wrapper, the two preload objects and the default suppressions are pinned. The driver around the function still uses the system C library and linker, which the README and `ctmcu/native.py` now state.
+- **R4-3.** The pins named in the README did not cover the Valgrind that D3 runs: D3 ran the first `valgrind` on the search path, and the launcher, the preload objects and the default suppressions were not pinned, while the driver found `memcheck.h` through the compiler's search order. D3 now runs the pinned wrapper `/usr/bin/valgrind` by its path, which starts the pinned launcher `valgrind.bin`, includes the pinned header by its path and checks the version that Valgrind reports. The launcher, its Debian wrapper, the two preload objects and the default suppressions are pinned. The driver around the function still uses the system C library and linker, which the README and `ctmcu/native.py` now state.
 - **R4-4.** `make check` read markers with lowercase keys only, so the five README numbers of E9, E12 and E13 were never checked. Keys may now hold capitals, and an opening comment that does not start a complete marker fails the check. The example of a marker in `docs/claims.md` is described in words, so that it is not read as a marker.
 - **R4-5.** `docs/claims.md`, this page and the primer repeated numbers from the cell logs without markers. They carry markers now, and the primer's worked example names the extra instruction instead of counting instructions.
 - **R4-6.** Error records of a failed cell had no harness version, so the gates would have counted them as cells of an older harness. They have one now. The D3 Valgrind version and the list of other errors are compared between two runs and in CI, and `docs/results/rq1.md` reports the count of cells with another error.
@@ -120,10 +120,43 @@ Round 4 reported no published verdict or number as wrong. It found a check that 
 - **R4-10.** The README said that S5 reports the branch on x86-64. S5 says x86, and S4 Section 2 places the case on x86-64. Both are now cited. The README and the claims table now also say that E9 leaves out `-fno-unroll-loops`, which S3 uses for its toy examples and E4 includes.
 - **R4-11.** D3 counted "Use of uninitialised value" reports as a secret used as an address. Memcheck gives the same report for the target of an indirect jump, as a short test with a jump through a conditional move showed. The count is now named `value`, and the README and the primer say "an address or a jump target".
 - **R4-12.** The README and the matrix code said that `make matrix` runs only missing cells. Since harness 0.3.0 it also runs again the cells of another harness version and drops cells that are no longer specified. Both say so now.
-- **R4-13.** The README left out the D1 runs with equal secrets, and the primer said that they cover pairs of buffers that a function compares. The pairs are declared per function (`equal_pairs`) and include scalars and pairs that a function does not compare. Both descriptions are now exact.
+- **R4-13.** The README left out the D1 runs with equal secrets, and the primer said that they cover pairs of buffers that a function compares. The pairs are declared per function (`equal_pairs`) and include scalars and pairs that a function does not compare. Both descriptions are now exact, and round 5 added to the README that a secret with a restricted range gets a new value instead of a flipped bit.
 - **R4-14.** Smaller corrections: the prose check did not flag "artifact", the comment of `config/toolchains.json` said that every build uses the disassembler, the docstring and message of the gate 0 pin check left out the headers and Valgrind, R1-2 gave the cell count of today for a check of round 1, the note of `ctl_it_return` said that its expectation came before the control, which the history cannot show, and `ctmcu/static.py` did not say that D2 trusts the compiler's mapping symbols for literal pools.
 
 ### Effect on the results
 
 All three matrices were run again with harness 0.4.0. In every cell, the object code and the D1, D2 consistency, D3 and validity verdicts are unchanged, and so are the D3 reports, now read from Memcheck's XML output. D3 found an error of another kind in <!--c:rq1_d3_errors-->0<!--/c--> cells.
+
+## Round 5 (11 Dec 2026)
+
+Round 5 reported no wrong number, verdict or statement about a paper. Each reviewer found one material gap in the records: licences of quoted code that the corpus table did not give, and counts from the cell logs without markers. The other findings were smaller.
+
+### Records
+
+- **R5-1.** The rows of [sources.md](sources.md) for code that S4 prints gave only the licence of the paper, not that of the code. They now give it: Libgcrypt code under LGPL-2.1-or-later, its Kyber files also under CC0 OR Apache-2.0, and PQClean ML-DSA in the public domain (CC0). `ct_csubq` is the whole `csubq` of the earlier Kyber reference code, which the row and the comment of the function now name. The row of `ct_table_scan` names S3 Figure 3(a), with S3's licence (CC BY-NC-SA 4.0) and BearSSL's (MIT). djbsort is in the public domain, and HAETAE's licence was not found.
+- **R5-2.** This page still held counts from the cell logs without markers: the GlobalISel fallback cells of `invntt` (R1-3), the cells of E12 and E13 and the RQ2 row of R3-13. They carry markers now, with a new key for the fallback count.
+
+### Checks and harness
+
+- **R5-3.** D3 ran Valgrind with the caller's environment and working directory, so `VALGRIND_OPTS` or a `.valgrindrc` could change its options: a suppression in `VALGRIND_OPTS` made the positive control clean. D3 now runs Valgrind in the work directory with only PATH and HOME set and fails if the XML shows other options than those it passed.
+- **R5-4.** A cell with a report on the secret stayed flagged and valid after a fatal signal, and wrong outputs of the native run did not make a cell invalid. Both make the cell an error or invalid now, and so does an exit status that does not match the errors. Two runs and CI also compare the exit status, the output check and the fatal signal. The self-test `d3_other_errors` has a case that stops on an undefined instruction after a branch on the secret, and planted fault P23 shows that it catches a D3 that ignores this.
+- **R5-5.** The marker check missed mistyped markers, such as an opening with a space or a capital, or a closing without an opening. Both now fail, with unit tests.
+- **R5-6.** Seven markers sat inside code spans, where GitHub shows them as text. They now sit around the code spans, and the check reads a value shown as code.
+- **R5-7.** D3 kept "Use of uninitialised value of size" without the size, and "Conditional jump or move depends on uninitialised value" without its last characters. It now keeps Memcheck's message as given.
+- **R5-8.** "Use of uninitialised value" for the target of an indirect jump rested on a test outside the repository. The x86-64 control `ctl_secret_indirect_jump` jumps through a target that a conditional move on the secret chooses. It must be flagged by D1, with the indirect jump on D2's list, and by D3, with at least one value report.
+- **R5-9.** The test of the `ct_minmax` reference compared min and max with min and max. It now checks that the reference reads 32-bit words given as unsigned as signed values.
+- **R5-10.** `scripts/ctm.py disasm` failed for the Kyber function, so claims row 19 named no working command. It now takes `--code` and `--extra`, and row 19 gives the command.
+
+### Statements
+
+- **R5-11.** The README said that D1 runs "each linked function" 27 to 54 times. The controls run 26 times, and the range came from RQ2 only. The README now speaks of the cells of the three matrices, and the range comes from all three logs (<!--c:runs_min-->27<!--/c--> to <!--c:runs_max-->54<!--/c-->).
+- **R5-12.** The README and the claims table did not say that a secret with a restricted range gets a new random value instead of a flipped bit, and the docstring of `ctmcu/inputs.py` counted the bit flips and equal pairs among the extremes. All three are corrected.
+- **R5-13.** The README said that S4 tested both flag sets on six platforms. S4 tests the S3 set on six platforms and reports its extension for x86-64 and for its platforms other than RISC-V (Section 7.3). The README, the claims table and R3-15 now say so.
+- **R5-14.** Some zeros from the logs had no marker: the Cortex-M4 and Cortex-M33 cells of the pre-fix Kyber code and of every RQ3 variant. They carry markers now.
+- **R5-15.** The background notes cited S1 Section 4.2 for what S1 measures, where the scope is in Section 3, and named `fiat_p256_point_add` for Section 6.4, which names it only in Appendix A.3.3. Both are corrected.
+- **R5-16.** Smaller corrections: the README now lists E2 among the reproduced expectations and says that the D3 driver is not pinned, the pins are described as those of every cell build and the top-level headers, R3-7 and R4-3 are worded exactly, the note of `ctl_it_select` and the comment of `config/expected_controls.json` say what the history shows, and [sources.md](sources.md) marks the S2 artefact as not opened and names the sections and figures taken from S1 and S3.
+
+### Effect on the results
+
+All three matrices were run again with harness 0.5.0. In every cell, the object code and the D1, D2 consistency, D3 and validity verdicts are unchanged. The D3 reports of the <!--c:rq1_d3_flagged_cells-->36<!--/c--> flagged RQ1 cells now carry Memcheck's full messages. No cell ended on a fatal signal.
 
