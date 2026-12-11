@@ -33,7 +33,7 @@ A. Geimer and C. Maurice. "Fun with flags: How Compilers Break and Fix Constant-
 
 ### S4. Liu, Martínez Gavier, Zhang, Böhme and Barthe (S&P 2027)
 
-J. Liu, L. Martínez Gavier, Z. Zhang, M. Böhme and G. Barthe. "Analyzing Compiler-induced Constant-time Violations with Compiler at Scale". IACR Cryptology ePrint Archive, Paper [2026/2653](https://eprint.iacr.org/2026/2653), received 26 Oct 2026, revised 29 Oct 2026, CC BY. Listed there as IEEE Symposium on Security and Privacy 2027 (minor revision). Artefact: [doi.org/10.5281/zenodo.22837955](https://doi.org/10.5281/zenodo.22837955) (not opened).
+J. Liu, L. Martínez Gavier, Z. Zhang, M. Böhme and G. Barthe. "Analyzing Compiler-induced Constant-time Violations with Compiler at Scale". IACR Cryptology ePrint Archive, Paper [2026/2653](https://eprint.iacr.org/2026/2653), received 26 Oct 2026, metadata updated 29 Oct 2026, CC BY. Listed there as IEEE Symposium on Security and Privacy 2027 (minor revision). Artefact: [doi.org/10.5281/zenodo.22837955](https://doi.org/10.5281/zenodo.22837955) (not opened).
 
 - Opened: 10 Dec 2026. Read the ePrint page and the full text of the PDF. On 11 Dec 2026 the live version list showed one PDF, of 26 Oct 2026, and a metadata update on 29 Oct 2026, so the PDF read is the current one. Passages used here checked again on that day.
 - Taken: the CTGREP method (differential analysis of LLVM IR and Machine IR), the clang versions (14, 18, 20) and the focus on Clang 18 (Section 5.1), the six platforms, the two phases of flag testing (Section 5.2), the eleven passes of its Table 4 and their descriptions (Sections 7.1 and 7.2), the extended flag mitigation and its evaluation per platform (Section 7.3), the effect of missing conditional moves on RISC-V (Section 8.2), the Clangover configurations of its Table 1 (Section 2) (Sections 2 to 9 and Appendices).
@@ -70,7 +70,7 @@ pq-crystals/kyber, commit [9b8d306](https://github.com/pq-crystals/kyber/commit/
 
 ## Code that the corpus mirrors
 
-Every Tier A function was written for this repository. Several of them are one-line idioms that follow a library expression closely, and the table names that code and its licence. Where a function follows code that a paper or a report prints, the table names the S number and the figure or table, and no code beyond the lines printed there was taken.
+Every Tier A function was written for this repository. Several of them are one-line idioms that follow a library expression closely, and the table names that code and its licence. Where a function follows code that a paper or a report prints, the table names the S number and the figure or table, and no code beyond those lines and the code that the row names was taken.
 
 | Function | Follows | Licence of that code | How close |
 |---|---|---|---|
@@ -83,7 +83,7 @@ Every Tier A function was written for this repository. Several of them are one-l
 | `ct_is_zero_mask` | BoringSSL `constant_time_is_zero_w` | Apache-2.0 | same expression |
 | `ct_verify` | Kyber reference `verify` in verify.c | CC0-1.0 OR Apache-2.0 | same loop |
 | `ct_table_scan` | the BearSSL table access as S3 Figure 3(a) prints it | printed in S3 (CC BY-NC-SA 4.0), BearSSL code MIT | the same masked OR of every entry, one word per entry, own form |
-| `ct_csubq` | the Libgcrypt Kyber line that S4 Table 10 prints, which with the subtraction before it is `csubq` of the earlier Kyber reference code (below) | printed in S4 (CC BY), Libgcrypt code LGPL-2.1-or-later and also CC0-1.0 OR Apache-2.0, Kyber `csubq` public domain (CC0) in PQClean | same two lines as `csubq`, in 32 bits |
+| `ct_csubq` | the Libgcrypt Kyber line that S4 Table 10 prints, which with the subtraction before it is `csubq` of the earlier Kyber reference code (below) | printed in S4 (CC BY), Libgcrypt code LGPL-2.1-or-later and also CC0-1.0 OR Apache-2.0, licence of the earlier `csubq` not checked | same two lines as `csubq`, in 32 bits |
 | `ct_frommsg_bits` | Kyber reference `poly_frommsg` at b628ba7 | CC0-1.0 OR Apache-2.0 | same loop body, on 4 bytes instead of 32 |
 | `ct_cmovznz_u64` | HACL\* `cmovznz4` as S1 Figure 5(a) prints it, and karamel `FStar_UInt64_eq_mask` (below) | printed in S1 (CC BY 4.0), karamel Apache 2.0 and MIT | same select expression, the equality mask in its own form |
 | `ct_add128` | the Botan 128-bit helper type as S1 Figure 7 prints it | printed in S1 (CC BY 4.0), Botan code under BSD-2-Clause | same expressions |
@@ -102,7 +102,7 @@ T. Pornin, BearSSL, file src/inner.h, branch master, MIT licence (header of the 
 
 ### Botan and djbsort
 
-Botan is released under the Simplified BSD licence, BSD-2-Clause (Botan README and the Debian copyright file of the botan package, checked on 11 Dec 2026). No Botan code was read beyond the lines that S1 prints in Figures 6(a) and 7.
+Botan is released under the Simplified BSD licence, BSD-2-Clause, as the Botan README states (https://github.com/randombit/botan) and the Debian copyright file of the botan package records (https://tracker.debian.org/media/packages/b/botan/copyright-2.17.3dfsg-2), both read through web search on 11 Dec 2026. No Botan code was read beyond the lines that S1 prints in Figures 6(a) and 7. Mark: **read in part** (the licence statements).
 
 djbsort, file int32/portable4/sort.c of release 20180710, https://sorting.cr.yp.to/djbsort-20180710/int32/portable4/sort.c.html
 
@@ -114,8 +114,8 @@ djbsort, file int32/portable4/sort.c of release 20180710, https://sorting.cr.yp.
 
 - Libgcrypt cipher/cipher-xts.c holds `u64 carry = -(hi >> 63) & 0x87;` under LGPL-2.1-or-later (https://searchfox.org/comm-central/source/third_party/libgcrypt/cipher/cipher-xts.c). The Kyber files of Libgcrypt are under LGPL-2.1-or-later and may also be used under CC0 OR Apache-2.0, the licence of the original code (https://dev.gnupg.org/rCeec1a576dbd080eb54ad7c6027271fe3f71c8847).
 - PQClean ML-DSA-44 is in the public domain, CC0 (https://raw.githubusercontent.com/PQClean/PQClean/master/crypto_sign/ml-dsa-44/clean/LICENSE).
-- The earlier Kyber reference code has `csubq`: `a -= KYBER_Q` and then `a += (a >> 15) & KYBER_Q`, read in PQClean kyber512 as s2n-tls carries it (https://opensource.netapp.com/Active_Data_Connector/1.6/source/aws-sdk-cpp/s2n-tls/pq-crypto/kyber_r2/reduce.c).
-- Opened: 11 Dec 2026, read with the web tools, not fetched into the build. Mark: **read in part** (those lines and the licence headers).
+- The earlier Kyber reference code has `csubq`: `a -= KYBER_Q` and then `a += (a >> 15) & KYBER_Q`, read in PQClean kyber512 as s2n-tls carries it (https://opensource.netapp.com/Active_Data_Connector/1.6/source/aws-sdk-cpp/s2n-tls/pq-crypto/kyber_r2/reduce.c). That page shows no licence, and the licence of this earlier copy was not checked. The Kyber reference code at the pinned commits is under CC0-1.0 OR Apache-2.0 (`config/sources.json`).
+- Opened: 11 Dec 2026, read with the web tools, not fetched into the build. Mark: **read in part** (those lines, and the licence headers where the pages show them).
 
 ### RFC 7748
 
@@ -196,5 +196,5 @@ Valgrind developers, "Memcheck: a memory error detector", sections 4.2.2, 4.5.1 
 
 ## Compiler facts
 
-- `__builtin_ct_select`: proposed for Clang in llvm-project pull request 166703 and described by Trail of Bits on 2 Dec 2025. Checked on 10 Dec 2026 with `__has_builtin` in all four tested compilers: not available. **read in part**.
+- `__builtin_ct_select`: proposed for Clang in llvm-project pull request 166703 (https://github.com/llvm/llvm-project/pull/166703) and described by Trail of Bits on 2 Dec 2025 (https://blog.trailofbits.com/2025/12/02/introducing-constant-time-support-for-llvm-to-protect-cryptographic-code/). Checked on 10 Dec 2026 with `__has_builtin` in all four tested compilers: not available. **read in part**.
 - Clang 23.1.0 release notes: no constant-time builtin mentioned. **read in part**.
