@@ -162,12 +162,24 @@ def _rq2_records():
     return [json.loads(x) for x in path.read_text().splitlines() if x.strip()]
 
 
+def _harness_version():
+    return re.search(r'HARNESS_VERSION = "([^"]+)"', (ROOT / "ctmcu" / "__init__.py").read_text()).group(1)
+
+
+def _stale(recs):
+    """Cells that an older harness version produced."""
+    version = _harness_version()
+    return [x for x in recs if x.get("harness") != version]
+
+
 def g2_matrix_complete_and_valid():
     r = _recompute()
     tail = (r.stdout.strip().splitlines() or ["no output"])
     recs = _rq2_records()
     bad = [x for x in recs if not x.get("valid")]
-    return r.returncode == 0 and not bad, f"{len(recs)} cells, invalid {len(bad)}, recompute: {tail[-1]}"
+    stale = _stale(recs)
+    return r.returncode == 0 and not bad and not stale, (f"{len(recs)} cells, invalid {len(bad)}, from an older "
+                                                         f"harness {len(stale)}, recompute: {tail[-1]}")
 
 
 def g2_d1_d2_consistent():

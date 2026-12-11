@@ -15,8 +15,8 @@ ROOT = Path(__file__).resolve().parent.parent
 CORPUS_INCLUDE = ROOT / "corpus"
 RUNTIME_INCLUDE = ROOT / "runtime" / "include"
 KYBER_FILES = ("poly.c", "ntt.c", "reduce.c", "cbd.c", "fips202.c", "symmetric-shake.c", "verify.c")
-VARIANT_DEFINES = {"plain": [], "asm_barrier": ["CTM_VARIANT_ASM"], "volatile_barrier": ["CTM_VARIANT_VOLATILE"],
-                   "flags_gm": [], "flags_gm_ctgrep": []}
+VARIANT_DEFINES = {"plain": [], "asm_barrier": ["CTM_VARIANT_ASM"], "asm_volatile_barrier": ["CTM_VARIANT_ASM_VOLATILE"],
+                   "volatile_barrier": ["CTM_VARIANT_VOLATILE"], "flags_gm": [], "flags_gm_ctgrep": []}
 # Flag sets from the papers, spelled as there (docs/sources.md, S3 Section V and S4 Section 7.3).
 # The x86 cmov option controls an x86-only pass, so it is passed on x86-64 only.
 GM_X86 = ("-mllvm --x86-cmov-converter=false",)

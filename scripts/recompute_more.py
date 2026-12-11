@@ -169,8 +169,9 @@ def primer_values(cells):
     return values
 
 
-VARIANT_LABEL = {"plain": "plain", "asm_barrier": "empty asm barrier", "volatile_barrier": "volatile barrier",
-                 "flags_gm": "S3 flags", "flags_gm_ctgrep": "S3 and S4 flags"}
+VARIANT_LABEL = {"plain": "plain", "asm_barrier": "empty asm barrier", "asm_volatile_barrier": "empty asm volatile barrier",
+                 "volatile_barrier": "volatile barrier", "flags_gm": "S3 flags", "flags_gm_ctgrep": "S3 and S4 flags"}
+BARRIERS = ("asm_barrier", "asm_volatile_barrier", "volatile_barrier")
 
 
 def _pct(new, old):
@@ -264,13 +265,17 @@ def rq3_outputs(root, cells):
         values[f"rq3_helper_cells_{v}"] = sum(1 for r in prot if r.get("variant") == v and r.get("d2_reachable"))
         values[f"rq3_helper_functions_{v}"] = ", ".join(sorted({f for r in prot if r.get("variant") == v
                                                                 for f in r.get("d2_reachable") or []})) or "none"
-    values["rq3_same_object_flags_gm_flags_gm_ctgrep"] = sum(
-        1 for key in keys if var.get(("flags_gm",) + key) and var.get(("flags_gm_ctgrep",) + key)
-        and var[("flags_gm",) + key].get("object_sha256") == var[("flags_gm_ctgrep",) + key].get("object_sha256"))
+    for va, vb in (("flags_gm", "flags_gm_ctgrep"), ("asm_barrier", "asm_volatile_barrier")):
+        pairs = [(var.get((va,) + key), var.get((vb,) + key)) for key in keys]
+        pairs = [(a, b) for a, b in pairs if a and b]
+        values[f"rq3_same_object_{va}_{vb}"] = sum(1 for a, b in pairs if a.get("object_sha256") == b.get("object_sha256"))
+        values[f"rq3_differ_object_{va}_{vb}"] = len(pairs) - values[f"rq3_same_object_{va}_{vb}"]
+        values[f"rq3_same_verdict_{va}_{vb}"] = sum(1 for a, b in pairs if a.get("d1") == b.get("d1"))
+        values[f"rq3_pairs_{va}_{vb}"] = len(pairs)
     per_fn = {}
     for f in m["functions"]:
         base = sum(viol[("plain", f, p)] for p in m["profiles"])
-        left = max(sum(viol[(v, f, p)] for p in m["profiles"]) for v in ("asm_barrier", "volatile_barrier"))
+        left = max(sum(viol[(v, f, p)] for p in m["profiles"]) for v in BARRIERS if v in m["variants"])
         per_fn[f] = "all removed" if left == 0 else ("none removed" if left == base else "some removed")
     for word in ("all removed", "some removed", "none removed"):
         values["rq3_barrier_functions_" + word.split()[0]] = sum(1 for x in per_fn.values() if x == word)
@@ -286,7 +291,8 @@ def _rq3_markdown(m, variants, viol, v, per_fn):
            "`results/protections.jsonl` (variants). Do not edit by hand.", "",
            f"Functions: the {v['rq3_functions']} Tier A functions with at least one violation in RQ2. Variant cells: "
            f"{v['rq3_cells']}. Invalid: {v['rq3_invalid']}. Cells where D1 and D2 disagree: {v['rq3_inconsistent']}.", "",
-           "Variants: empty asm barrier (`CTM_VARIANT_ASM`), volatile barrier (`CTM_VARIANT_VOLATILE`), S3 flags "
+           "Variants: empty asm barrier (`CTM_VARIANT_ASM`), the same written as `asm volatile` "
+           "(`CTM_VARIANT_ASM_VOLATILE`), volatile barrier (`CTM_VARIANT_VOLATILE`), S3 flags "
            "(`-mllvm --disable-cgp-select2branch=true -mllvm --unswitch-threshold=1 -fno-vectorize`, the x86 cmov "
            "option is left out on these targets) and S3 and S4 flags (adds `-mllvm --disable-select-optimize=true "
            "-mllvm --fast-isel=false`). The barrier sits where each function's source puts `CTM_BARRIER32` or "
@@ -307,7 +313,7 @@ def _rq3_markdown(m, variants, viol, v, per_fn):
                    f"{v[f'rq3_same_object_{var}']} of {total} |")
     out += ["", "## Violating cells per function (of "
             f"{len(m['compilers']) * len(m['levels'])} per profile)", "",
-            "Columns: plain, empty asm barrier, volatile barrier, S3 flags, S3 and S4 flags.", "",
+            "Columns: " + ", ".join(VARIANT_LABEL[v] for v in variants) + ".", "",
             "| Function | " + " | ".join(PROFILE_LABEL[p] for p in m["profiles"]) + " | Barriers |",
             "|---|" + "---|" * len(m["profiles"]) + "---|"]
     for f in m["functions"]:
