@@ -27,6 +27,7 @@ FAULTS = {
     "P20": "the build drops -mno-unaligned-access on the Arm profiles",
     "P21": "D2 does not check that every code byte of the function was decoded",
     "P22": "D3 ignores a Memcheck error of another kind when the cell also has a report",
+    "P23": "D3 ignores the exit status and a fatal signal when the cell has a report",
 }
 
 

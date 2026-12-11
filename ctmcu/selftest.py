@@ -246,6 +246,19 @@ tst_bad:
     mov eax, esi
     ret
     .size tst_bad, . - tst_bad
+/* tst_branch_crash branches on the secret and then stops on an undefined instruction,
+   which ends the program with a fatal signal. */
+    .globl tst_branch_crash
+    .type tst_branch_crash, @function
+tst_branch_crash:
+    test edi, edi
+    je 1f
+    mov eax, esi
+    ud2
+1:
+    mov eax, edx
+    ud2
+    .size tst_branch_crash, . - tst_branch_crash
     .section .note.GNU-stack,"",@progbits
 """
 
@@ -253,7 +266,8 @@ tst_bad:
 def check_d3_other_errors():
     """A Memcheck error of another kind must make a D3 cell an error, also when the cell
     has a report on the secret: an invalid read with a branch on the secret, the same read
-    without a branch, and the branch alone, which must stay flagged."""
+    without a branch, and the branch alone, which must stay flagged. A fatal signal after
+    a branch on the secret must make the cell an error as well."""
     prof = PROFILES["x86_64"]
     bad = []
     with tempfile.TemporaryDirectory() as tmp:
@@ -264,11 +278,12 @@ def check_d3_other_errors():
         ctl = Path(tmp) / "controls.o"
         build.assemble(prof, ROOT / prof.asm_source, ctl)
         for name, objs, want in (("tst_branch_bad", [obj], "error"), ("tst_bad", [obj], "error"),
-                                 ("ctl_secret_branch", [ctl], "flagged")):
+                                 ("tst_branch_crash", [obj], "error"), ("ctl_secret_branch", [ctl], "flagged")):
             fn = Function(name, SELECT_PARAMS, "u32", ref_select, "self-test", "@selftest", tier="control")
             r = native.run_d3(fn, objs, tmp)
-            if r["d3"] != want or r["d3_output_mismatches"]:
-                bad.append(f"{name}: D3 {r['d3']} instead of {want}, counts {r['d3_report_counts']}")
+            if r["d3"] != want or (want != "error" and r["d3_output_mismatches"]):
+                bad.append(f"{name}: D3 {r['d3']} instead of {want}, counts {r['d3_report_counts']}, "
+                           f"exit {r['d3_exit']}")
     return not bad, bad
 
 

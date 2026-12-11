@@ -232,7 +232,9 @@ def run(spec, workdir=None, d3=False):
             from . import native
             record.update(native.run_d3(BY_NAME[spec["function"]], objects, work))
             if record["d3"] == "error":
-                record["valid_reason"] = "memcheck reported an error of another kind"
+                record["valid_reason"] = "memcheck reported an error of another kind, a fatal signal or an odd exit"
+            elif record["d3_output_mismatches"]:
+                record["valid_reason"] = "the native run under memcheck gave wrong outputs"
     out = dict(spec)
     out["cell_id"] = cell_id(spec)
     out["harness"] = HARNESS_VERSION
@@ -243,5 +245,5 @@ def run(spec, workdir=None, d3=False):
     out["valid"] = (record.get("cc1_checked", True) and not record["isa_problems"]
                     and not record["output_mismatches"] and record["d1"] != "error"
                     and record["outputs_checked"] > 0 and not record["globalisel_fallback"]
-                    and record.get("d3") != "error")
+                    and record.get("d3") != "error" and not record.get("d3_output_mismatches"))
     return out

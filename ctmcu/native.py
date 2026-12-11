@@ -7,13 +7,15 @@ value of size N"), S11 sections 4.2.2 and 4.5.1, the ctgrind method of S1 refere
 and S2. A conditional move on the secret is not reported: Memcheck passes the undefined
 state on to the result instead (control ctl_cmov_select). Memcheck writes its errors as
 XML, and D3 sorts them by kind. Any error of another kind, such as an invalid read,
-makes the cell an error, also when the cell has a report, so that no verdict hides one.
+makes the cell an error, also when the cell has a report, and so do a fatal signal and an
+exit status that does not match the errors, so that no verdict hides one.
 
-Valgrind runs from the pinned paths of config/toolchains.json and must report the pinned
-version. The driver around the function is built with the system C library and linker,
+Valgrind runs from the pinned paths of config/toolchains.json, in the work directory and
+with only PATH and HOME (the work directory) set, so that no VALGRIND_OPTS or .valgrindrc
+applies. It must report the pinned version, and its XML must show exactly the options that
+D3 passed. The driver around the function is built with the system C library and linker,
 which are not pinned. The function under test is the object of the cell.
 """
-import re
 import subprocess
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -77,7 +79,6 @@ def _driver_source(function, runs):
     return "\n".join(lines)
 
 
-ERR = re.compile(r"(Conditional jump or move depends on uninitialised value|Use of uninitialised value of size)")
 # Memcheck's XML names of the two kinds that D3 reports
 KINDS = {"UninitCondition": "conditional", "UninitValue": "value"}
 
@@ -91,19 +92,21 @@ def valgrind_version():
                           check=True).stdout.strip()
 
 
-def _errors(xml_path):
-    """(kind, message, address, function) for every error in Memcheck's XML output, in
-    the order Memcheck reported them. Memcheck reports an error once per place and call
+def _xml(xml_path):
+    """The errors in Memcheck's XML output as (kind, message, address, function), in the
+    order Memcheck reported them, the options that Valgrind ran with, and whether the
+    program ended on a fatal signal. Memcheck reports an error once per place and call
     stack, so a repeated error is one entry."""
     root = ET.parse(xml_path).getroot()
-    out = []
+    errors = []
     for e in root.iter("error"):
         what = e.findtext("what") or e.findtext("xwhat/text") or ""
         frame = e.find("stack/frame")
         ip = frame.findtext("ip") if frame is not None else "?"
         fn = (frame.findtext("fn") if frame is not None else None) or "???"
-        out.append((e.findtext("kind"), what, ip, fn))
-    return out
+        errors.append((e.findtext("kind"), what, ip, fn))
+    options = [a.text for a in root.findall("args/vargv/arg")]
+    return errors, options, root.find("fatal_signal") is not None
 
 
 def run_d3(function, objects, workdir):
@@ -121,16 +124,16 @@ def run_d3(function, objects, workdir):
     if version != _tool("memcheck")["version"]:
         raise build.BuildError(f"Valgrind reports {version}, pinned is {_tool('memcheck')['version']}")
     xml_path = work / f"d3_{function.name}.xml"
-    vg = subprocess.run([_tool("valgrind")["path"], "--tool=memcheck", "-q", "--error-exitcode=99", "--xml=yes",
-                         f"--xml-file={xml_path}", str(exe)], capture_output=True, text=True, timeout=600)
-    errors = _errors(xml_path)
+    options = ["--tool=memcheck", "-q", "--error-exitcode=99", "--xml=yes", f"--xml-file={xml_path}"]
+    vg = subprocess.run([_tool("valgrind")["path"], *options, str(exe)], capture_output=True, text=True,
+                        timeout=600, cwd=work, env={"PATH": "/usr/bin:/bin", "HOME": str(work)})
+    errors, ran_with, fatal = _xml(xml_path)
+    if ran_with != options:
+        raise build.BuildError(f"Valgrind ran with {ran_with}, not with {options}")
     reports, others = [], []
     for kind, what, ip, fn in errors:
-        if kind in KINDS:
-            # keep the message, the address and the function, as in Memcheck's text output
-            reports.append((KINDS[kind], f"{ERR.search(what).group(1)} at {ip} in {fn}"))
-        else:
-            others.append(f"{what} at {ip} in {fn}")
+        # keep the message as Memcheck gives it, the address and the function
+        (reports if kind in KINDS else others).append((KINDS.get(kind), f"{what} at {ip} in {fn}"))
     outputs = vg.stdout.splitlines()
     mismatches = 0
     idx = 0
@@ -146,14 +149,17 @@ def run_d3(function, objects, workdir):
                 if idx >= len(outputs) or outputs[idx] != want:
                     mismatches += 1
                 idx += 1
-    # Memcheck exits with 99 on any error. An error of another kind makes the cell an error,
-    # and so does an exit status without any error in the XML output.
+    # Memcheck exits with 99 when it found an error and with 0 otherwise. An error of another
+    # kind makes the cell an error, and so do a fatal signal and any other exit status.
+    exit_ok = vg.returncode == (99 if errors else 0) and not fatal
     if others and not planted("P22"):
+        verdict = "error"
+    elif not exit_ok and (not reports or not planted("P23")):
         verdict = "error"
     elif reports:
         verdict = "flagged"
     else:
-        verdict = "clean" if vg.returncode == 0 else "error"
+        verdict = "clean"
     return {
         "d3": verdict,
         "d3_valgrind": version,
@@ -162,7 +168,8 @@ def run_d3(function, objects, workdir):
         # secret used as an address or a jump target, and errors of any other kind
         "d3_report_counts": {"conditional": sum(1 for k, _ in reports if k == "conditional"),
                              "value": sum(1 for k, _ in reports if k == "value"), "other": len(others)},
-        "d3_other_errors": sorted(set(others))[:10],
+        "d3_other_errors": sorted({text for _, text in others})[:10],
+        "d3_fatal_signal": fatal,
         "d3_exit": vg.returncode,
         "d3_output_mismatches": mismatches,
         "d3_runs": len(runs),

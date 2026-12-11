@@ -153,7 +153,8 @@ def run(specs, path, budget_s=480, workers=2):
 def compare(specs, path_a, path_b, keys=("object_sha256", "objects_sha256", "runtime_sha256", "harness", "d1",
                                          "d1_divergence", "insns_min", "insns_max", "d2_candidates", "d2_not_executed",
                                          "valid", "consistent", "d3", "d3_reports", "d3_report_counts",
-                                         "d3_other_errors", "d3_valgrind")):
+                                         "d3_other_errors", "d3_valgrind", "d3_exit", "d3_output_mismatches",
+                                         "d3_fatal_signal")):
     a, b = load(path_a), load(path_b)
     diffs = []
     for s in specs:

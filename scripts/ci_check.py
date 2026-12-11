@@ -29,7 +29,7 @@ SELFTESTS = ["controls_verdicts", "controls_outputs", "controls_d2", "controls_d
              "d3_other_errors"]
 KEYS = ("object_sha256", "objects_sha256", "runtime_sha256", "harness", "d1", "d1_divergence", "insns_min",
         "insns_max", "d2_candidates", "d2_not_executed", "valid", "consistent", "d3", "d3_reports", "d3_report_counts",
-        "d3_other_errors", "d3_valgrind")
+        "d3_other_errors", "d3_valgrind", "d3_exit", "d3_output_mismatches", "d3_fatal_signal")
 
 
 def committed(path):
