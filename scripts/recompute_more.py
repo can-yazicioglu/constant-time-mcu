@@ -361,7 +361,9 @@ def _markdown(rows, v, index, matrix, cases):
            f"(`{PRE}`) and after it (`{POST}`). Cells: {v['rq1_cells']}. Invalid: {v['rq1_invalid']}. "
            f"Cells where D1 and D2 disagree: {v['rq1_inconsistent']}. On x86-64, D1 and D3 give the same "
            f"verdict in {v['rq1_d1_d3_agree']} of {v['rq1_x86_cells']} cells.", "",
-           "## Expectations written before the detector ran", "",
+           "## Expected results and observed verdicts", "",
+           "E1 to E8 were written before any detector ran, E9 and E10 before their own cells ran. E8 and E10 to E13 "
+           "carry no expectation. E11 to E13 were added after a review round had reported their result.", "",
            "| Id | Code | Target | Compilers | Flag sets | Expected | Source | Observed | Result |",
            "|---|---|---|---|---|---|---|---|---|"]
     for x in rows:
