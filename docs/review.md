@@ -156,6 +156,10 @@ Round 5 reported no wrong number, verdict or statement about a paper. Each revie
 - **R5-15.** The background notes cited S1 Section 4.2 for what S1 measures, where the scope is in Section 3, and named `fiat_p256_point_add` for Section 6.4, which names it only in Appendix A.3.3. Both are corrected.
 - **R5-16.** Smaller corrections: the README now lists E2 among the reproduced expectations and says that the D3 driver is not pinned, the pins are described as those of every cell build and the top-level headers, R3-7 and R4-3 are worded exactly, the note of `ctl_it_select` and the comment of `config/expected_controls.json` say what the history shows, and [sources.md](sources.md) marks the S2 artefact as not opened and names the sections and figures taken from S1 and S3.
 
+### Found while fixing
+
+- The gate 6 check that every README key is named in [claims.md](claims.md) read only keys that start with `rq` or `primer`, so it failed on the new keys `runs_min` and `runs_max` although claims row 41 names them. It now reads every key that the table names.
+
 ### Effect on the results
 
 All three matrices were run again with harness 0.5.0. In every cell, the object code and the D1, D2 consistency, D3 and validity verdicts are unchanged. The D3 reports of the <!--c:rq1_d3_flagged_cells-->36<!--/c--> flagged RQ1 cells now carry Memcheck's full messages. No cell ended on a fatal signal.
