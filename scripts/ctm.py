@@ -51,6 +51,9 @@ def main(argv):
         if problem:
             print(f"{problem}\n{usage}")
             return 2
+        if any(e.startswith(("-D", "-U", "-I", "-include")) for e in extra):
+            print(f"--extra takes compiler options of the cell, not defines or include paths: the variant sets them\n{usage}")
+            return 2
         spec = {"function": args[0], "profile": args[1], "compiler": args[2], "level": args[3],
                 "variant": args[4] if len(args) == 5 else "plain", "extra": extra}
         if code:
@@ -61,7 +64,7 @@ def main(argv):
         from ctmcu.build import BuildError
         try:
             lines = disasm.listing(spec)
-        except BuildError as exc:
+        except (BuildError, RuntimeError) as exc:
             # for example a control that is written for other profiles, or an extra option
             # that changes the cell
             print(f"cannot show this cell: {str(exc).strip().splitlines()[0]}")
