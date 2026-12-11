@@ -43,4 +43,16 @@ ctl_public_branch:
     xor eax, 1
     ret
     .size ctl_public_branch, . - ctl_public_branch
+
+/* ctl_cmov_select(bit, a, b) returns a when bit is not zero, otherwise b, with a
+   conditional move and no branch. The executed instructions do not depend on bit, and
+   memcheck passes the undefined state of bit on to the result without a report. */
+    .globl ctl_cmov_select
+    .type ctl_cmov_select, @function
+ctl_cmov_select:
+    mov eax, edx
+    test edi, edi
+    cmovne eax, esi
+    ret
+    .size ctl_cmov_select, . - ctl_cmov_select
     .section .note.GNU-stack,"",@progbits

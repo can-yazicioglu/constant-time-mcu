@@ -19,10 +19,10 @@ SMOKE_PROFILES = ("m0plus", "m4", "m33", "rv32imc")
 
 
 def _controls_for(profile):
-    names = [c.name for c in CONTROLS if c.name != "ctl_it_select"]
-    if profile in EXPECTED["controls"]["ctl_it_select"]["profiles"]:
-        names.append("ctl_it_select")
-    return names
+    """The controls that run on a profile: all, except those whose expectation names
+    other profiles (the IT controls run on the Cortex-M4 and the Cortex-M33 only)."""
+    return [c.name for c in CONTROLS
+            if profile in EXPECTED["controls"][c.name].get("profiles", EXPECTED["profiles"])]
 
 
 def _run_controls():

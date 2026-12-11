@@ -1,5 +1,5 @@
 {
-  "comment": "Expected verdicts for the controls, written on 10 Dec 2026 before any detector existed. They hold for every profile and every compiler, because the controls are hand-written assembly.",
+  "comment": "Expected verdicts for the controls, written on 10 Dec 2026 before any detector existed, except ctl_it_return and ctl_cmov_select, added on 11 Dec 2026 (see their notes). They hold for every profile and every compiler, because the controls are written directly in assembly.",
   "profiles": [
     "m0plus",
     "m4",
@@ -36,6 +36,27 @@
       "d2_candidates": 0,
       "outputs_matches_reference": true,
       "note": "Added on 10 Dec 2026, after a probe showed that Unicorn does not call its code hook for an IT-block instruction whose condition fails, and before the harness existed. The expected verdict follows from the architecture: such an instruction is fetched and behaves as a no-op, so the address sequence does not depend on the condition."
+    },
+    "ctl_it_return": {
+      "profiles": [
+        "m4",
+        "m33"
+      ],
+      "d1": "violation",
+      "d2_candidates_at_least": 1,
+      "d2_explains_divergence": true,
+      "outputs_matches_reference": true,
+      "note": "Added on 11 Dec 2026 after a review round, before the control ran: an IT block whose last instruction returns when the secret bit is set. The instruction sequence depends on the bit, and D2 must list the conditional return."
+    },
+    "ctl_cmov_select": {
+      "profiles": [
+        "x86_64"
+      ],
+      "d1": "clean",
+      "d2_candidates": 0,
+      "d3_x86_64": "clean",
+      "outputs_matches_reference": true,
+      "note": "Added on 11 Dec 2026 after a review round, to record a limit of D3. Before the control was written, a short test with Valgrind 3.22.0 gave no report for a cmov whose condition was undefined: memcheck passes the undefined state on to the result. The executed instructions do not depend on the bit, so D1 is clean as well."
     }
   }
 }

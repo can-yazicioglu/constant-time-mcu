@@ -180,6 +180,8 @@ CONTROLS = (
     Function("ctl_public_branch", (Param("s", "u32", S), Param("n", "u32", P, value=7)), "u32",
              ref_public_branch, "control", "@asm", tier="control"),
     Function("ctl_it_select", SELECT_PARAMS, "u32", ref_select, "control", "controls/arm_it.S", tier="control"),
+    Function("ctl_it_return", SELECT_PARAMS, "u32", ref_select, "control", "controls/arm_it.S", tier="control"),
+    Function("ctl_cmov_select", SELECT_PARAMS, "u32", ref_select, "control", "controls/x86_64.S", tier="control"),
 )
 
 TIER_A = (
