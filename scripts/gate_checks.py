@@ -217,7 +217,9 @@ def g3_cases_complete_and_valid():
                              "print(len(matrix.case_specs()))"])
     want = int(r.stdout.strip() or -1)
     bad = [x for x in recs if not x.get("valid") or x.get("output_mismatches") or x.get("d3_output_mismatches")]
-    return len(recs) == want and not bad, f"{len(recs)} of {want} cells, invalid or with wrong outputs: {len(bad)}"
+    stale = _stale(recs)
+    return len(recs) == want and not bad and not stale, (f"{len(recs)} of {want} cells, invalid or with wrong outputs: "
+                                                         f"{len(bad)}, from an older harness: {len(stale)}")
 
 
 def g3_consistent_and_real_flags():
@@ -285,8 +287,10 @@ def g4_protections_complete_and_valid():
     recs = _rq3_records()
     bad = [x for x in recs if not x.get("valid") or not x.get("consistent") or x.get("isa_problems")
            or not x.get("cc1_checked")]
-    ok = v["rq3_present"] == v["rq3_expected_cells"] == len(recs) and not bad
-    return ok, f"{len(recs)} of {v['rq3_expected_cells']} cells, invalid, inconsistent or with unexpected flags: {len(bad)}"
+    stale = _stale(recs)
+    ok = v["rq3_present"] == v["rq3_expected_cells"] == len(recs) and not bad and not stale
+    return ok, (f"{len(recs)} of {v['rq3_expected_cells']} cells, invalid, inconsistent or with unexpected flags: "
+                f"{len(bad)}, from an older harness: {len(stale)}")
 
 
 def g4_functions_are_the_breaking_ones():
@@ -300,7 +304,8 @@ def g4_functions_are_the_breaking_ones():
 FLAG_OPTIONS = {"flags_gm": ["--disable-cgp-select2branch=true", "--unswitch-threshold=1"],
                 "flags_gm_ctgrep": ["--disable-cgp-select2branch=true", "--unswitch-threshold=1",
                                     "--disable-select-optimize=true", "--fast-isel=false"]}
-DEFINES = {"asm_barrier": "CTM_VARIANT_ASM", "volatile_barrier": "CTM_VARIANT_VOLATILE"}
+DEFINES = {"asm_barrier": "CTM_VARIANT_ASM", "asm_volatile_barrier": "CTM_VARIANT_ASM_VOLATILE",
+           "volatile_barrier": "CTM_VARIANT_VOLATILE"}
 
 
 def g4_variants_reach_the_compiler():

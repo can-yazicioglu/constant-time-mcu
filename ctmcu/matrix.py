@@ -8,7 +8,7 @@ import time
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
 
-from . import cell
+from . import HARNESS_VERSION, cell
 
 ROOT = Path(__file__).resolve().parent.parent
 SPEC_KEYS = ("function", "code", "profile", "compiler", "level", "variant", "extra")
@@ -116,7 +116,8 @@ def write_sorted(path, recs):
 
 def run(specs, path, budget_s=480, workers=2):
     done = load(path)
-    todo = [s for s in specs if cell.cell_id(s) not in done]
+    # a cell logged by another harness version is run again
+    todo = [s for s in specs if cell.cell_id(s) not in done or done[cell.cell_id(s)].get("harness") != HARNESS_VERSION]
     start = time.time()
     finished = 0
     with ProcessPoolExecutor(max_workers=workers) as pool:
@@ -137,14 +138,17 @@ def run(specs, path, budget_s=480, workers=2):
                     if s is not None:
                         pending.add(pool.submit(_work, s))
                 break
+    # keep only the cells of the current specification, so that a changed matrix leaves no stale cell
+    wanted = {cell.cell_id(s) for s in specs}
+    done = {cid: r for cid, r in done.items() if cid in wanted}
     write_sorted(path, done)
-    missing = sum(1 for s in specs if cell.cell_id(s) not in done)
+    missing = sum(1 for s in specs if cell.cell_id(s) not in done or done[cell.cell_id(s)].get("harness") != HARNESS_VERSION)
     return finished, missing, round(time.time() - start, 1)
 
 
-def compare(specs, path_a, path_b, keys=("object_sha256", "d1", "d1_divergence", "insns_min", "insns_max",
-                                         "d2_candidates", "d2_not_executed", "valid", "consistent", "d3",
-                                         "d3_reports")):
+def compare(specs, path_a, path_b, keys=("object_sha256", "objects_sha256", "runtime_sha256", "harness", "d1",
+                                         "d1_divergence", "insns_min", "insns_max", "d2_candidates", "d2_not_executed",
+                                         "valid", "consistent", "d3", "d3_reports", "d3_report_counts")):
     a, b = load(path_a), load(path_b)
     diffs = []
     for s in specs:
@@ -162,8 +166,7 @@ def compare(specs, path_a, path_b, keys=("object_sha256", "d1", "d1_divergence",
 def release_cases(private_path, public_path):
     """Copy the RQ1 results to results/ only if the post-fix code shows no violation in any
     cell, neither in D1 nor in D3. Otherwise stop: a violation there would be a finding that
-    is not in any source, and it stays private until the maintainers have been told and
-    have answered."""
+    is not in any source, and the results then stay in private/ and are not published."""
     recs = load(private_path)
     current = [r for r in recs.values() if r.get("code") == CODES[1]
                and (r.get("d1") != "clean" or r.get("d3") == "flagged")]
