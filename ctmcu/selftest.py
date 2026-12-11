@@ -10,7 +10,7 @@ import tempfile
 from pathlib import Path
 
 from . import build, cell, emulate, inputs, native, static, toolchains
-from .functions import BY_NAME, CONTROLS, TIER_A
+from .functions import BY_NAME, CONTROLS, SELECT_PARAMS, TIER_A, Function, ref_select
 from .profiles import PROFILES
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -217,6 +217,61 @@ ctl_undecodable:
     return ok, [] if ok else [f"undecodable instruction not reported: {d2['isa_problems']}"]
 
 
+D3_OTHER_ERRORS = """    .intel_syntax noprefix
+    .text
+/* tst_branch_bad branches on the secret, like ctl_secret_branch, and also reads 4096
+   bytes below the stack pointer, which Memcheck reports as an invalid read. */
+    .globl tst_branch_bad
+    .type tst_branch_bad, @function
+tst_branch_bad:
+    mov ecx, dword ptr [rsp - 4096]
+    test edi, edi
+    je 1f
+    mov eax, esi
+    ret
+1:
+    mov eax, edx
+    ret
+    .size tst_branch_bad, . - tst_branch_bad
+/* tst_bad selects without a branch, like ctl_branchless_select, with the same read. */
+    .globl tst_bad
+    .type tst_bad, @function
+tst_bad:
+    mov ecx, dword ptr [rsp - 4096]
+    mov eax, edi
+    neg eax
+    xor esi, edx
+    and esi, eax
+    xor esi, edx
+    mov eax, esi
+    ret
+    .size tst_bad, . - tst_bad
+    .section .note.GNU-stack,"",@progbits
+"""
+
+
+def check_d3_other_errors():
+    """A Memcheck error of another kind must make a D3 cell an error, also when the cell
+    has a report on the secret: an invalid read with a branch on the secret, the same read
+    without a branch, and the branch alone, which must stay flagged."""
+    prof = PROFILES["x86_64"]
+    bad = []
+    with tempfile.TemporaryDirectory() as tmp:
+        asm = Path(tmp) / "d3_other.S"
+        asm.write_text(D3_OTHER_ERRORS)
+        obj = Path(tmp) / "d3_other.o"
+        build.assemble(prof, asm, obj)
+        ctl = Path(tmp) / "controls.o"
+        build.assemble(prof, ROOT / prof.asm_source, ctl)
+        for name, objs, want in (("tst_branch_bad", [obj], "error"), ("tst_bad", [obj], "error"),
+                                 ("ctl_secret_branch", [ctl], "flagged")):
+            fn = Function(name, SELECT_PARAMS, "u32", ref_select, "self-test", "@selftest", tier="control")
+            r = native.run_d3(fn, objs, tmp)
+            if r["d3"] != want or r["d3_output_mismatches"]:
+                bad.append(f"{name}: D3 {r['d3']} instead of {want}, counts {r['d3_report_counts']}")
+    return not bad, bad
+
+
 def check_literal_pool():
     """A literal pool inside Arm code must not be decoded as instructions. This cell has
     one right after the function (found in the first matrix run)."""
@@ -240,6 +295,7 @@ CHECKS = {
     "m0_model_runs_it": check_m0_model_runs_it,
     "globalisel_fallback_seen": check_globalisel_fallback_seen,
     "undecodable_code": check_undecodable_code,
+    "d3_other_errors": check_d3_other_errors,
     "literal_pool": check_literal_pool,
 }
 

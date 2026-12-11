@@ -1,16 +1,24 @@
 """D3, the native cross-check for x86-64 cells. The function runs natively under
-Valgrind's memcheck. Secret inputs are marked undefined with the memcheck client
-request, so memcheck reports a conditional jump that depends on them, and a memory
-address formed from them (S11 sections 4.2.2 and 4.5.1, the ctgrind method of S1
-reference 25 and S2). A conditional move on the secret is not reported: memcheck passes
-the undefinedness on to the result instead. Any other memcheck error makes the cell an
-error, so that a clean verdict never hides one.
+Valgrind's Memcheck. Secret inputs are marked undefined with the Memcheck client
+request, so Memcheck reports a conditional jump that depends on them ("Conditional jump
+or move depends on uninitialised value(s)") and a value formed from them that is used
+as a memory address or as the target of an indirect jump or call ("Use of uninitialised
+value of size N"), S11 sections 4.2.2 and 4.5.1, the ctgrind method of S1 reference 25
+and S2. A conditional move on the secret is not reported: Memcheck passes the undefined
+state on to the result instead (control ctl_cmov_select). Memcheck writes its errors as
+XML, and D3 sorts them by kind. Any error of another kind, such as an invalid read,
+makes the cell an error, also when the cell has a report, so that no verdict hides one.
+
+Valgrind runs from the pinned paths of config/toolchains.json and must report the pinned
+version. The driver around the function is built with the system C library and linker,
+which are not pinned. The function under test is the object of the cell.
 """
 import re
 import subprocess
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from . import build
+from . import build, toolchains
 from .inputs import generate
 from .plant import planted
 
@@ -22,7 +30,7 @@ DRIVER_CC = "/usr/lib/llvm-18/bin/clang"
 
 
 def _driver_source(function, runs):
-    lines = ["#include <stdint.h>", "#include <stdio.h>", "#include <valgrind/memcheck.h>", ""]
+    lines = ["#include <stdint.h>", "#include <stdio.h>", f'#include "{_tool("memcheck.h")["path"]}"', ""]
     proto = []
     for p in function.params:
         if p.kind == "buf":
@@ -70,10 +78,32 @@ def _driver_source(function, runs):
 
 
 ERR = re.compile(r"(Conditional jump or move depends on uninitialised value|Use of uninitialised value of size)")
+# Memcheck's XML names of the two kinds that D3 reports
+KINDS = {"UninitCondition": "conditional", "UninitValue": "value"}
+
+
+def _tool(name):
+    return toolchains.tools()[name]
 
 
 def valgrind_version():
-    return subprocess.run(["valgrind", "--version"], capture_output=True, text=True, check=True).stdout.strip()
+    return subprocess.run([_tool("valgrind")["path"], "--version"], capture_output=True, text=True,
+                          check=True).stdout.strip()
+
+
+def _errors(xml_path):
+    """(kind, message, address, function) for every error in Memcheck's XML output, in
+    the order Memcheck reported them. Memcheck reports an error once per place and call
+    stack, so a repeated error is one entry."""
+    root = ET.parse(xml_path).getroot()
+    out = []
+    for e in root.iter("error"):
+        what = e.findtext("what") or e.findtext("xwhat/text") or ""
+        frame = e.find("stack/frame")
+        ip = frame.findtext("ip") if frame is not None else "?"
+        fn = (frame.findtext("fn") if frame is not None else None) or "???"
+        out.append((e.findtext("kind"), what, ip, fn))
+    return out
 
 
 def run_d3(function, objects, workdir):
@@ -87,17 +117,20 @@ def run_d3(function, objects, workdir):
                        capture_output=True, text=True)
     if r.returncode != 0:
         raise build.BuildError(f"D3 driver build failed: {r.stderr[-1500:]}")
-    vg = subprocess.run(["valgrind", "--tool=memcheck", "-q", "--error-exitcode=99", str(exe)],
-                        capture_output=True, text=True, timeout=600)
-    reports = []
-    lines = vg.stderr.splitlines()
-    for i, line in enumerate(lines):
-        if ERR.search(line):
-            where = next((ln for ln in lines[i + 1:i + 3] if " at 0x" in ln or " by 0x" in ln), "")
-            # keep the address and the function, drop the process id and the temporary path
-            m = re.search(r"(?:at|by) (0x[0-9A-Fa-f]+): (\S+)", where)
-            reports.append(f"{ERR.search(line).group(1)} at {m.group(1)} in {m.group(2)}" if m
-                           else ERR.search(line).group(1))
+    version = valgrind_version()
+    if version != _tool("memcheck")["version"]:
+        raise build.BuildError(f"Valgrind reports {version}, pinned is {_tool('memcheck')['version']}")
+    xml_path = work / f"d3_{function.name}.xml"
+    vg = subprocess.run([_tool("valgrind")["path"], "--tool=memcheck", "-q", "--error-exitcode=99", "--xml=yes",
+                         f"--xml-file={xml_path}", str(exe)], capture_output=True, text=True, timeout=600)
+    errors = _errors(xml_path)
+    reports, others = [], []
+    for kind, what, ip, fn in errors:
+        if kind in KINDS:
+            # keep the message, the address and the function, as in Memcheck's text output
+            reports.append((KINDS[kind], f"{ERR.search(what).group(1)} at {ip} in {fn}"))
+        else:
+            others.append(f"{what} at {ip} in {fn}")
     outputs = vg.stdout.splitlines()
     mismatches = 0
     idx = 0
@@ -113,16 +146,23 @@ def run_d3(function, objects, workdir):
                 if idx >= len(outputs) or outputs[idx] != want:
                     mismatches += 1
                 idx += 1
-    # memcheck exits with 99 on any error. An exit without one of the two reports above
-    # means an error of another kind, for example an invalid read.
-    verdict = "flagged" if reports else ("clean" if vg.returncode == 0 else "error")
+    # Memcheck exits with 99 on any error. An error of another kind makes the cell an error,
+    # and so does an exit status without any error in the XML output.
+    if others and not planted("P22"):
+        verdict = "error"
+    elif reports:
+        verdict = "flagged"
+    else:
+        verdict = "clean" if vg.returncode == 0 else "error"
     return {
         "d3": verdict,
-        "d3_valgrind": valgrind_version(),
-        "d3_reports": sorted(set(reports))[:10],
-        # every report, by kind: a decision on the secret, or the secret used to form an address
-        "d3_report_counts": {"conditional": sum(1 for r in reports if r.startswith("Conditional jump")),
-                             "address": sum(1 for r in reports if r.startswith("Use of uninitialised value"))},
+        "d3_valgrind": version,
+        "d3_reports": sorted({text for _, text in reports})[:10],
+        # every report, by kind: a conditional jump on the secret, a value formed from the
+        # secret used as an address or a jump target, and errors of any other kind
+        "d3_report_counts": {"conditional": sum(1 for k, _ in reports if k == "conditional"),
+                             "value": sum(1 for k, _ in reports if k == "value"), "other": len(others)},
+        "d3_other_errors": sorted(set(others))[:10],
         "d3_exit": vg.returncode,
         "d3_output_mismatches": mismatches,
         "d3_runs": len(runs),

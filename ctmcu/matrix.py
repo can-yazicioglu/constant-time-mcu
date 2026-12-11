@@ -93,7 +93,8 @@ def _work(spec):
         return _sanitise(cell.run(spec, d3=spec["profile"] == "x86_64"))
     except Exception as exc:  # a failed build or run is recorded, never dropped
         out = dict(spec)
-        out.update({"cell_id": cell.cell_id(spec), "valid": False, "d1": "error", "error": repr(exc)[:500]})
+        out.update({"cell_id": cell.cell_id(spec), "harness": HARNESS_VERSION, "valid": False, "d1": "error",
+                    "error": repr(exc)[:500]})
         return out
 
 
@@ -149,7 +150,8 @@ def run(specs, path, budget_s=480, workers=2):
 
 def compare(specs, path_a, path_b, keys=("object_sha256", "objects_sha256", "runtime_sha256", "harness", "d1",
                                          "d1_divergence", "insns_min", "insns_max", "d2_candidates", "d2_not_executed",
-                                         "valid", "consistent", "d3", "d3_reports", "d3_report_counts")):
+                                         "valid", "consistent", "d3", "d3_reports", "d3_report_counts",
+                                         "d3_other_errors", "d3_valgrind")):
     a, b = load(path_a), load(path_b)
     diffs = []
     for s in specs:

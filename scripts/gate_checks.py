@@ -101,6 +101,7 @@ PLANTED_PREDICTIONS = {
     "P11": "controls_outputs", "P12": "determinism", "P13": "literal_pool",
     "P17": "controls_d3", "P18": "isa_m0plus", "P19": "globalisel_fallback_seen", "P20": "smoke_flags",
     "P21": "undecodable_code",
+    "P22": "d3_other_errors",
 }
 
 
