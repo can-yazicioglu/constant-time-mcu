@@ -112,7 +112,7 @@ djbsort, file int32/portable4/sort.c of release 20180710, https://sorting.cr.yp.
 
 ### Libgcrypt, PQClean and the earlier Kyber reference code
 
-- Libgcrypt cipher/cipher-xts.c holds `u64 carry = -(hi >> 63) & 0x87;` under LGPL-2.1-or-later (https://searchfox.org/comm-central/source/third_party/libgcrypt/cipher/cipher-xts.c). The Kyber files of Libgcrypt are under LGPL-2.1-or-later and may also be used under CC0 OR Apache-2.0, the licence of the original code (https://dev.gnupg.org/rCeec1a576dbd080eb54ad7c6027271fe3f71c8847).
+- Libgcrypt cipher/cipher-xts.c holds `u64 carry = -(hi >> 63) & 0x87;` under LGPL-2.1-or-later (https://searchfox.org/comm-central/source/third_party/libgcrypt/cipher/cipher-xts.c). The Kyber files of Libgcrypt are under LGPL-2.1-or-later and may also be used under CC0 OR Apache-2.0, the licence of the original code (https://dev.gnupg.org/rCeec1a576dbd080eb54ad7c6027271fe3f71c8847?diff=1, the view that shows the changed file headers).
 - PQClean ML-DSA-44 is in the public domain, CC0 (https://raw.githubusercontent.com/PQClean/PQClean/master/crypto_sign/ml-dsa-44/clean/LICENSE).
 - The earlier Kyber reference code has `csubq`: `a -= KYBER_Q` and then `a += (a >> 15) & KYBER_Q`, read in PQClean kyber512 as s2n-tls carries it (https://opensource.netapp.com/Active_Data_Connector/1.6/source/aws-sdk-cpp/s2n-tls/pq-crypto/kyber_r2/reduce.c). That page shows no licence, and the licence of this earlier copy was not checked. The Kyber reference code at the pinned commits is under CC0-1.0 OR Apache-2.0 (`config/sources.json`).
 - Opened: 11 Dec 2026, read with the web tools, not fetched into the build. Mark: **read in part** (those lines, and the licence headers where the pages show them).
@@ -152,6 +152,8 @@ The compilers, the linker, the disassembler and the files of Valgrind that D3 ru
 
 The packages are installed into a local environment and not distributed with this repository.
 
+The continuous integration workflow ([.github/workflows/ci.yml](../.github/workflows/ci.yml)) runs two GitHub actions, each pinned to the commit of a release: actions/checkout v4.4.0 (commit 11d5960a326750d5838078e36cf38b85af677262) and actions/setup-python v5.6.0 (commit a26af69be951a213d495a4c3e4e4022e16d87065). The commits of the two release tags were read with `git ls-remote` on 11 Dec 2026. The README of each project states the MIT licence (read through the web tools on 11 Dec 2026). Neither action is distributed with this repository.
+
 ## Architecture and tool manuals (for the primer and the README)
 
 ### S7. Arm Cortex-M0+ Technical Reference Manual, r0p1
@@ -186,15 +188,17 @@ RISC-V International, ISA specifications 20240411, section 11.1 (https://docs.ri
 - Taken: the base RISC-V instruction set lacks conditional arithmetic, conditional select and conditional move (introduction of the 20240411 version). Zicond adds two instructions, `czero.eqz` and `czero.nez`, for branchless conditional operations (20260120 version).
 - Mark: **read in part** (the Zicond chapter).
 
-### S11. Valgrind user manual, Memcheck
+### S11. Valgrind user manual, the core and Memcheck
+
+Valgrind developers, "Using and understanding the Valgrind core", sections 2.4 and 2.7.3. https://valgrind.org/docs/manual/manual-core.html
 
 Valgrind developers, "Memcheck: a memory error detector", sections 4.2.2, 4.5.1 and 4.7. https://valgrind.org/docs/manual/mc-manual.html
 
-- Opened: 11 Dec 2026, read again on the live page on the same day.
-- Taken: Memcheck reports "Conditional jump or move depends on uninitialised value(s)" when a program decides on a value that is not defined (4.2.2). It checks definedness when a value is used to form a memory address, when a control-flow decision is made and at a system call (4.5.1). The client request VALGRIND_MAKE_MEM_UNDEFINED marks a memory range as accessible but undefined (4.7). D3 marks the secret this way.
-- Mark: **read in part** (sections 4.2.2, 4.5.1 and 4.7).
+- Opened: 11 Dec 2026, the Memcheck chapter read again on the live page on the same day.
+- Taken: Memcheck reports "Conditional jump or move depends on uninitialised value(s)" when a program decides on a value that is not defined (4.2.2). It checks definedness when a value is used to form a memory address, when a control-flow decision is made and at a system call, and after it reports an undefined value it regards that value as defined, which avoids long chains of errors (4.5.1). The client request VALGRIND_MAKE_MEM_UNDEFINED marks a memory range as accessible but undefined (4.7). D3 marks the secret this way. Valgrind compares a new error with the errors it has reported and notes a duplicate without showing it again (2.4), and it commons up errors using only the top four function locations of the call stack (2.7.3, option `--num-callers`).
+- Mark: **read in part** (sections 2.4, 2.7.3, 4.2.2, 4.5.1 and 4.7).
 
 ## Compiler facts
 
 - `__builtin_ct_select`: proposed for Clang in llvm-project pull request 166703 (https://github.com/llvm/llvm-project/pull/166703) and described by Trail of Bits on 2 Dec 2025 (https://blog.trailofbits.com/2025/12/02/introducing-constant-time-support-for-llvm-to-protect-cryptographic-code/). Checked on 10 Dec 2026 with `__has_builtin` in all four tested compilers: not available. **read in part**.
-- Clang 23.1.0 release notes: no constant-time builtin mentioned. **read in part**.
+- Clang 23.1.0 release notes (https://releases.llvm.org/23.1.0/tools/clang/docs/ReleaseNotes.html): no constant-time builtin mentioned. Read on 11 Dec 2026 with the web tools, searched for `__builtin_ct_select`, `ct_select` and "constant time". **read in part**.

@@ -1,5 +1,5 @@
 {
-  "comment": "Expected verdicts for the controls. The first three were committed on 10 Dec 2026 before any detector existed. ctl_it_select was committed with the controls, right after the harness, and ctl_it_return, ctl_cmov_select, ctl_secret_indirect_jump and ctl_secret_load were added on 11 Dec 2026 after review rounds (see their notes). They hold for every profile and every compiler, because the controls are written directly in assembly.",
+  "comment": "Expected verdicts for the controls. The first three were committed on 10 Dec 2026 before the detectors were committed. ctl_it_select was committed with the controls, right after the harness, and ctl_it_return, ctl_cmov_select, ctl_secret_indirect_jump and ctl_secret_load were added on 11 Dec 2026 after review rounds (see their notes). They hold for every profile and every compiler, because the controls are written directly in assembly.",
   "profiles": [
     "m0plus",
     "m4",
