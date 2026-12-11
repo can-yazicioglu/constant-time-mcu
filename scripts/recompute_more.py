@@ -68,7 +68,9 @@ def evaluate(expectations, index):
             unrun = [len(_cond_branches(r.get("d2_not_executed", []))) for r in cells]
             parts.append(f"D2 lists {min(listed)} to {max(listed)} conditional branches per cell, "
                          f"{min(unrun)} to {max(unrun)} of them never executed in the D1 runs")
-            ok = ok and min(listed) > 0
+            # the remark of S5: the branches are in the binary, but the path that runs does
+            # not contain them, so at least one listed branch must stay unexecuted in every cell
+            ok = ok and min(unrun) > 0
         if e["d1"] == "none":
             status = "no expectation"
         else:
@@ -374,12 +376,13 @@ def _markdown(rows, v, index, matrix, cases):
            f"(`{PRE}`) and after it (`{POST}`). Cells: {v['rq1_cells']}. Invalid: {v['rq1_invalid']}. "
            f"Cells where D1 and D2 disagree: {v['rq1_inconsistent']}. On x86-64, D1 and D3 give the same "
            f"verdict in {v['rq1_d1_d3_agree']} of {v['rq1_x86_cells']} cells. D3 gives "
-           f"{v['rq1_d3_reports']} reports of a jump or a value that depends on the secret (Memcheck reports "
-           f"each place once per call stack), {v['rq1_d3_value_reports']} of them of a value used as an "
-           f"address or a jump target, and finds a Memcheck error of another kind in {v['rq1_d3_errors']} "
-           f"cells.", "",
+           f"{v['rq1_d3_reports']} reports of a jump or a value that depends on the secret (Valgrind shows a "
+           f"repeated error once and compares only the top four frames of the call stack, S11), "
+           f"{v['rq1_d3_value_reports']} of them of a value used as an address or a jump target, and ends in an "
+           f"error (a Memcheck error of another kind, a fatal signal or an exit status that does not match the "
+           f"errors) in {v['rq1_d3_errors']} cells.", "",
            "## Expected results and observed verdicts", "",
-           "E1 to E8 were written before any detector ran, E9 and E10 before their own cells ran. E8 and E10 to E13 "
+           "E1 to E8 were committed before the detectors were committed, E9 and E10 before their cells were added. E8 and E10 to E13 "
            "carry no expectation. E11 to E13 were added after a review round had reported their result.", "",
            "| Id | Code | Target | Compilers | Flag sets | Expected | Source | Observed | Result |",
            "|---|---|---|---|---|---|---|---|---|"]
@@ -391,7 +394,7 @@ def _markdown(rows, v, index, matrix, cases):
         if "d3" in e:
             want += f", D3 {e['d3']}"
         if e.get("d2_conditional_branch_present"):
-            want += ", D2 lists a conditional branch"
+            want += ", D2 lists a conditional branch that no D1 run executes"
         code = "pre-fix" if e["code"] == PRE else "post-fix"
         out.append(f"| {x['id']} | {code} | {PROFILE_LABEL[e['profile']]} | {comps} | {flags} | {want} | "
                    f"{e['source']} | {x['observed']} | {x['status']} |")

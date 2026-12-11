@@ -30,6 +30,8 @@ FAULTS = {
     "P23": "D3 ignores the exit status and a fatal signal when the cell has a report",
     "P24": "a cell stays valid when the native run under Memcheck gives wrong outputs",
     "P25": "D3 runs Valgrind with the caller's environment and does not check its options",
+    "P26": "D3 does not check the options that Valgrind ran with",
+    "P27": "a cell stays valid when D3 ends in an error",
 }
 
 

@@ -105,6 +105,8 @@ PLANTED_PREDICTIONS = {
     "P23": "d3_other_errors",
     "P24": "d3_wrong_outputs",
     "P25": "d3_clean_environment",
+    "P26": "d3_clean_environment",
+    "P27": "d3_other_errors",
 }
 
 
@@ -124,13 +126,21 @@ def _selftest_names():
     return list(selftest.CHECKS)
 
 
+# The self-tests that gate 1 expects, kept here apart from ctmcu/selftest.py, so that a
+# self-test removed there fails this gate.
+SELFTESTS = ["controls_verdicts", "controls_outputs", "controls_d2", "controls_d3", "smoke_flags", "smoke_outputs",
+             "determinism", "it_normalisation_needed", "isa_m0plus", "m0_model_runs_it", "globalisel_fallback_seen",
+             "undecodable_code", "d3_other_errors", "d3_clean_environment", "d3_wrong_outputs", "literal_pool"]
+
+
 def g1_selftest():
     r = _selftest([])
     names = _selftest_names()
     lines = [ln for ln in r.stdout.splitlines() if ln.startswith(("PASS", "FAIL"))]
     fails = [ln[:120] for ln in lines if ln.startswith("FAIL")]
-    ok = r.returncode == 0 and [ln.split()[1].rstrip(":") for ln in lines] == names
-    return ok, f"{len(lines)} of {len(names)} checks, failing: {fails or 'none'}"
+    ran = [ln.split()[1].rstrip(":") for ln in lines]
+    ok = r.returncode == 0 and ran == names and sorted(ran) == sorted(SELFTESTS)
+    return ok, f"{len(lines)} of {len(SELFTESTS)} checks, failing: {fails or 'none'}"
 
 
 def g1_planted_faults():
@@ -225,7 +235,8 @@ def g2_two_runs_identical():
 
 def g2_recompute_planted():
     r = _recompute(plant="P14")
-    return r.returncode != 0, "planted miscount P14 " + ("caught" if r.returncode != 0 else "NOT caught")
+    ok = r.returncode != 0 and "docs/results/rq2.md differs from the log" in r.stdout
+    return ok, "planted miscount P14 " + ("caught" if ok else "NOT caught")
 
 
 # ---------------------------------------------------------------- gate 3
@@ -298,7 +309,8 @@ def g3_two_runs_identical():
 
 def g3_recompute_planted():
     r = _recompute(plant="P15")
-    return r.returncode != 0, "planted misreading P15 " + ("caught" if r.returncode != 0 else "NOT caught")
+    ok = r.returncode != 0 and "claim rq1_reproduced shows" in r.stdout
+    return ok, "planted misreading P15 " + ("caught" if ok else "NOT caught")
 
 
 # ---------------------------------------------------------------- gate 4
@@ -374,7 +386,8 @@ def g4_two_runs_identical():
 
 def g4_recompute_planted():
     r = _recompute(plant="P16")
-    return r.returncode != 0, "planted miscount P16 " + ("caught" if r.returncode != 0 else "NOT caught")
+    ok = r.returncode != 0 and "claim rq3_violations_plain shows" in r.stdout
+    return ok, "planted miscount P16 " + ("caught" if ok else "NOT caught")
 
 
 # ---------------------------------------------------------------- gate 6

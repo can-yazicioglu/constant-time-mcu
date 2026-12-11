@@ -111,7 +111,8 @@ def build_cell(spec, workdir):
         record["cc1_problems"] = sorted({p for r in recs for p in r["cc1_problems"]})
         record["objects_sha256"] = [r["object_sha256"] for r in recs]
         # Other functions of these files may fall back to SelectionDAG. Only the function
-        # under test matters: if it fell back, its code did not come from GlobalISel.
+        # under test and the functions it reaches through calls matter (see evaluate): if
+        # one of them fell back, its code did not come from GlobalISel.
         record["globalisel_fallback_functions"] = sorted({f for r in recs for f in r["globalisel_fallback_functions"]})
     else:
         raise ValueError(f"unknown tier for {fn.name}")
@@ -191,6 +192,8 @@ def evaluate(spec, image, record, objects_note=None):
         "d2_conditional_selects": len(d2["conditional_selects"]),
         "d2_calls": d2["calls"],
         "d2_reachable": sorted(reachable),
+        "globalisel_fallback": bool(set(record.get("globalisel_fallback_functions", []))
+                                    & ({fn.name} | set(reachable))),
         "isa_problems": d2["isa_problems"],
         "code_size_linked": sym.size,
         "consistent": consistency[0],
@@ -252,7 +255,8 @@ def validity(record):
     in D1 and, for x86-64, under Memcheck, D1 ran without error, no GlobalISel fallback
     touched the function and D3 did not end in an error."""
     d3_outputs_ok = not record.get("d3_output_mismatches") or planted("P24")
+    d3_ok = record.get("d3") != "error" or planted("P27")
     return bool(record.get("cc1_checked", True) and not record["isa_problems"]
                 and not record["output_mismatches"] and record["d1"] != "error"
                 and record["outputs_checked"] > 0 and not record["globalisel_fallback"]
-                and record.get("d3") != "error" and d3_outputs_ok)
+                and d3_ok and d3_outputs_ok)

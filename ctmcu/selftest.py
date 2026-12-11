@@ -285,20 +285,29 @@ def check_d3_other_errors():
                                  ("tst_branch_crash", [obj], "error"), ("ctl_secret_branch", [ctl], "flagged")):
             fn = Function(name, SELECT_PARAMS, "u32", ref_select, "self-test", "@selftest", tier="control")
             r = native.run_d3(fn, objs, tmp)
+            record = {"cc1_checked": True, "isa_problems": [], "output_mismatches": 0, "d1": "clean",
+                      "outputs_checked": 1, "globalisel_fallback": False, **r}
             if r["d3"] != want or (want != "error" and r["d3_output_mismatches"]):
                 bad.append(f"{name}: D3 {r['d3']} instead of {want}, counts {r['d3_report_counts']}, "
                            f"exit {r['d3_exit']}")
+            elif want == "error" and cell.validity(record):
+                bad.append(f"{name}: a D3 error leaves the cell valid")
     return not bad, bad
 
 
 def check_d3_clean_environment():
-    """D3 must not take Valgrind options from the caller: with a suppression of every
-    error in VALGRIND_OPTS, the branch on the secret must still be flagged."""
+    """D3 must not take Valgrind options from elsewhere. With a suppression of both kinds
+    of report in the caller's VALGRIND_OPTS, the branch on the secret must still be
+    flagged. With the same suppression in a .valgrindrc of the work directory, which the
+    clean environment does not keep out, D3 must refuse to give a verdict."""
     import os
     prof = PROFILES["x86_64"]
     with tempfile.TemporaryDirectory() as tmp:
         supp = Path(tmp) / "all.supp"
         supp.write_text("{\n   all_cond\n   Memcheck:Cond\n   fun:*\n}\n{\n   all_value\n   Memcheck:Value8\n   fun:*\n}\n")
+        rc_dir = Path(tmp) / "rc"
+        rc_dir.mkdir()
+        (rc_dir / ".valgrindrc").write_text(f"--suppressions={supp}\n")
         ctl = Path(tmp) / "controls.o"
         build.assemble(prof, ROOT / prof.asm_source, ctl)
         old = os.environ.get("VALGRIND_OPTS")
@@ -310,8 +319,15 @@ def check_d3_clean_environment():
                 os.environ.pop("VALGRIND_OPTS", None)
             else:
                 os.environ["VALGRIND_OPTS"] = old
-    ok = r["d3"] == "flagged"
-    return ok, [] if ok else [f"ctl_secret_branch: D3 {r['d3']} with a suppression in VALGRIND_OPTS"]
+        try:
+            r2 = native.run_d3(BY_NAME["ctl_secret_branch"], [ctl], rc_dir)
+            refused = False
+        except build.BuildError as exc:
+            r2, refused = None, "Valgrind ran with" in str(exc)
+    bad = [] if r["d3"] == "flagged" else [f"ctl_secret_branch: D3 {r['d3']} with a suppression in VALGRIND_OPTS"]
+    if not refused:
+        bad.append(f"ctl_secret_branch: D3 {r2['d3'] if r2 else 'error'} with a suppression in .valgrindrc")
+    return not bad, bad
 
 
 def check_d3_wrong_outputs():

@@ -1,24 +1,25 @@
-"""D3, the native cross-check for x86-64 cells. The function runs natively under
-Valgrind's Memcheck. Secret inputs are marked undefined with the Memcheck client
-request, the ctgrind method of S1 reference 25 and S2. Memcheck checks definedness when
-a value forms a memory address and when a control-flow decision is made (S11 section
-4.5.1). It reports a conditional jump on the secret as "Conditional jump or move depends
-on uninitialised value(s)" (S11 section 4.2.2), and a value formed from the secret that
-is used as a memory address or as a jump target as "Use of uninitialised value of size
-N" (controls ctl_secret_load and ctl_secret_indirect_jump). A conditional move on the
-secret is not reported: Memcheck passes the undefined state on to the result instead
-(control ctl_cmov_select). After a report Memcheck treats the value as defined, so a
-later use of the same value is not reported again (S11 section 4.5.1). The place of a
-report is where Memcheck saw it, at times the call instruction in the caller. Memcheck writes its errors as
-XML, and D3 sorts them by kind. Any error of another kind, such as an invalid read,
-makes the cell an error, also when the cell has a report, and so do a fatal signal and an
-exit status that does not match the errors, so that no verdict hides one.
+"""D3, the native cross-check for x86-64 cells. The function runs natively under Valgrind's
+Memcheck. Secret inputs are marked undefined with the Memcheck client request, the ctgrind
+method of S1 reference 25 and S2. Memcheck checks definedness when a value forms a memory
+address and when a control-flow decision is made (S11 section 4.5.1). It reports a
+conditional jump on the secret as "Conditional jump or move depends on uninitialised
+value(s)" (S11 section 4.2.2), and a value formed from the secret that is used as a memory
+address or as a jump target as "Use of uninitialised value of size N" (controls
+ctl_secret_load and ctl_secret_indirect_jump). A conditional move on the secret is not
+reported: Memcheck passes the undefined state on to the result instead (control
+ctl_cmov_select). After a report Memcheck treats the value as defined, so a later use of
+the same value is not reported again (S11 section 4.5.1). The place of a report is where
+Memcheck saw it, at times the call instruction in the caller. Memcheck writes its errors as
+XML, and D3 sorts them by kind. Any error of another kind, such as an invalid read, makes
+the cell an error, also when the cell has a report, and so do a fatal signal and an exit
+status that does not match the errors, so that no verdict hides one.
 
 Valgrind runs from the pinned paths of config/toolchains.json, in the work directory and
-with only PATH and HOME (the work directory) set, so that no VALGRIND_OPTS or .valgrindrc
-applies. It must report the pinned version, and its XML must show exactly the options that
-D3 passed. The driver around the function is built with the system C library and linker,
-which are not pinned. The function under test is the object of the cell.
+with only PATH and HOME (the work directory) set, so that the caller's VALGRIND_OPTS and
+~/.valgrindrc do not apply. Its XML must show exactly the options that D3 passed, which
+also rejects a .valgrindrc in the work directory, and it must report the pinned version.
+The driver around the function is built with the system C library and linker, which are not
+pinned. The function under test is the object of the cell.
 """
 import subprocess
 import xml.etree.ElementTree as ET
@@ -99,8 +100,9 @@ def valgrind_version():
 def _xml(xml_path):
     """The errors in Memcheck's XML output as (kind, message, address, function), in the
     order Memcheck reported them, the options that Valgrind ran with, and whether the
-    program ended on a fatal signal. Memcheck reports an error once per place and call
-    stack, so a repeated error is one entry."""
+    program ended on a fatal signal. Valgrind shows a repeated error once, and it compares
+    only the top four frames of the call stack (S11, core manual sections 2.4 and 2.7.3),
+    so a repeated error is one entry."""
     root = ET.parse(xml_path).getroot()
     errors = []
     for e in root.iter("error"):
@@ -133,7 +135,7 @@ def run_d3(function, objects, workdir):
     vg = subprocess.run([_tool("valgrind")["path"], *options, str(exe)], capture_output=True, text=True,
                         timeout=600, cwd=work, env=env)
     errors, ran_with, fatal = _xml(xml_path)
-    if ran_with != options and not planted("P25"):
+    if ran_with != options and not planted("P25") and not planted("P26"):
         raise build.BuildError(f"Valgrind ran with {ran_with}, not with {options}")
     reports, others = [], []
     for kind, what, ip, fn in errors:

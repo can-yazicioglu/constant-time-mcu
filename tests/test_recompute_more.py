@@ -54,8 +54,11 @@ def test_invalid_or_inconsistent_cell_differs():
 def test_branch_presence():
     exp = dict(EXP, d1="clean", d2_conditional_branch_present=True)
     exp.pop("d3")
-    assert status(full(d1="clean"), exp) == "reproduced"
+    unrun = ["0x10 je 0x20 [cond_branch]"]
+    assert status(full(d1="clean", unrun=unrun), exp) == "reproduced"
     assert status(full(d1="clean", cands=["0x10 call 0x40 [call]"]), exp) == "differs"
+    # every listed branch runs, like the pointer tests at the entry: not the case of S5
+    assert status(full(d1="clean"), exp) == "differs"
 
 
 def test_no_expectation():
