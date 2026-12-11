@@ -193,6 +193,43 @@ def compare(specs, path_a, path_b):
 
 
 
+# The log of each matrix, relative to the repository. RQ1 writes to private/ first, and its
+# results reach results/ only through release_cases.
+LOGS = {"rq2": "results/cells.jsonl", "rq1": "private/cases.jsonl", "rq3": "results/protections.jsonl"}
+RQ1_PUBLIC = "results/cases.jsonl"
+
+
+def specs_of(name):
+    """The cells of the matrix `name`."""
+    return {"rq2": rq2_specs, "rq1": case_specs, "rq3": rq3_specs}[name]()
+
+
+def run_set(name, out=None, budget_s=480, root=ROOT, specs=None, work=None, workers=2):
+    """`scripts/ctm.py matrix`: run the matrix `name` into its log under `root`, or into
+    `out`. The RQ1 results are copied to results/ by `release_cases`, and only when every
+    cell has run and no other file was named. Returns the exit status of the command.
+    `specs` and `work` stand in for the matrix and the cell work in tests."""
+    specs = specs if specs is not None else specs_of(name)
+    path = Path(out) if out else Path(root) / LOGS[name]
+    finished, missing, secs = run(specs, path, budget_s=budget_s, workers=workers, work=work)
+    print(f"matrix {name}: {finished} cells run in {secs} s, {missing} still missing")
+    if name == "rq1" and not missing and not out:
+        return release_cases(path, Path(root) / RQ1_PUBLIC)
+    return 0
+
+
+def compare_set(name, path_a, path_b, specs=None):
+    """`scripts/ctm.py compare`: compare two logs of the matrix `name` in every field and
+    print the first differences. Returns 0 when they are identical and 1 otherwise, which
+    the gates read."""
+    specs = specs if specs is not None else specs_of(name)
+    diffs = compare(specs, path_a, path_b)
+    for d in diffs[:20]:
+        print(d)
+    print(f"compare: {'IDENTICAL' if not diffs else 'DIFFERENT'} ({len(specs)} cells, {len(diffs)} differences)")
+    return 0 if not diffs else 1
+
+
 def release_cases(private_path, public_path):
     """Copy the RQ1 results to results/ only if every post-fix cell is clean in D1 and not
     flagged by D3. Otherwise stop: a violation there would be a finding that

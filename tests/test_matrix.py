@@ -1,7 +1,12 @@
 """Rules of the matrix runs that no cell shows: the RQ1 results leave private/ only when every
-post-fix cell is clean in D1 and not flagged by D3, `make matrix` runs again the cells that
-another harness version logged and keeps only the cells that the matrix specifies, and two
-runs are compared in every field."""
+post-fix cell is clean in D1 and not flagged by D3, also as `scripts/ctm.py matrix` runs
+them, `make matrix` runs again the cells that another harness version logged and keeps only
+the cells that the matrix specifies, and two runs are compared in every field, with the
+exit status that the gates read."""
+import importlib.util
+from functools import partial
+from pathlib import Path
+
 from ctmcu import HARNESS_VERSION, cell, matrix
 
 PRE, POST = matrix.CODES
@@ -33,6 +38,70 @@ def test_release_stops_on_a_post_fix_violation(tmp_path):
         matrix.write_sorted(private, {rec["cell_id"]: rec})
         assert matrix.release_cases(private, public) == 3
         assert not public.exists()
+
+
+def _work_as(post_fix, spec):
+    # stands in for a cell: clean, with the fields of `post_fix` in a post-fix cell
+    rec = dict(spec, cell_id=cell.cell_id(spec), harness=HARNESS_VERSION, d1="clean", d3="clean")
+    if spec.get("code") == POST:
+        rec.update(post_fix)
+    return rec
+
+
+def test_rq1_reaches_results_only_through_the_release(tmp_path):
+    private, public = tmp_path / matrix.LOGS["rq1"], tmp_path / matrix.RQ1_PUBLIC
+    assert private.parent.name == "private" and public.parent.name == "results"
+    specs = [_spec("-O1", PRE), _spec("-O2"), _spec("-O3")]
+
+    def run(fields, **kw):
+        return matrix.run_set("rq1", root=tmp_path, specs=specs, work=partial(_work_as, fields), workers=1, **kw)
+
+    for fields in ({"d1": "violation"}, {"d3": "flagged"}, {"d1": "error"}):
+        assert run(fields) == 3
+        assert private.exists() and not public.exists()
+        private.unlink()
+    # an unfinished run, and a run into a named file, are not released
+    assert run({}, budget_s=0) == 0
+    assert len(matrix.load(private)) == 2 and not public.exists()
+    other = tmp_path / "other.jsonl"
+    assert run({}, out=other) == 0
+    assert other.exists() and not public.exists()
+    # a finished run whose post-fix cells are clean is copied to results/
+    assert run({}) == 0
+    assert len(matrix.load(private)) == 3 and public.read_text() == private.read_text()
+    # the other matrices write to results/ directly
+    for name in ("rq2", "rq3"):
+        assert matrix.run_set(name, root=tmp_path, specs=specs, work=partial(_work_as, {}), workers=1) == 0
+        assert (tmp_path / matrix.LOGS[name]).parent.name == "results"
+        assert len(matrix.load(tmp_path / matrix.LOGS[name])) == 3
+
+
+def test_compare_set_gives_the_exit_status(tmp_path, capsys):
+    specs = [_spec("-O1"), _spec("-O2")]
+    a, b = tmp_path / "a.jsonl", tmp_path / "b.jsonl"
+    recs = {cell.cell_id(s): _rec(s) for s in specs}
+    matrix.write_sorted(a, recs)
+    matrix.write_sorted(b, recs)
+    assert matrix.compare_set("rq1", a, b, specs=specs) == 0
+    assert capsys.readouterr().out.endswith("compare: IDENTICAL (2 cells, 0 differences)\n")
+    recs[cell.cell_id(specs[0])]["d3"] = "flagged"
+    matrix.write_sorted(b, recs)
+    assert matrix.compare_set("rq1", a, b, specs=specs) == 1
+    assert capsys.readouterr().out.endswith("compare: DIFFERENT (2 cells, 1 differences)\n")
+
+
+def test_the_command_line_hands_the_matrices_to_matrix(monkeypatch):
+    spec = importlib.util.spec_from_file_location("ctm", Path(__file__).resolve().parent.parent / "scripts" / "ctm.py")
+    ctm = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(ctm)
+    calls = []
+    monkeypatch.setattr(matrix, "run_set", lambda name, out=None, budget_s=480: calls.append((name, out, budget_s)) or 3)
+    monkeypatch.setattr(matrix, "compare_set", lambda name, a, b: calls.append((name, a, b)) or 1)
+    assert ctm.main(["matrix", "rq1"]) == 3
+    assert ctm.main(["matrix", "rq3", "--budget", "10", "--out", "x.jsonl"]) == 3
+    assert ctm.main(["compare", "rq2", "a.jsonl", "b.jsonl"]) == 1
+    assert ctm.main(["matrix", "rq4"]) == 2 and ctm.main(["compare", "rq2", "a.jsonl"]) == 2
+    assert calls == [("rq1", None, 480.0), ("rq3", "x.jsonl", 10.0), ("rq2", "a.jsonl", "b.jsonl")]
 
 
 def test_cells_to_run_and_cells_to_keep():

@@ -70,26 +70,22 @@ def main(argv):
             # that changes the cell: the message with the compiler's own lines, at most 20
             print("cannot show this cell: " + "\n".join(str(exc).strip().splitlines()[:20]))
             return 2
+        except FileNotFoundError as exc:
+            # a compiler or a library source that make setup has not fetched
+            print(f"cannot show this cell: {exc.filename} is missing, run make setup first")
+            return 2
         print("\n".join(lines))
         return 0
     if command in ("matrix", "compare"):
         from ctmcu import matrix
-        sets = {"rq2": (matrix.rq2_specs, ROOT / "results" / "cells.jsonl"),
-                "rq1": (matrix.case_specs, ROOT / "private" / "cases.jsonl"),
-                "rq3": (matrix.rq3_specs, ROOT / "results" / "protections.jsonl")}
-        if not rest or rest[0] not in sets:
-            print("known sets: " + ", ".join(sets))
+        if not rest or rest[0] not in matrix.LOGS:
+            print("known sets: " + ", ".join(matrix.LOGS))
             return 2
-        specs = sets[rest[0]][0]()
         if command == "compare":
             if len(rest) != 3:
                 print("usage: compare rq2|rq1|rq3 FILE_A FILE_B")
                 return 2
-            diffs = matrix.compare(specs, rest[1], rest[2])
-            for d in diffs[:20]:
-                print(d)
-            print(f"compare: {'IDENTICAL' if not diffs else 'DIFFERENT'} ({len(specs)} cells, {len(diffs)} differences)")
-            return 0 if not diffs else 1
+            return matrix.compare_set(rest[0], rest[1], rest[2])
         options, extra = {}, rest[1:]
         while extra:
             item = extra.pop(0)
@@ -102,12 +98,9 @@ def main(argv):
         except ValueError:
             print(f"--budget needs a number of seconds, not {options['--budget']}")
             return 2
-        out = options.get("--out", str(sets[rest[0]][1]))
-        finished, missing, secs = matrix.run(specs, out, budget_s=budget)
-        print(f"matrix {rest[0]}: {finished} cells run in {secs} s, {missing} still missing")
-        if rest[0] == "rq1" and not missing and "--out" not in options:
-            return matrix.release_cases(out, ROOT / "results" / "cases.jsonl")
-        return 0
+        # the log, the release of RQ1 and the exit status are matrix.run_set's, which the
+        # unit tests run
+        return matrix.run_set(rest[0], out=options.get("--out"), budget_s=budget)
     print(f"unknown command {command}")
     return 2
 
