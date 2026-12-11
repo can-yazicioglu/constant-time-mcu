@@ -9,6 +9,7 @@ from pathlib import Path
 
 from . import build
 from .inputs import generate
+from .plant import planted
 
 CTYPE = {"u8": "uint8_t", "u16": "uint16_t", "i16": "int16_t", "u32": "uint32_t", "i32": "int32_t",
          "u64": "uint64_t"}
@@ -44,7 +45,7 @@ def _driver_source(function, runs):
             lines.append(f"        for (int i = 0; i < {p.count}; i++) {p.name}[i] = in_{p.name}[k][i];")
         else:
             lines.append(f"        {SCALAR[p.kind]} {p.name} = in_{p.name}[k];")
-        if p.role == "secret":
+        if p.role == "secret" and not planted("P17"):
             lines.append(f"        VALGRIND_MAKE_MEM_UNDEFINED(&{p.name}, sizeof({p.name}));")
         call_args.append(p.name)
     if function.returns != "void":

@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """The checks that CI runs on every push, with the system clang 18 only.
 
-1. The system clang is the pinned one (SHA-256 in config/toolchains.json).
+1. The system clang, the two LLVM libraries it loads, the linker and the disassembler are
+   the pinned ones (SHA-256 in config/toolchains.json).
 2. The self-tests that need no other compiler: the controls on every profile, the IT
-   normalisation and the ARMv6-M instruction check.
+   normalisation, the ARMv6-M instruction check, the IT block on Unicorn's Cortex-M0 model
+   and the GlobalISel fallback reports.
 3. A small matrix: every RQ2 function on every profile with clang 18.1.3 at -O2, and the
    x86-64 RQ1 cells of clang 18.1.3 with Valgrind. Each cell is built and run again and
    compared with the committed log.
@@ -21,7 +23,7 @@ from ctmcu import matrix, selftest, toolchains  # noqa: E402
 
 COMPILER = "ubuntu-clang-18.1.3"
 SELFTESTS = ["controls_verdicts", "controls_outputs", "controls_d2", "controls_d3", "it_normalisation_needed",
-             "isa_m0plus"]
+             "isa_m0plus", "m0_model_runs_it", "globalisel_fallback_seen"]
 KEYS = ("object_sha256", "d1", "d1_divergence", "insns_min", "insns_max", "d2_candidates", "d2_not_executed",
         "valid", "consistent", "d3", "d3_reports")
 

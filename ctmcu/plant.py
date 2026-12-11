@@ -19,6 +19,12 @@ FAULTS = {
     "P12": "the input seed depends on the clock",
     "P13": "D2 ignores the Arm mapping symbols and decodes literal pools as code",
     "P14": "the recompute script counts one violation too many (scripts/recompute.py)",
+    "P15": "the recompute script misreads the first RQ1 expectation (scripts/recompute_more.py)",
+    "P16": "the recompute script counts one RQ3 violation too many (scripts/recompute_more.py)",
+    "P17": "D3 does not mark the secret as undefined for Memcheck",
+    "P18": "D2 does not check the instruction set of the Cortex-M0+ and RV32IMC profiles",
+    "P19": "the build does not read the GlobalISel fallback reports",
+    "P20": "the build drops -mno-unaligned-access on the Arm profiles",
 }
 
 

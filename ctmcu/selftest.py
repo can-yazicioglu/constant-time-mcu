@@ -146,6 +146,48 @@ def check_isa_m0plus():
     return ok, [] if ok else ["IT block accepted for Cortex-M0+"]
 
 
+def check_m0_model_runs_it():
+    """Unicorn's Cortex-M0 model executes an IT block without a fault, although ARMv6-M
+    has no IT instruction. This is why D2 checks the instruction set of Cortex-M0+ cells
+    (isa_m0plus). If a later Unicorn faults here, the README statement must change."""
+    m4, m0 = PROFILES["m4"], PROFILES["m0plus"]
+    fn = BY_NAME["ctl_it_select"]
+    with tempfile.TemporaryDirectory() as tmp:
+        obj = Path(tmp) / "it.o"
+        build.assemble(m4, ROOT / "controls" / "arm_it.S", obj)
+        elf = Path(tmp) / "it.elf"
+        build.link(m4, [obj], elf, fn.name, tmp)
+        image = build.read_image(elf, m0)
+        sym = image.symbols[fn.name]
+        _, it_blocks = static.whole_text(m0, image)
+        bad = []
+        for values in inputs.generate(fn):
+            args, buffers = cell._args_and_buffers(fn, values)
+            try:
+                ret, _, _ = emulate.run(m0, image, sym.addr, args, buffers, it_blocks)
+            except emulate.EmulationError as exc:
+                bad.append(f"fault: {exc}")
+                break
+            if ret != fn.reference(values)["ret"]:
+                bad.append(f"wrong result for {values}")
+    return not bad, bad
+
+
+def check_globalisel_fallback_seen():
+    """The build reads the GlobalISel fallback reports. Kyber's poly.c (pre-fix) built for
+    RV64 with -fglobal-isel by the system clang reports a fallback for other functions
+    than poly_frommsg, so the list must name some functions and not poly_frommsg."""
+    prof = PROFILES["rv64"]
+    src_dir = ROOT / "third_party" / "sources" / "kyber-b628ba7" / "ref"
+    with tempfile.TemporaryDirectory() as tmp:
+        rec = build.compile_c(build.ASSEMBLER, prof, "-O2", src_dir / "poly.c", Path(tmp) / "poly.o",
+                              extra=("-fglobal-isel",), includes=(src_dir, cell.RUNTIME_INCLUDE),
+                              defines=("KYBER_K=2",), warnings=False)
+    fns = rec["globalisel_fallback_functions"]
+    ok = bool(fns) and cell.BY_NAME["pqcrystals_kyber512_ref_poly_frommsg"].name not in fns
+    return ok, [] if ok else [f"fallback functions read: {fns}"]
+
+
 def check_literal_pool():
     """A literal pool inside Arm code must not be decoded as instructions. This cell has
     one right after the function (found in the first matrix run)."""
@@ -166,6 +208,8 @@ CHECKS = {
     "determinism": check_determinism,
     "it_normalisation_needed": check_it_normalisation_needed,
     "isa_m0plus": check_isa_m0plus,
+    "m0_model_runs_it": check_m0_model_runs_it,
+    "globalisel_fallback_seen": check_globalisel_fallback_seen,
     "literal_pool": check_literal_pool,
 }
 
