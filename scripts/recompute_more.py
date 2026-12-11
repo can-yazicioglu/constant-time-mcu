@@ -299,6 +299,11 @@ def rq3_outputs(root, cells):
         values[f"rq3_helper_cells_{v}"] = sum(1 for r in prot if r.get("variant") == v and r.get("d2_reachable"))
         values[f"rq3_helper_functions_{v}"] = ", ".join(sorted({f for r in prot if r.get("variant") == v
                                                                 for f in r.get("d2_reachable") or []})) or "none"
+    # the share of the violations of the plain form that the barriers remove, in whole percent
+    shares = sorted({round(100 * values[f"rq3_removed_{v}"] / values["rq3_violations_plain"])
+                     for v in BARRIERS if v in m["variants"]}) if values.get("rq3_violations_plain") else []
+    values["rq3_barrier_removed_pct"] = (f"{shares[0]}%" if len(shares) == 1
+                                         else f"{shares[0]}% to {shares[-1]}%" if shares else "none")
     for va, vb in (("flags_gm", "flags_gm_ctgrep"), ("asm_barrier", "asm_volatile_barrier")):
         pairs = [(var.get((va,) + key), var.get((vb,) + key)) for key in keys]
         pairs = [(a, b) for a, b in pairs if a and b]

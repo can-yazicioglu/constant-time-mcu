@@ -88,6 +88,12 @@ def claims_rq2(s):
         c[f"rq2_any_{f}"] = int(any(s["grid"][(f, p, comp)] for p in m["profiles"] for comp in m["compilers"]))
         for p in m["profiles"]:
             c[f"rq2_row_{f}_{p}"] = " ".join(str(s["grid"][(f, p, comp)]) for comp in m["compilers"])
+    # the compilers that affect the most and the fewest functions on each profile, by name
+    for p in m["profiles"]:
+        counts = {comp: c[f"rq2_functions_{p}_{comp}"] for comp in m["compilers"]}
+        for word, pick in (("most", max), ("fewest", min)):
+            best = pick(counts.values())
+            c[f"rq2_{word}_{p}"] = " and ".join(COMPILER_LABEL[comp] for comp in m["compilers"] if counts[comp] == best)
     c["rq2_functions_never"] = sum(1 for f in m["functions"] if not c[f"rq2_any_{f}"])
     c["rq2_functions_some"] = len(m["functions"]) - c["rq2_functions_never"]
     return c
