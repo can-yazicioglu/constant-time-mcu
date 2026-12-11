@@ -9,6 +9,12 @@ from .profiles import PROFILES
 OBJDUMP = "/usr/lib/llvm-18/bin/llvm-objdump"
 
 
+def needs_code(function):
+    """True for a function that is built from the fetched Kyber sources, which need the
+    commit as `code` in the cell specification."""
+    return cell.BY_NAME[function].tier == "case"
+
+
 def listing(spec):
     """Build the cell of `spec` and return the disassembly of its function as lines."""
     prof = PROFILES[spec["profile"]]

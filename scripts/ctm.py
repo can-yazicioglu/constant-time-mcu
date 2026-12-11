@@ -2,10 +2,10 @@
 """Command-line entry point. Puts the repository on the import path and dispatches.
 
 Usage:
-  python3 -I scripts/ctm.py selftest [CHECK ...]
-  python3 -I scripts/ctm.py matrix rq2|rq1|rq3 [--budget SECONDS] [--out FILE]
-  python3 -I scripts/ctm.py compare rq2|rq1|rq3 FILE_A FILE_B
-  python3 -I scripts/ctm.py disasm FUNCTION PROFILE COMPILER LEVEL [VARIANT] [--code CODE] [--extra FLAG ...]
+  .venv/bin/python -I scripts/ctm.py selftest [CHECK ...]
+  .venv/bin/python -I scripts/ctm.py matrix rq2|rq1|rq3 [--budget SECONDS] [--out FILE]
+  .venv/bin/python -I scripts/ctm.py compare rq2|rq1|rq3 FILE_A FILE_B
+  .venv/bin/python -I scripts/ctm.py disasm FUNCTION PROFILE COMPILER LEVEL [VARIANT] [--code CODE] [--extra FLAG ...]
 
 rq2 results go to results/cells.jsonl, rq3 results to results/protections.jsonl. rq1 results go to private/cases.jsonl first and
 are copied to results/ only if no cell of the post-fix library code shows a violation.
@@ -47,6 +47,9 @@ def main(argv):
                 "variant": args[4] if len(args) == 5 else "plain", "extra": extra}
         if code:
             spec["code"] = code
+        elif disasm.needs_code(args[0]):
+            print("this function is built from the Kyber sources: add --code kyber-b628ba7 or --code kyber-9b8d306")
+            return 2
         print("\n".join(disasm.listing(spec)))
         return 0
     if command in ("matrix", "compare"):
