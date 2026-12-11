@@ -107,6 +107,11 @@ def main():
             "members_unpacked": n,
         }
         (out_dir / "TOOLCHAIN.json").write_text(json.dumps(info, indent=2) + "\n")
+        if info["clang_sha256"] != tc["clang_sha256"]:
+            print(f"{name}: unpacked clang has SHA-256 {info['clang_sha256']}, pinned {tc['clang_sha256']}",
+                  file=sys.stderr)
+            status = 1
+            continue
         print(f"{name}: OK, {n} files, {info['clang_version']}")
     return status
 

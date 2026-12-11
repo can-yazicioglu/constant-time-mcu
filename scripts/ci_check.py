@@ -10,7 +10,6 @@
 
 Usage: python3 -I scripts/ci_check.py
 """
-import hashlib
 import json
 import sys
 from pathlib import Path
@@ -18,7 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from ctmcu import matrix, selftest  # noqa: E402
+from ctmcu import matrix, selftest, toolchains  # noqa: E402
 
 COMPILER = "ubuntu-clang-18.1.3"
 SELFTESTS = ["controls_verdicts", "controls_outputs", "controls_d2", "controls_d3", "it_normalisation_needed",
@@ -33,11 +32,11 @@ def committed(path):
 
 def main():
     ok = True
-    tc = json.loads((ROOT / "config" / "toolchains.json").read_text())["toolchains"][COMPILER]
-    digest = hashlib.sha256(Path(tc["path"]).read_bytes()).hexdigest()
-    same = digest == tc["sha256"]
-    print(f"{'PASS' if same else 'FAIL'} system clang {tc['path']}: sha256 {digest[:16]}, pinned {tc['sha256'][:16]}")
-    ok &= same
+    files = toolchains.pinned_files([COMPILER])
+    bad = toolchains.pin_problems([COMPILER])
+    print(f"{'PASS' if not bad else 'FAIL'} system clang, its libraries, linker and disassembler: "
+          f"{len(files)} binaries, not matching the pinned SHA-256: {bad or 'none'}")
+    ok &= not bad
 
     print("self-tests:", ", ".join(SELFTESTS))
     ok &= selftest.main(SELFTESTS) == 0

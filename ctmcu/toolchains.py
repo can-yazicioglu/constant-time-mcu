@@ -45,6 +45,33 @@ def compiler_sha256(name):
     return hashlib.sha256(Path(compiler_path(name)).read_bytes()).hexdigest()
 
 
+def pinned_files(names=None):
+    """(label, path, SHA-256) for every pinned binary: the clang of each LLVM release as
+    unpacked, the Ubuntu clang driver with the two libraries it loads, the linker and the
+    disassembler. names limits the compilers, the tools are always included."""
+    raw = json.loads(CONFIG.read_text())
+    out = []
+    for name, tc in raw["toolchains"].items():
+        if names is not None and name not in names:
+            continue
+        if tc["kind"] == "system":
+            out.append((name, Path(tc["path"]), tc["sha256"]))
+            out += [(f"{name} {Path(lib).name}", Path(lib), digest) for lib, digest in tc["libraries"].items()]
+        else:
+            out.append((name, TOOLCHAINS / name / "bin" / f"clang-{tc['major']}", tc["clang_sha256"]))
+    out += [(tool, Path(spec["path"]), spec["sha256"]) for tool, spec in raw["tools"].items()]
+    return out
+
+
+def pin_problems(names=None):
+    """Labels of pinned binaries that are missing or whose SHA-256 differs."""
+    bad = []
+    for label, path, digest in pinned_files(names):
+        if not path.exists() or hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+            bad.append(label)
+    return bad
+
+
 @lru_cache(maxsize=None)
 def compiler_version(name):
     out = subprocess.run([compiler_path(name), "--version"], capture_output=True, text=True, check=True)
