@@ -44,7 +44,8 @@ def case_specs():
     """RQ1 cells: every configuration of config/expected_cases.json for both the pre-fix and
     the post-fix code, all four compilers on x86-64, Clang 18 on RV64 with and without
     GlobalISel, and the extension to the four microcontroller profiles. The pre-fix code is
-    also built with the S3 flag set on x86-64 (expectations E9 and E10)."""
+    also built on x86-64 with the S3 flag set (E9 to E11), with that set without its x86
+    cmov option (E12) and with the x86 cmov option alone (E13)."""
     m = json.loads((ROOT / "config" / "matrix.json").read_text())["rq2"]
     out = []
 
@@ -60,6 +61,8 @@ def case_specs():
             for comp in m["compilers"]:
                 for lv in ("-O3", "-Os"):
                     add(code, "x86_64", comp, (lv,) + cell.GM_X86 + cell.GM_FLAGS)
+                    add(code, "x86_64", comp, (lv,) + cell.GM_FLAGS)
+                    add(code, "x86_64", comp, (lv,) + cell.GM_X86)
         for lv in m["levels"]:
             add(code, "rv64", "ubuntu-clang-18.1.3", (lv,))
             add(code, "rv64", "ubuntu-clang-18.1.3", (lv, "-fglobal-isel"))
