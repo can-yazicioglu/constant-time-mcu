@@ -13,7 +13,16 @@ PROFILE_LABEL = {"m0plus": "Cortex-M0+", "m4": "Cortex-M4", "m33": "Cortex-M33",
 COMPILER_LABEL = {"llvm-15.0.6": "clang 15.0.6", "llvm-17.0.6": "clang 17.0.6",
                   "ubuntu-clang-18.1.3": "clang 18.1.3 (Ubuntu)", "llvm-23.1.7": "clang 23.1.7"}
 PRE, POST = "kyber-b628ba7", "kyber-9b8d306"
+LEVELS = ["-O1", "-O2", "-O3", "-Os", "-Oz"]
 MIRROR = "ct_frommsg_bits"
+
+
+def _and_list(items):
+    """"a", "a and b", "a, b and c", or "none"."""
+    items = list(items)
+    if not items:
+        return "none"
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
 
 
 def _load(path):
@@ -123,9 +132,15 @@ def outputs(root):
         "rq1_mirror_agree": mirror_agree,
     }
     for p in matrix["profiles"]:
-        values[f"rq1_prefix_violations_{p}"] = sum(1 for r in mcu if r["profile"] == p and r["code"] == PRE
-                                                   and r.get("d1") == "violation")
+        bad = [r for r in mcu if r["profile"] == p and r["code"] == PRE and r.get("d1") == "violation"]
+        values[f"rq1_prefix_violations_{p}"] = len(bad)
         values[f"rq1_prefix_cells_{p}"] = sum(1 for r in mcu if r["profile"] == p and r["code"] == PRE)
+        # where the pre-fix code branches, in words, so that the README can name it
+        levels = sorted({r["level"] for r in bad}, key=LEVELS.index)
+        compilers = sorted({r["compiler"] for r in bad}, key=list(COMPILER_LABEL).index)
+        values[f"rq1_prefix_levels_{p}"] = _and_list(levels)
+        values[f"rq1_prefix_compilers_{p}"] = _and_list(COMPILER_LABEL[c] for c in compilers)
+        values[f"rq1_prefix_compiler_count_{p}"] = len(compilers)
     for code in (PRE, POST):
         values[f"rq1_x86_violations_{code}"] = sum(1 for r in x86 if r["code"] == code and r.get("d1") == "violation")
     for x in rows:
@@ -377,13 +392,16 @@ def _markdown(rows, v, index, matrix, cases):
            f"Cells where D1 and D2 disagree: {v['rq1_inconsistent']}. On x86-64, D1 and D3 give the same "
            f"verdict in {v['rq1_d1_d3_agree']} of {v['rq1_x86_cells']} cells. D3 gives "
            f"{v['rq1_d3_reports']} reports of a jump or a value that depends on the secret (Valgrind shows a "
-           f"repeated error once and compares only the top four frames of the call stack, S11), "
+           f"repeated error once and compares only the top four frames of the call stack, S11 sections 2.4 and "
+           f"2.7.3), "
            f"{v['rq1_d3_value_reports']} of them of a value used as an address or a jump target, and ends in an "
            f"error (a Memcheck error of another kind, a fatal signal or an exit status that does not match the "
            f"errors) in {v['rq1_d3_errors']} cells.", "",
            "## Expected results and observed verdicts", "",
            "E1 to E8 were committed before the detectors were committed, E9 and E10 before their cells were added. E8 and E10 to E13 "
-           "carry no expectation. E11 to E13 were added after a review round had reported their result.", "",
+           "carry no expectation. E11 to E13 were added after a review round had reported their result. The evaluation of E2 "
+           "was made stricter in round 7: it requires a listed conditional branch that no D1 run executes (R7-1 in "
+           "docs/review.md).", "",
            "| Id | Code | Target | Compilers | Flag sets | Expected | Source | Observed | Result |",
            "|---|---|---|---|---|---|---|---|---|"]
     for x in rows:
