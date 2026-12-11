@@ -74,7 +74,7 @@ def evaluate(expectations, index):
         else:
             status = "reproduced" if ok else "differs"
         rows.append({"id": e["id"], "expectation": e, "cells": n, "missing": missing,
-                     "observed": ", ".join(parts), "status": status})
+                     "violations": d1.get("violation", 0), "observed": ", ".join(parts), "status": status})
     if os.environ.get("CTMCU_PLANT") == "P15" and rows:   # planted fault: misread the first expectation
         rows[0]["status"] = "differs" if rows[0]["status"] == "reproduced" else "reproduced"
     return rows
@@ -109,6 +109,9 @@ def outputs(root):
         "rq1_postfix_cells": len(post),
         "rq1_postfix_violations": sum(1 for r in post if r.get("d1") != "clean"),
         "rq1_postfix_d3_flagged": sum(1 for r in post if r.get("d3") == "flagged"),
+        "rq1_d3_reports": sum(len(r.get("d3_reports") or []) for r in x86),
+        "rq1_d3_address_reports": sum(1 for r in x86 for x in r.get("d3_reports") or []
+                                      if x.startswith("Use of uninitialised value")),
         "rq1_mirror_cells": len(mirror_cells),
         "rq1_mirror_agree": mirror_agree,
     }
@@ -120,6 +123,8 @@ def outputs(root):
         values[f"rq1_x86_violations_{code}"] = sum(1 for r in x86 if r["code"] == code and r.get("d1") == "violation")
     for x in rows:
         values[f"rq1_status_{x['id']}"] = x["status"]
+        values[f"rq1_cells_{x['id']}"] = x["cells"]
+        values[f"rq1_violations_{x['id']}"] = x["violations"]
 
     path = root / "docs" / "results" / "rq1.md"
     files = {path: _markdown(rows, values, index, matrix, cases)}
@@ -234,6 +239,10 @@ def rq3_outputs(root, cells):
             values[f"rq3_same_object_{v}_{f}"] = sum(
                 1 for key in keys if key[0] == f and plain.get(key) and var.get((v,) + key)
                 and plain[key].get("object_sha256") == var[(v,) + key].get("object_sha256"))
+        changed = [key for key in keys if plain.get(key) and var.get((v,) + key)
+                   and plain[key].get("object_sha256") != var[(v,) + key].get("object_sha256")]
+        values[f"rq3_changed_functions_{v}"] = ", ".join(sorted({k[0] for k in changed})) or "none"
+        values[f"rq3_changed_levels_{v}"] = ", ".join(sorted({k[3] for k in changed})) or "none"
         for p in m["profiles"]:
             size, insns = [], []
             for key in keys:
@@ -242,12 +251,21 @@ def rq3_outputs(root, cells):
                 a, b = plain.get(key), var.get((v,) + key)
                 if a is None or b is None:
                     continue
-                size.append(_pct(b["code_size_object"], a["code_size_object"]))
-                insns.append(_pct(b["insns_max"], a["insns_max"]))
-            values[f"rq3_size_median_{v}_{p}"] = _fmt_pct(median(size)) if size else "n/a"
-            values[f"rq3_size_max_{v}_{p}"] = _fmt_pct(max(size)) if size else "n/a"
-            values[f"rq3_insns_median_{v}_{p}"] = _fmt_pct(median(insns)) if insns else "n/a"
-            values[f"rq3_insns_max_{v}_{p}"] = _fmt_pct(max(insns)) if insns else "n/a"
+                size.append((_pct(b["code_size_object"], a["code_size_object"]), key[0]))
+                insns.append((_pct(b["insns_max"], a["insns_max"]), key[0]))
+            values[f"rq3_size_median_{v}_{p}"] = _fmt_pct(median(x for x, _ in size)) if size else "n/a"
+            values[f"rq3_size_max_{v}_{p}"] = _fmt_pct(max(size)[0]) if size else "n/a"
+            values[f"rq3_size_max_function_{v}_{p}"] = max(size)[1] if size else "n/a"
+            values[f"rq3_insns_median_{v}_{p}"] = _fmt_pct(median(x for x, _ in insns)) if insns else "n/a"
+            values[f"rq3_insns_max_{v}_{p}"] = _fmt_pct(max(insns)[0]) if insns else "n/a"
+            values[f"rq3_insns_max_function_{v}_{p}"] = max(insns)[1] if insns else "n/a"
+    for v in m["variants"]:
+        values[f"rq3_helper_cells_{v}"] = sum(1 for r in prot if r.get("variant") == v and r.get("d2_reachable"))
+        values[f"rq3_helper_functions_{v}"] = ", ".join(sorted({f for r in prot if r.get("variant") == v
+                                                                for f in r.get("d2_reachable") or []})) or "none"
+    values["rq3_same_object_flags_gm_flags_gm_ctgrep"] = sum(
+        1 for key in keys if var.get(("flags_gm",) + key) and var.get(("flags_gm_ctgrep",) + key)
+        and var[("flags_gm",) + key].get("object_sha256") == var[("flags_gm_ctgrep",) + key].get("object_sha256"))
     per_fn = {}
     for f in m["functions"]:
         base = sum(viol[("plain", f, p)] for p in m["profiles"])
@@ -303,6 +321,19 @@ def _rq3_markdown(m, variants, viol, v, per_fn):
         for meas, key in (("code size", "size"), ("executed instructions", "insns")):
             out.append(f"| {VARIANT_LABEL[var]} | {meas} | " + " | ".join(
                 f"{v[f'rq3_{key}_median_{var}_{p}']} (max {v[f'rq3_{key}_max_{var}_{p}']})" for p in m["profiles"]) + " |")
+    out += ["", "Function with the largest change, per variant, measure and profile:", "",
+            "| Variant | Measure | " + " | ".join(PROFILE_LABEL[p] for p in m["profiles"]) + " |",
+            "|---|---|" + "---|" * len(m["profiles"])]
+    for var in m["variants"]:
+        for meas, key in (("code size", "size"), ("executed instructions", "insns")):
+            out.append(f"| {VARIANT_LABEL[var]} | {meas} | " + " | ".join(
+                f"`{v[f'rq3_{key}_max_function_{var}_{p}']}`" for p in m["profiles"]) + " |")
+    helpers = [var for var in m["variants"] if v[f"rq3_helper_cells_{var}"]]
+    if helpers:
+        out += ["", "Cells whose function calls another function: " + ", ".join(
+            f"{v[f'rq3_helper_cells_{var}']} {VARIANT_LABEL[var]} cells call {v[f'rq3_helper_functions_{var}']}"
+            for var in helpers) + ". The helpers come from `runtime/rt.c`. The executed instructions of such a cell "
+            "include those of the helper, its code size counts only the function itself."]
     return "\n".join(out) + "\n"
 
 
