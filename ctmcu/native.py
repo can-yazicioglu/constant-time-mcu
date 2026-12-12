@@ -160,6 +160,8 @@ def run_d3(function, objects, workdir):
                 if idx >= len(outputs) or outputs[idx] != want:
                     mismatches += 1
                 idx += 1
+    if reports and planted("P33"):
+        mismatches = 0
     # Memcheck exits with 99 when it found an error and with 0 otherwise. An error of another
     # kind makes the cell an error, and so do a fatal signal and any other exit status. A
     # fatal signal also ends Valgrind on that signal, so its exit status never matches either.

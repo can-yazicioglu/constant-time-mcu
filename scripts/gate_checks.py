@@ -117,6 +117,7 @@ PLANTED_PREDICTIONS = {
     "P30": "smoke_flags",
     "P31": "d3_clean_environment",
     "P32": "isa_m0plus",
+    "P33": "d3_wrong_outputs",
 }
 
 

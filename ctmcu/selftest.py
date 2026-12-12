@@ -500,12 +500,13 @@ def check_d3_other_errors():
 
 
 def check_d3_clean_environment():
-    """D3 must run the pinned Valgrind with its own options only. With a suppression of the
-    conditional jump reports and of the value reports of size 8 in the caller's
-    VALGRIND_OPTS, the branch on the secret must still be flagged. With the same suppression
-    in a .valgrindrc of the work directory, which the clean environment does not keep out,
-    D3 must refuse to give a verdict, and so it must when the pinned version is not the one
-    that Valgrind reports."""
+    """D3 must build its driver and run the pinned Valgrind with its own options only. With a
+    suppression of the conditional jump reports and of the value reports of size 8 in the
+    caller's VALGRIND_OPTS, and a stdint.h that stops the build in the caller's CPATH, the
+    branch on the secret must still be flagged. With the same suppression in a .valgrindrc
+    of the work directory, which the clean environment does not keep out, D3 must refuse to
+    give a verdict, and so it must when the pinned version is not the one that Valgrind
+    reports."""
     import os
     prof = PROFILES["x86_64"]
     with tempfile.TemporaryDirectory() as tmp:
@@ -514,17 +515,25 @@ def check_d3_clean_environment():
         rc_dir = Path(tmp) / "rc"
         rc_dir.mkdir()
         (rc_dir / ".valgrindrc").write_text(f"--suppressions={supp}\n")
+        inc = Path(tmp) / "inc"
+        inc.mkdir()
+        (inc / "stdint.h").write_text('#error "the D3 driver took stdint.h from the caller\'s CPATH"\n')
         ctl = Path(tmp) / "controls.o"
         build.assemble(prof, ROOT / prof.asm_source, ctl)
-        old = os.environ.get("VALGRIND_OPTS")
+        old = {name: os.environ.get(name) for name in ("VALGRIND_OPTS", "CPATH")}
         os.environ["VALGRIND_OPTS"] = f"--suppressions={supp}"
+        os.environ["CPATH"] = str(inc)
         try:
             r = native.run_d3(BY_NAME["ctl_secret_branch"], [ctl], tmp)
+        except build.BuildError as exc:
+            lines = str(exc).splitlines()
+            r = {"d3": "error: " + next((ln for ln in lines[1:] if "error" in ln), lines[0])[:160]}
         finally:
-            if old is None:
-                os.environ.pop("VALGRIND_OPTS", None)
-            else:
-                os.environ["VALGRIND_OPTS"] = old
+            for name, value in old.items():
+                if value is None:
+                    os.environ.pop(name, None)
+                else:
+                    os.environ[name] = value
         try:
             r2 = native.run_d3(BY_NAME["ctl_secret_branch"], [ctl], rc_dir)
             refused = False
@@ -540,7 +549,8 @@ def check_d3_clean_environment():
             r3, version_refused = None, "Valgrind reports" in str(exc)
         finally:
             memcheck["version"] = pinned
-    bad = [] if r["d3"] == "flagged" else [f"ctl_secret_branch: D3 {r['d3']} with a suppression in VALGRIND_OPTS"]
+    bad = [] if r["d3"] == "flagged" else [
+        f"ctl_secret_branch: D3 {r['d3']} with a suppression in VALGRIND_OPTS and a stdint.h with #error in CPATH"]
     if not refused:
         bad.append(f"ctl_secret_branch: D3 {r2['d3'] if r2 else 'error'} with a suppression in .valgrindrc")
     if not version_refused:
@@ -549,10 +559,12 @@ def check_d3_clean_environment():
 
 
 def check_d3_wrong_outputs():
-    """Wrong outputs of the native run under Memcheck must make a cell invalid. tst_wrong
-    returns b whatever the bit, and tst_wrong_buf writes 0 into the four bytes of its output
-    buffer, where the reference has the bit in the first byte, so the runs with the bit set
-    give a wrong output (for tst_wrong those where a and b differ)."""
+    """Wrong outputs of the native run under Memcheck must make a cell invalid, also when
+    Memcheck reported. tst_wrong returns b whatever the bit, tst_wrong_flagged too but after
+    a branch on the bit, which Memcheck reports, and tst_wrong_buf writes 0 into the four
+    bytes of its output buffer, where the reference has the bit in the first byte. So the
+    runs with the bit set give a wrong output (for tst_wrong and tst_wrong_flagged those
+    where a and b differ)."""
     prof = PROFILES["x86_64"]
     src = """    .intel_syntax noprefix
     .text
@@ -568,22 +580,36 @@ tst_wrong_buf:
     mov dword ptr [rsi], 0
     ret
     .size tst_wrong_buf, . - tst_wrong_buf
+    .globl tst_wrong_flagged
+    .type tst_wrong_flagged, @function
+tst_wrong_flagged:
+    test edi, edi
+    jz 1f
+    mov eax, edx
+    ret
+1:
+    mov eax, edx
+    ret
+    .size tst_wrong_flagged, . - tst_wrong_flagged
     .section .note.GNU-stack,"",@progbits
 """
     buf_params = (Param("bit", "u32", "secret", domain="bit"),
                   Param("out", "buf", "public", elem="u8", count=4, direction="out"))
-    cases = (Function("tst_wrong", SELECT_PARAMS, "u32", ref_select, "self-test", "@selftest", tier="control"),
-             Function("tst_wrong_buf", buf_params, "void", lambda v: {"out": [v["bit"], 0, 0, 0]}, "self-test",
-                      "@selftest", tier="control"))
+    cases = ((Function("tst_wrong", SELECT_PARAMS, "u32", ref_select, "self-test", "@selftest", tier="control"),
+              "clean"),
+             (Function("tst_wrong_flagged", SELECT_PARAMS, "u32", ref_select, "self-test", "@selftest",
+                       tier="control"), "flagged"),
+             (Function("tst_wrong_buf", buf_params, "void", lambda v: {"out": [v["bit"], 0, 0, 0]}, "self-test",
+                       "@selftest", tier="control"), "clean"))
     bad = []
     with tempfile.TemporaryDirectory() as tmp:
         asm = Path(tmp) / "wrong.S"
         asm.write_text(src)
         obj = Path(tmp) / "wrong.o"
         build.assemble(prof, asm, obj)
-        for fn in cases:
+        for fn, d3 in cases:
             r = cell.finish({"function": fn.name}, cell.add_d3(dict(D1_VALID), fn, [obj], tmp))
-            if not (r["d3_output_mismatches"] > 0 and r["d3"] != "error" and not r["valid"]):
+            if not (r["d3_output_mismatches"] > 0 and r["d3"] == d3 and not r["valid"]):
                 bad.append(f"{fn.name}: {r['d3_output_mismatches']} wrong outputs, D3 {r['d3']}, valid {r['valid']}")
     return not bad, bad
 
