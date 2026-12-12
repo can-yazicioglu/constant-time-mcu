@@ -22,7 +22,8 @@ Valgrind runs from the pinned paths of config/toolchains.json, in the work direc
 with only PATH and HOME (the work directory) set, so that the caller's VALGRIND_OPTS and
 ~/.valgrindrc do not apply. The pinned Debian wrapper /usr/bin/valgrind adds three
 variables of its own before it starts valgrind.bin: LD_LIBRARY_PATH (/usr/lib/debug),
-GLIBCPP_FORCE_NEW and GLIBCXX_FORCE_NEW. Its XML must show exactly the options that D3
+GLIBCPP_FORCE_NEW and GLIBCXX_FORCE_NEW, and dash, the /bin/sh that runs the wrapper, sets
+PWD to the work directory. Its XML must show exactly the options that D3
 passed, which also rejects a .valgrindrc in the work directory, and it must report the
 pinned version, which it prints in a run with only PATH set. The driver around the function
 is built with the system C library, linker and GCC runtime objects (docs/sources.md), which
