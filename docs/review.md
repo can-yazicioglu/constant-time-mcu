@@ -1,6 +1,6 @@
 # Review rounds
 
-After the documentation was written, the repository went through review rounds. Each round read only the repository, without the history of the build. Round 1 looked for bugs, wrong verdicts, untested paths and breaches of the conduct rules (detection only, no attack code, no contact, third-party code fetched and never committed). Round 2 checked every sentence of the README, the primer and the background notes against the evidence in this repository and against the papers. Rounds 3 to 14 repeated both kinds of review on the fixed repository. Every finding and its fix are listed below. Where a later round corrected an earlier entry, the entry says so. Counts that the current cell logs give carry markers and are recomputed by `make check`, also in entries of earlier rounds that report a check whose result the logs now hold, such as R2-18. Counts that describe earlier logs or a one-off check that the logs do not hold, such as the 4,820 cells of rounds 1 and 2, are historical: they were checked against the git history and are not recomputed. Rounds continue until one finds nothing material.
+After the documentation was written, the repository went through review rounds. Each round read only the repository, without the history of the build. Round 1 looked for bugs, wrong verdicts, untested paths and breaches of the conduct rules (detection only, no attack code, no contact, third-party code fetched and never committed). Round 2 checked every sentence of the README, the primer and the background notes against the evidence in this repository and against the papers. Rounds 3 to 15 repeated both kinds of review on the fixed repository. Every finding and its fix are listed below. Where a later round corrected an earlier entry, the entry says so. Counts that the current cell logs give carry markers and are recomputed by `make check`, also in entries of earlier rounds that report a check whose result the logs now hold, such as R2-18. Counts that describe earlier logs or a one-off check that the logs do not hold, such as the 4,820 cells of rounds 1 and 2, are historical: they were checked against the git history and are not recomputed. Rounds continue until one finds nothing material.
 
 ## Rounds 1 and 2 (11 Dec 2026)
 
@@ -371,3 +371,23 @@ Round 14 reported no wrong verdict and no wrong table value. Its one material fi
 ### Effect on the results
 
 The harness version stays 0.8.0: no change of this round alters a cell, and the gates run every matrix again and compare every field with the logs. The self-tests are still 16, the planted faults 33, and the unit tests are now 115.
+
+## Round 15 (12 Dec 2026)
+
+Round 15 reported no wrong verdict and no wrong table value. Its material findings were an entry of round 14 that claimed more than the tests held (R15-1), shells without a licence record (R15-2), the check of the input buffers in D1, which no test reached where a cell is judged (R15-4), and gate 1, which did not compare its predictions with the faults of the code (R15-5).
+
+### Statements
+
+- **R15-1.** R14-3 said that every tool run has only PATH set, with unit tests. Unit tests cover four runs (the `-###` run, the version runs of the compilers and of Valgrind, and the disassembler), the builds are covered by the self-tests `smoke_flags` and `d3_clean_environment`, Valgrind itself runs with PATH and HOME, and the version run of `scripts/fetch_toolchains.py` took the caller's environment. That run now has only PATH too, with a unit test, R14-3 says what holds, and the test, its name and the docstrings of `tool_env` and of planted fault P30 name the runs that they cover.
+- **R15-2.** No licence was recorded for the shells: the gates run through GNU Bash, and GNU Make runs its recipes through `/bin/sh`, which is dash and also runs the Debian wrapper of Valgrind. [sources.md](sources.md) now records both with their versions and licences, and the README names them among the other tools.
+- **R15-3.** Smaller corrections: claims rows 19 and 30 name the keys of their new markers, R13-2 says that no function under test lists a `blx`, and [sources.md](sources.md) records the construct library that pyelftools bundles (MIT) and the packages that pip vendors.
+
+### Checks and harness
+
+- **R15-4.** D1 compares the input buffers after each run with the values that went in, and `_compare` had a unit test, but no test judged a function with a buffer through `cell.evaluate`: passing the buffers after the run as the inputs failed no test, and no logged cell writes into an input. Self-test `controls_outputs` now judges `tst_writes_input`, which writes into its input buffer, and `tst_wrong_out`, which writes a wrong output buffer, through `cell.evaluate` on the Cortex-M0+, and requires the mismatch and an invalid cell. Planted fault P34 makes the comparison read the buffers after the run and fails this self-test.
+- **R15-5.** Gate 1 ran the faults that its predictions name and did not compare them with `ctmcu/plant.py`, so a fault left out of the predictions, or a new fault without one, was never run. Gate 1 now requires the predictions and the faults of the recompute scripts (P14 to P16) to name every fault of `ctmcu/plant.py`, and the code to read exactly these faults (`planted_fault_problems`, with a unit test).
+- **R15-6.** Smaller fixes: the test of the helper keys of R14-1 now has a barrier whose helper cells differ from those of the others, so computing the keys from one barrier fails it, and a unit test covers `add pc` and `mov pc` outside an IT block, `ldm` with the PC inside one, and IT blocks of three and four instructions.
+
+### Effect on the results
+
+The harness version stays 0.8.0: no change of this round alters a cell, and the gates run every matrix again and compare every field with the logs. The self-tests are still 16, the planted faults are now 34, and the unit tests are now 117.
