@@ -1,4 +1,6 @@
-"""The RQ1 comparison must be able to fail: a wrong, missing or invalid cell gives "differs"."""
+"""The recompute scripts must be able to fail: a wrong, missing or invalid cell gives
+"differs" in the RQ1 comparison, and each key counts what it names, also where the logs
+give all cells or none."""
 import importlib.util
 from pathlib import Path
 
@@ -226,6 +228,100 @@ def test_log_facts_cover_all_three_logs(monkeypatch):
     rm.outputs(ROOT)
     logs = [rm._load(ROOT / "results" / name) for name in ("cells.jsonl", "cases.jsonl", "protections.jsonl")]
     assert all(logs) and sorted(r["cell_id"] for r in seen) == sorted(r["cell_id"] for log in logs for r in log)
+
+
+def test_facts_of_the_x86_cells():
+    # D1 and D3 agree where D3 flags exactly the cells with a violation, and every report of
+    # the conditional and the value kind counts, not one of another kind nor only the reports
+    # that a cell keeps
+    def x(d1, d3, counts=None, kept=0, **kw):
+        r = dict({"d1": d1, "d3": d3, "d3_reports": ["r"] * kept}, **kw)
+        if counts:
+            r["d3_report_counts"] = dict(zip(("conditional", "value", "other"), counts))
+        return r
+    x86 = [x("violation", "flagged", (2, 3, 4), 4), x("clean", "clean", (0, 0, 0)), x("violation", "clean"),
+           x("clean", "flagged", (1, 0, 0), 1), x("violation", "error", (0, 0, 1), d3_fatal_signal=True),
+           x("clean", "clean")]
+    assert rm.x86_values(x86) == {"rq1_x86_cells": 6, "rq1_d1_d3_agree": 3, "rq1_d3_reports": 6,
+                                  "rq1_d3_value_reports": 3, "rq1_d3_errors": 1, "rq1_d3_flagged_cells": 2,
+                                  "rq1_d3_fatal_cells": 1, "rq1_d3_kept_reports": 5}
+
+
+def test_mirror_agreement():
+    # a pre-fix microcontroller cell counts when the plain RQ2 cell of the mirror function with
+    # its profile, compiler and level has its D1 verdict, and not when that verdict differs or
+    # that cell is missing. Post-fix cells and cells with extra flags are left out.
+    def case(lv, d1, code=rm.PRE, extra=()):
+        return {"code": code, "profile": "m4", "compiler": "c", "level": lv, "extra": list(extra), "d1": d1}
+
+    def mirror(lv, d1, **kw):
+        return dict({"function": rm.MIRROR, "variant": "plain", "profile": "m4", "compiler": "c", "level": lv,
+                     "extra": [], "d1": d1}, **kw)
+    cells = [mirror("-O1", "violation"), mirror("-O2", "clean"), mirror("-O2", "violation", profile="m33"),
+             mirror("-Os", "clean"), mirror("-Os", "violation", variant="asm_barrier"),
+             mirror("-O3", "clean", function="ct_other"), mirror("-Oz", "clean", extra=["-fglobal-isel"])]
+    mcu = [case("-O1", "violation"), case("-O2", "violation"), case("-O3", "clean"), case("-Os", "clean"),
+           case("-Oz", "clean"), case("-O1", "clean", code=rm.POST), case("-O1", "violation", extra=["-fglobal-isel"])]
+    assert rm.mirror_values(cells, mcu) == {"rq1_mirror_cells": 5, "rq1_mirror_agree": 2}
+
+
+def test_globalisel_fallback_cells():
+    # of the RQ1 cells built with -fglobal-isel, those whose fallback reports name a function
+    cases = [{"extra": ["-fglobal-isel"], "globalisel_fallback_functions": ["f"]},
+             {"extra": ["-fglobal-isel"], "globalisel_fallback_functions": []}, {"extra": ["-fglobal-isel"]},
+             {"extra": [], "globalisel_fallback_functions": ["f"]}, {}]
+    assert rm.globalisel_values(cases) == {"rq1_globalisel_cells": 3, "rq1_fallback_cells": 1}
+
+
+def test_it_blocks_where_the_m0plus_branches():
+    # a Cortex-M0+ cell with a violation counts for the Cortex-M4 (or the Cortex-M33) when the
+    # plain cell of its function, compiler and level there has IT-block instructions, and not
+    # when it has none or is missing, nor when the Cortex-M0+ cell has no violation
+    def c(lv, p, d1="clean", pred=0, f="f", **kw):
+        return dict({"function": f, "profile": p, "compiler": "c", "level": lv, "variant": "plain", "extra": [],
+                     "d1": d1, "d2_predicated": pred}, **kw)
+    cells = [c("-O1", "m0plus", "violation"), c("-O1", "m4", pred=2), c("-O1", "m33"),
+             c("-O2", "m0plus", "violation"), c("-O2", "m4"), c("-O2", "m33", pred=3),
+             c("-O3", "m0plus", "violation"), c("-O3", "m4", pred=1),
+             c("-Os", "m0plus"), c("-Os", "m4", pred=4), c("-Os", "m33", pred=4),
+             c("-O1", "m0plus", "violation", f="g"), c("-O1", "m4", pred=1, f="g", variant="asm_barrier"),
+             c("-O1", "m33", pred=1, f="g", extra=["-fglobal-isel"])]
+    assert rm.it_values(cells) == {"rq2_it_where_m0plus_branches_m4": 2, "rq2_it_where_m0plus_branches_m33": 1}
+
+
+def test_rq3_pairs_and_the_cortex_m4_and_m33(tmp_path):
+    # a pair of variants counts the cells that both ran, and among them those with the same
+    # object and those with the same verdict, the variants count the cells of each function
+    # with the object of the plain form, and the violations on the Cortex-M4 and the
+    # Cortex-M33 count in the plain form and in every variant, and not those on the Cortex-M0+
+    import json
+    a, av, vb, gm, ct = rm.BARRIERS + ("flags_gm", "flags_gm_ctgrep")
+    m = {"rq2": {}, "rq3": {"functions": ["f", "g"], "compilers": ["c"], "profiles": ["m0plus", "m4", "m33"],
+                            "levels": ["-O1"], "variants": [a, av, vb, gm, ct]}}
+    V, C = "violation", "clean"
+    # the verdict and the object of the plain form and of each variant (None: not run)
+    table = {("f", "m0plus"): ((V, "p"), {a: (C, "a1"), av: (C, "a1"), vb: (C, "v1"), gm: (V, "p"), ct: (V, "p")}),
+             ("f", "m4"): ((C, "p"), {a: (C, "p"), av: (V, "x"), vb: (C, "v2"), gm: (C, "p"), ct: (C, "q")}),
+             ("f", "m33"): ((C, "p"), {a: (C, "p"), av: None, vb: (V, "w"), gm: (C, "p"), ct: (C, "p")}),
+             ("g", "m0plus"): ((V, "p"), {a: (V, "b"), av: (V, "b"), vb: (C, "c"), gm: (V, "p"), ct: (V, "p")}),
+             ("g", "m4"): ((V, "p"), {a: (C, "d"), av: (C, "d2"), vb: (V, "e"), gm: (V, "p"), ct: (V, "p")}),
+             ("g", "m33"): ((C, "p"), {a: (C, "p"), av: (C, "p"), vb: (C, "p"), gm: (C, "p"), ct: None})}
+    (tmp_path / "config").mkdir()
+    (tmp_path / "results").mkdir()
+    (tmp_path / "config" / "matrix.json").write_text(json.dumps(m))
+    cells, prot = [], []
+    for (f, p), ((d1, sha), variants) in table.items():
+        base = {"function": f, "profile": p, "compiler": "c", "level": "-O1", "extra": [], "valid": True,
+                "consistent": True, "code_size_object": 10, "insns_max": 20}
+        cells.append(dict(base, variant="plain", d1=d1, object_sha256=sha))
+        prot += [dict(base, variant=v, d1=x[0], object_sha256=x[1]) for v, x in variants.items() if x]
+    (tmp_path / "results" / "protections.jsonl").write_text("\n".join(json.dumps(r) for r in prot) + "\n")
+    _, v = rm.rq3_outputs(tmp_path, cells)
+    keys = ("pairs", "same_object", "differ_object", "same_verdict")
+    assert [v[f"rq3_{k}_{a}_{av}"] for k in keys] == [5, 3, 2, 4]
+    assert [v[f"rq3_{k}_{gm}_{ct}"] for k in keys] == [5, 4, 1, 5]
+    assert [v[f"rq3_same_object_{x}_{f}"] for x in (a, av) for f in ("f", "g")] == [2, 1, 0, 1]
+    assert v["rq3_violations_m4_m33"] == 6
 
 
 def test_and_list():

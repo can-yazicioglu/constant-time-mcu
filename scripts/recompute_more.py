@@ -104,14 +104,8 @@ def outputs(root):
     rows = evaluate(exp["expectations"], index)
 
     x86 = [r for r in cases if r["profile"] == "x86_64"]
-    agree = sum(1 for r in x86 if (r.get("d1") == "violation") == (r.get("d3") == "flagged"))
     post = [r for r in cases if r["code"] == POST]
     mcu = [r for r in cases if r["profile"] in matrix["profiles"]]
-
-    mirror = {(r["profile"], r["compiler"], r["level"]): r.get("d1") for r in cells
-              if r.get("function") == MIRROR and r.get("variant") == "plain" and not r.get("extra")}
-    mirror_cells = [r for r in mcu if r["code"] == PRE and not r.get("extra")]
-    mirror_agree = sum(1 for r in mirror_cells if mirror.get((r["profile"], r["compiler"], r["level"])) == r.get("d1"))
 
     values = {
         "rq1_cells": len(cases),
@@ -119,22 +113,12 @@ def outputs(root):
         "rq1_inconsistent": sum(1 for r in cases if not r.get("consistent")),
         "rq1_expectations": sum(1 for x in rows if x["status"] != "no expectation"),
         "rq1_reproduced": sum(1 for x in rows if x["status"] == "reproduced"),
-        "rq1_x86_cells": len(x86),
-        "rq1_d1_d3_agree": agree,
         "rq1_postfix_cells": len(post),
         "rq1_postfix_violations": sum(1 for r in post if r.get("d1") != "clean"),
         "rq1_postfix_d3_flagged": sum(1 for r in post if r.get("d3") == "flagged"),
-        # all reports, by kind, not the shortened list of d3_reports
-        "rq1_d3_reports": sum((r.get("d3_report_counts") or {}).get(k, 0) for r in x86 for k in ("conditional", "value")),
-        "rq1_d3_value_reports": sum((r.get("d3_report_counts") or {}).get("value", 0) for r in x86),
-        "rq1_d3_errors": sum(1 for r in x86 if r.get("d3") == "error"),
-        "rq1_d3_flagged_cells": sum(1 for r in x86 if r.get("d3") == "flagged"),
-        "rq1_d3_fatal_cells": sum(1 for r in x86 if r.get("d3_fatal_signal")),
-        # the reports that each cell keeps in d3_reports, at most ten per cell
-        "rq1_d3_kept_reports": sum(len(r.get("d3_reports") or []) for r in x86),
-        "rq1_mirror_cells": len(mirror_cells),
-        "rq1_mirror_agree": mirror_agree,
     }
+    values.update(x86_values(x86))
+    values.update(mirror_values(cells, mcu))
     for p in matrix["profiles"]:
         bad = [r for r in mcu if r["profile"] == p and r["code"] == PRE and r.get("d1") == "violation"]
         values[f"rq1_prefix_violations_{p}"] = len(bad)
@@ -167,14 +151,47 @@ def outputs(root):
     # and those that name the function under test of the case
     for name in ("invntt", "poly_frommsg"):
         values[f"rq1_fallback_cells_{name}"] = fallback_cells(cases, name)
-    # RQ1 cells built with -fglobal-isel, and those whose fallback reports name any function
-    gisel = [r for r in cases if "-fglobal-isel" in (r.get("extra") or [])]
-    values["rq1_globalisel_cells"] = len(gisel)
-    values["rq1_fallback_cells"] = sum(1 for r in gisel if r.get("globalisel_fallback_functions"))
+    values.update(globalisel_values(cases))
     more_files, more_values = rq3_outputs(root, cells)
     files.update(more_files)
     values.update(more_values)
     return files, values
+
+
+def x86_values(x86):
+    """The facts of the x86-64 RQ1 cells: in how many D1 and D3 give the same verdict, all D3
+    reports of a jump or a value that depends on the secret (not only the at most ten that a
+    cell keeps in d3_reports, which are counted apart), those of a value, and the cells in
+    which D3 flags, ends in an error or ends on a fatal signal."""
+    return {
+        "rq1_x86_cells": len(x86),
+        "rq1_d1_d3_agree": sum(1 for r in x86 if (r.get("d1") == "violation") == (r.get("d3") == "flagged")),
+        "rq1_d3_reports": sum((r.get("d3_report_counts") or {}).get(k, 0) for r in x86 for k in ("conditional", "value")),
+        "rq1_d3_value_reports": sum((r.get("d3_report_counts") or {}).get("value", 0) for r in x86),
+        "rq1_d3_errors": sum(1 for r in x86 if r.get("d3") == "error"),
+        "rq1_d3_flagged_cells": sum(1 for r in x86 if r.get("d3") == "flagged"),
+        "rq1_d3_fatal_cells": sum(1 for r in x86 if r.get("d3_fatal_signal")),
+        "rq1_d3_kept_reports": sum(len(r.get("d3_reports") or []) for r in x86),
+    }
+
+
+def mirror_values(cells, mcu):
+    """The pre-fix RQ1 cells on the microcontroller profiles (`mcu`) without extra flags, and
+    those whose D1 verdict is that of the plain RQ2 cell of MIRROR, the Tier A function that
+    mirrors the pre-fix loop, with the same profile, compiler and level."""
+    mirror = {(r["profile"], r["compiler"], r["level"]): r.get("d1") for r in cells
+              if r.get("function") == MIRROR and r.get("variant") == "plain" and not r.get("extra")}
+    pre = [r for r in mcu if r["code"] == PRE and not r.get("extra")]
+    return {"rq1_mirror_cells": len(pre),
+            "rq1_mirror_agree": sum(1 for r in pre if mirror.get((r["profile"], r["compiler"], r["level"])) == r.get("d1"))}
+
+
+def globalisel_values(cases):
+    """The RQ1 cells built with -fglobal-isel, and those whose GlobalISel fallback reports
+    name any function."""
+    gisel = [r for r in cases if "-fglobal-isel" in (r.get("extra") or [])]
+    return {"rq1_globalisel_cells": len(gisel),
+            "rq1_fallback_cells": sum(1 for r in gisel if r.get("globalisel_fallback_functions"))}
 
 
 def fallback_cells(cases, name):
