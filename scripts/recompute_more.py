@@ -158,10 +158,8 @@ def outputs(root):
     files = {path: _markdown(rows, values, index, matrix, cases)}
     values.update(primer_values(cells))
     values.update(it_values(cells))
-    # D1 runs per cell over all three matrices
+    # facts over all three matrices, the D1 runs per cell among them
     prot = _load(root / "results" / "protections.jsonl")
-    runs = [r["d1_runs"] for log in (cells, cases, prot) for r in log if r.get("d1_runs")]
-    values["runs_min"], values["runs_max"] = (min(runs), max(runs)) if runs else ("n/a", "n/a")
     values.update(log_values(cells + cases + prot))
     values["cells_ct_minmax"] = sum(1 for log in (cells, cases) for r in log if r.get("function") == "ct_minmax") + \
         sum(1 for r in _load(root / "results" / "protections.jsonl") if r.get("function") == "ct_minmax")
@@ -181,13 +179,17 @@ def outputs(root):
 
 
 def log_values(records):
-    """Facts that hold over the cells of all three logs: the harness versions that logged
-    them, and the cells with an instruction set problem, those in which D2 left a code byte
-    undecoded, the function under test or a function that it reaches fell back from
-    GlobalISel, D2 lists a blx, or the flags hold -mcmse (the Armv8-M Security Extension)."""
+    """Facts that hold over the cells of all three logs: the fewest and the most D1 runs of
+    a cell, the harness versions that logged them, and the cells with an instruction set
+    problem, those in which D2 left a code byte undecoded, the function under test or a
+    function that it reaches fell back from GlobalISel, D2 lists a blx, or the flags hold
+    -mcmse (the Armv8-M Security Extension)."""
     def mnemonics(r):
         return [c.split()[1] for c in r.get("d2_candidates") or [] if len(c.split()) > 1]
+    runs = [r["d1_runs"] for r in records if r.get("d1_runs")]
     return {
+        "runs_min": min(runs) if runs else "n/a",
+        "runs_max": max(runs) if runs else "n/a",
         "logs_harness": ", ".join(sorted({str(r.get("harness")) for r in records})),
         "logs_isa_problem_cells": sum(1 for r in records if r.get("isa_problems")),
         "logs_undecoded_cells": sum(1 for r in records if any("D2 decoded" in p for p in r.get("isa_problems") or [])),

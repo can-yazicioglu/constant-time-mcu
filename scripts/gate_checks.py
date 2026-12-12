@@ -114,7 +114,7 @@ PLANTED_PREDICTIONS = {
     "P27": "d3_other_errors",
     "P28": "d3_other_errors",
     "P29": "globalisel_fallback_seen",
-    "P30": "smoke_flags",
+    "P30": ("smoke_flags", "d3_clean_environment"),
     "P31": "d3_clean_environment",
     "P32": "isa_m0plus",
     "P33": "d3_wrong_outputs",
@@ -158,13 +158,15 @@ def g1_planted_faults():
     """Each fault must make its predicted check fail with a detection message, not with an
     error inside the check, and the predicted check must exist."""
     names, missed = _selftest_names(), []
-    for fault, check in PLANTED_PREDICTIONS.items():
-        r = _selftest([check], plant=fault)
-        line = next((ln for ln in r.stdout.splitlines() if ln.startswith(("PASS", "FAIL"))), "")
-        if check not in names:
-            missed.append(f"{fault}: no check {check}")
-        elif r.returncode == 0 or not line.startswith(f"FAIL {check}") or "error:" in line:
-            missed.append(f"{fault} not caught by {check}: {line[:100] or r.stderr[-100:]}")
+    for fault, checks in PLANTED_PREDICTIONS.items():
+        # a fault that more than one check must catch names them all
+        for check in (checks,) if isinstance(checks, str) else checks:
+            r = _selftest([check], plant=fault)
+            line = next((ln for ln in r.stdout.splitlines() if ln.startswith(("PASS", "FAIL"))), "")
+            if check not in names:
+                missed.append(f"{fault}: no check {check}")
+            elif r.returncode == 0 or not line.startswith(f"FAIL {check}") or "error:" in line:
+                missed.append(f"{fault} not caught by {check}: {line[:100] or r.stderr[-100:]}")
     return not missed, f"{len(PLANTED_PREDICTIONS)} faults, each failing its predicted check: {missed or 'all caught'}"
 
 

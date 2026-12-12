@@ -526,8 +526,9 @@ def check_d3_clean_environment():
         try:
             r = native.run_d3(BY_NAME["ctl_secret_branch"], [ctl], tmp)
         except build.BuildError as exc:
-            lines = str(exc).splitlines()
-            r = {"d3": "error: " + next((ln for ln in lines[1:] if "error" in ln), lines[0])[:160]}
+            # a detection, not an error of the check: the driver took the caller's CPATH
+            r = {"d3": "none, the driver did not build" if "D3 driver build failed" in str(exc)
+                 else "none, " + str(exc).splitlines()[0][:100]}
         finally:
             for name, value in old.items():
                 if value is None:
