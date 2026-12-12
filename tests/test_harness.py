@@ -1,10 +1,13 @@
 """Unit tests of harness parts that the controls do not reach: D2 on IT blocks, calls and
-tail calls and its classification of every kind of branch, the D1 and D2 consistency rule,
-the output check of input, output and in-out buffers, the order in which `cell.run` merges
-D3 and judges a cell, the fixed tool paths, the options that `scripts/ctm.py disasm` takes,
-the GlobalISel fallback reader, the target feature check, each rule of the check of the real
-invocation, the pin check, the instruction set checks, each clause of the validity rule and
-the input enumeration.
+tail calls and its classification of every kind of branch, also calls through any register,
+the classification of the whole text after an instruction that Capstone cannot decode, the
+D1 and D2 consistency rule, the output check of input, output and in-out buffers, the error
+of a run that does not return, the order in which `cell.run` merges D3 and judges a cell,
+the fixed tool paths, the command line of `scripts/ctm.py disasm` (the options it takes, the
+error of a failed build, a missing compiler or missing sources), the GlobalISel fallback
+reader, the target feature check, each rule of the check of the real invocation, the pin
+check, the instruction set checks, each clause of the validity rule and the input
+enumeration with its limit for small secret domains.
 
 The byte strings were assembled with the system clang 18 and linked at 0x10000. The
 disassembly that llvm-objdump gives for them is in the comments."""
@@ -109,6 +112,9 @@ def test_calls_through_any_register_are_indirect():
     # fp and ip
     kinds, _ = _kinds(PROFILES["m4"], bytes.fromhex("c847d047d847e04798477047"))
     assert kinds == {a: "indirect" for a in range(0x10000, 0x1000a, 2)}
+    # Armv8-M: bxns r1 / blxns r1 / bxns lr (a return) / bx lr
+    kinds, _ = _kinds(PROFILES["m33"], bytes.fromhex("0c478c4774477047"))
+    assert kinds == {0x10000: "indirect", 0x10002: "indirect"}
 
 
 def test_whole_text_goes_on_after_undecodable_code():
@@ -188,18 +194,46 @@ def test_disasm_takes_only_the_extra_options_of_the_matrices():
                                       "-mllvm --x86-cmov-converter=false"]
 
 
-def test_disasm_names_a_missing_tool(monkeypatch, capsys):
+def test_the_disasm_command_line(monkeypatch, capsys, tmp_path):
     import importlib.util
     from ctmcu import disasm
+    from ctmcu.build import BuildError
     spec = importlib.util.spec_from_file_location("ctm", Path(__file__).resolve().parent.parent / "scripts" / "ctm.py")
     ctm = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(ctm)
+    built = []
 
-    def missing(spec):
-        raise FileNotFoundError(2, "No such file or directory", "toolchains/llvm-15.0.6/bin/clang")
-    monkeypatch.setattr(disasm, "listing", missing)
+    def failing(error):
+        def listing(spec):
+            built.append(spec)
+            raise error
+        return listing
+
+    # an option that no cell of the matrices uses is refused before anything is built
+    monkeypatch.setattr(disasm, "listing", failing(AssertionError("built")))
+    for flag in ("-isystem/tmp", "-DCTM_VARIANT_ASM", "-Wp,-DCTM_VARIANT_ASM", "-imacros"):
+        assert ctm.main(["disasm", "ct_eq", "m4", "llvm-15.0.6", "-O2", "--extra", flag]) == 2
+        assert f"not {flag}:" in capsys.readouterr().out
+    assert built == []
+    # a failed build prints the lines of the error, at most 20
+    lines = "\n".join(f"line {i}" for i in range(30))
+    monkeypatch.setattr(disasm, "listing", failing(BuildError("compile failed:\n" + lines)))
+    assert ctm.main(["disasm", "ct_eq", "m4", "llvm-15.0.6", "-O2", "--extra", "-fno-vectorize"]) == 2
+    out = capsys.readouterr().out
+    assert "compile failed:" in out and "line 18" in out and "line 19" not in out
+    assert built[-1]["extra"] == ["-fno-vectorize"]
+    # a compiler that make setup has not fetched
+    monkeypatch.setattr(disasm, "listing", failing(
+        FileNotFoundError(2, "No such file or directory", "toolchains/llvm-15.0.6/bin/clang")))
     assert ctm.main(["disasm", "ct_eq", "m4", "llvm-15.0.6", "-O2"]) == 2
     assert "toolchains/llvm-15.0.6/bin/clang is missing, run make setup first" in capsys.readouterr().out
+    # Kyber sources that make setup has not fetched, found before the cell is built
+    monkeypatch.undo()
+    monkeypatch.setattr(disasm, "SOURCES", tmp_path)
+    monkeypatch.setattr(disasm.cell, "build_cell", failing(AssertionError("built")))
+    assert ctm.main(["disasm", "pqcrystals_kyber512_ref_poly_frommsg", "m4", "llvm-15.0.6", "-O2",
+                     "--code", "kyber-b628ba7"]) == 2
+    assert f"{tmp_path / 'kyber-b628ba7'} is missing, run make setup first" in capsys.readouterr().out
 
 
 def test_output_check_sees_a_changed_input_buffer():

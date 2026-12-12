@@ -115,14 +115,14 @@ def _classify_arm(insn, m, ops, in_it):
         return "predicated", None
     if m in ARM_COND_BRANCH:
         return "cond_branch", _int(ops.split(",")[-1])
-    if m in ("bl", "blx"):
+    if m in ("bl", "blx", "blxns"):
         # a direct call has an immediate target, any register (r0 to r8, sb, sl, fp, ip, lr)
-        # makes it an indirect call
+        # makes it an indirect call, and blxns (Armv8-M) always takes a register
         target = _int(ops)
         return ("call", target) if target is not None else ("indirect", None)
     if m == "b":
         return "jump", _int(ops)
-    if m == "bx":
+    if m in ("bx", "bxns"):
         return (None, None) if ops == "lr" else ("indirect", None)
     if m in ("tbb", "tbh"):
         return "indirect", None

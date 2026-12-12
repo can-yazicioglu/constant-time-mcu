@@ -7,6 +7,8 @@ from . import build, cell, toolchains
 from .profiles import PROFILES
 
 OBJDUMP = "/usr/lib/llvm-18/bin/llvm-objdump"
+# the Kyber sources that make setup fetches, one folder per commit
+SOURCES = cell.ROOT / "third_party" / "sources"
 
 
 def unknown_names(args, code):
@@ -33,8 +35,9 @@ def extra_options():
 
 def unknown_extra(extra):
     """A message for the first option of `--extra` that no cell of the matrices uses, or
-    None. Other options, such as defines, include paths or another level, would build a
-    cell that the matrices do not have."""
+    None. Such options, for example defines, include paths or another level, would change
+    the code that the variant and the level of the cell set. An option that the matrices use
+    is taken for any cell, also one that no matrix builds with it."""
     known = extra_options()
     for flag in extra:
         if flag not in known:
@@ -51,7 +54,10 @@ def needs_code(function):
 def listing(spec):
     """Build the cell of `spec` and return the disassembly of its function as lines. A cell
     whose real compiler invocation does not pass the check of the cell, for example because
-    an extra option changes the level, is refused."""
+    an extra option changes the level, is refused. A compiler or Kyber sources that make
+    setup has not fetched raise FileNotFoundError with the missing path."""
+    if spec.get("code") and not (SOURCES / spec["code"]).is_dir():
+        raise FileNotFoundError(2, "No such file or directory", str(SOURCES / spec["code"]))
     prof = PROFILES[spec["profile"]]
     with tempfile.TemporaryDirectory() as tmp:
         image, record = cell.build_cell(spec, tmp)
