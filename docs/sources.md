@@ -66,7 +66,7 @@ pq-crystals/kyber, commit [9b8d306](https://github.com/pq-crystals/kyber/commit/
 | Mbed TLS | v3.6.8 | library/constant_time_impl.h | mbedtls_ct_compiler_opaque with an empty `asm volatile` statement, XOR with a volatile global zero as fallback, Arm assembly for some primitives |
 | mlkem-native | v2.1.0 | mlkem/src/verify.h | mlk_value_barrier with an empty `__asm__ volatile` statement, XOR with a volatile global zero as fallback |
 
-- Opened: 10 Dec 2026, the forms of the asm statements checked again on 11 Dec 2026. Mark: **read in part** (the barrier sections only).
+- Opened: 10 Dec 2026, the forms of the asm statements checked again on 11 Dec 2026. Mark: **read in part** (the barrier sections, and in BoringSSL also `constant_time_select_w`, `constant_time_lt_w` and `constant_time_is_zero_w`, which the corpus follows).
 
 ## Code that the corpus mirrors
 
@@ -74,7 +74,7 @@ Every Tier A function was written for this repository. Several of them are one-l
 
 | Function | Follows | Licence of that code | How close |
 |---|---|---|---|
-| `ct_sel_and_or` | BoringSSL `constant_time_select_w` (tag above), S1 Figure 1(b) | printed in S1 (CC BY 4.0), BoringSSL code Apache-2.0 | same expression, without the value barrier |
+| `ct_sel_and_or` | BoringSSL `constant_time_select_w` (tag above), S1 Figure 1(b), which S1 takes from Aumasson's Cryptocoding (below) | printed in S1 (CC BY 4.0), BoringSSL code Apache-2.0, Cryptocoding licence not found | same expression, without the value barrier |
 | `ct_sel_xor` | BearSSL `MUX` (below) | MIT | same expression |
 | `ct_cswap` | RFC 7748 Section 5, `cswap` (below) | not applicable, pseudocode | written from the pseudocode |
 | `ct_cmov_buf` | Kyber reference `cmov` in verify.c (S6 commits) | CC0-1.0 OR Apache-2.0 | same loop, without the empty asm statement |
@@ -99,6 +99,14 @@ T. Pornin, BearSSL, file src/inner.h, branch master, MIT licence (header of the 
 - Opened: 11 Dec 2026, read with the web tools, not fetched into the build.
 - Taken: the definitions of MUX, EQ and NOT.
 - Mark: **read in part** (those functions and the licence header).
+
+### Cryptocoding
+
+J.-P. Aumasson, Cryptocoding, 2019, https://github.com/veorq/cryptocoding, which S1 names as reference 5, the source of the select of its Figure 1. The repository page states no licence: its file list shows only the README, which has no licence section, and the page shows no licence (read with the web tools on 12 Dec 2026).
+
+- Opened: 12 Dec 2026, read with the web tools, not fetched into the build.
+- Taken: nothing beyond the select that S1 Figure 1(b) prints.
+- Mark: **read in part** (the repository page, for its licence).
 
 ### Botan and djbsort
 
