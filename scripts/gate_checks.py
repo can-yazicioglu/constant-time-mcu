@@ -160,15 +160,21 @@ RECOMPUTE_FAULTS = {"P14": "g2_recompute_planted", "P15": "g3_recompute_planted"
 
 
 def _planted_by(check):
-    """The faults that a gate check plants: the constant first arguments of its calls of
-    _recompute_caught, so that a fault named only in a comment or a message does not count."""
+    """The fault that a gate check plants: the constant first argument of _recompute_caught,
+    when the check does nothing but return the result of that call. A fault named only in a
+    comment, in a message or in another call plants nothing, and neither does a check that
+    returns something else."""
     import ast
     import inspect
     import textwrap
-    tree = ast.parse(textwrap.dedent(inspect.getsource(check)))
-    return {node.args[0].value for node in ast.walk(tree)
-            if isinstance(node, ast.Call) and getattr(node.func, "id", getattr(node.func, "attr", None)) == "_recompute_caught"
-            and node.args and isinstance(node.args[0], ast.Constant)}
+    body = ast.parse(textwrap.dedent(inspect.getsource(check))).body[0].body
+    if body and isinstance(body[0], ast.Expr) and isinstance(body[0].value, ast.Constant):
+        body = body[1:]    # the docstring
+    call = body[0].value if len(body) == 1 and isinstance(body[0], ast.Return) else None
+    if (isinstance(call, ast.Call) and getattr(call.func, "id", getattr(call.func, "attr", None)) == "_recompute_caught"
+            and call.args and isinstance(call.args[0], ast.Constant)):
+        return {call.args[0].value}
+    return set()
 
 
 def planted_fault_problems():
@@ -363,7 +369,7 @@ def g3_expectations():
 
 def g3_d1_d3_agree():
     x86 = [x for x in _rq1_records() if x["profile"] == "x86_64"]
-    bad = [x for x in x86 if (x.get("d1") == "violation") != (x.get("d3") == "flagged")
+    bad = [x for x in x86 if (x.get("d1"), x.get("d3")) not in (("violation", "flagged"), ("clean", "clean"))
            or x.get("d3_runs") != x.get("d1_runs")]
     return bool(x86) and not bad, f"{len(x86)} x86-64 cells, D1 and D3 disagree in {len(bad)}"
 

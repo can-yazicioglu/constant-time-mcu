@@ -6,7 +6,7 @@ of a run that does not return, the order in which `cell.run` merges D3 and judge
 the fixed tool paths, the environment of the build, check and version runs, of the
 disassembler and of Valgrind, the variants that only the Tier A functions have, the command line of `scripts/ctm.py disasm` (the options it takes, the
 error of a failed build, a missing compiler or missing sources), the planted faults that
-gate 1 must name, the GlobalISel fallback reader, the target feature check, each rule of the check of the real invocation, the pin
+gate 1 must name and the sign, its own, that a caught recompute fault must print, the GlobalISel fallback reader, the target feature check, each rule of the check of the real invocation, the pin
 check, the instruction set checks, each clause of the validity rule and the input
 enumeration with its limit for small secret domains.
 
@@ -132,10 +132,10 @@ def test_pc_writes_and_it_blocks_of_every_length():
     kinds, _ = _kinds(PROFILES["m4"], bytes.fromhex("3de910809de81080b0e8108010e910805df804fb5df808fb50f804fb7047"))
     assert kinds == {0x10000: "indirect", 0x10004: "indirect", 0x10008: "indirect", 0x1000c: "indirect",
                      0x10014: "indirect", 0x10018: "indirect"}
-    # an ldm that counts up from the stack with writeback returns like pop, the form that
-    # Capstone prints as pop
-    assert static._classify_arm(None, "ldm.w", "sp!,{r4,pc}", False) == (None, None)
-    assert static._classify_arm(None, "ldmdb", "sp!,{r4,pc}", False) == ("indirect", None)
+    # ldm.w sp!, {pc}, which counts up from the stack with writeback and returns like pop (with
+    # more registers Capstone prints it as pop) / ldmdb sp!, {pc} / bx lr
+    kinds, _ = _kinds(PROFILES["m4"], bytes.fromhex("bde800803de900807047"))
+    assert kinds == {0x10004: "indirect"}
 
 
 def test_calls_through_any_register_are_indirect():
@@ -449,12 +449,54 @@ def test_gate_1_names_every_planted_fault(monkeypatch, tmp_path):
     assert gates.planted_fault_problems() == ["recompute faults that no gate plants: ['P16 (g3_recompute_planted)']"]
     monkeypatch.undo()
 
-    # a check that names its fault only in a comment and in its message, and plants another
-    def g4_recompute_planted():
+    # checks that name the fault only in a comment and in a message and plant another, that
+    # pass it to a call that does not plant it, or that plant it and return another result
+    def names_it():
         # "P16"
         return gates._recompute_caught("P15", "claim rq3_violations_plain shows", 'miscount "P16"')
-    monkeypatch.setattr(gates, "g4_recompute_planted", g4_recompute_planted)
-    assert gates.planted_fault_problems() == ["recompute faults that no gate plants: ['P16 (g4_recompute_planted)']"]
+
+    def passes_it_on():
+        return gates._recompute("P16")
+
+    def returns_another():
+        gates._recompute_caught("P16", "claim rq3_violations_plain shows", "miscount")
+        return True, "planted miscount P16 caught"
+    for stand_in in (names_it, passes_it_on, returns_another):
+        monkeypatch.setattr(gates, "g4_recompute_planted", stand_in)
+        assert gates.planted_fault_problems() == ["recompute faults that no gate plants: ['P16 (g4_recompute_planted)']"]
+
+
+def test_a_recompute_fault_is_caught_only_with_its_sign(monkeypatch):
+    # gates 2 to 4 count a planted recompute fault as caught only when the recompute check
+    # fails and prints the sign of the table or the claim that the fault changes (R7-6)
+    import subprocess
+    gates = _gate_checks()
+    planted = []
+    sign = "claim rq1_reproduced shows"
+    for code, out, caught in ((1, f"{sign} 7, the log gives 8\n", True), (1, "docs/results/rq2.md differs\n", False),
+                              (0, f"{sign} 7, the log gives 8\n", False)):
+        def recompute(check=True, plant=None, code=code, out=out):
+            planted.append((check, plant))
+            return subprocess.CompletedProcess([], code, stdout=out, stderr="")
+        monkeypatch.setattr(gates, "_recompute", recompute)
+        assert gates._recompute_caught("P15", sign, "misreading") == (
+            caught, "planted misreading P15 " + ("caught" if caught else "NOT caught"))
+    assert planted == [(True, "P15")] * 3
+
+
+def test_each_recompute_fault_prints_a_sign_of_its_own(monkeypatch):
+    # with each fault planted, the recompute check fails and prints the sign of the gate check
+    # that plants it, and none of the signs of the other two
+    gates = _gate_checks()
+    signs = {}
+    with monkeypatch.context() as m:
+        m.setattr(gates, "_recompute_caught", lambda fault, sign, what: signs.update({fault: sign}) or (True, ""))
+        for name in gates.RECOMPUTE_FAULTS.values():
+            getattr(gates, name)()
+    assert sorted(signs) == sorted(gates.RECOMPUTE_FAULTS)
+    for fault in signs:
+        r = gates._recompute(plant=fault)
+        assert r.returncode != 0 and [s in r.stdout for s in signs.values()] == [f == fault for f in signs]
 
 
 def test_output_check_sees_a_changed_input_buffer():
