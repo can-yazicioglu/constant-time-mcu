@@ -132,8 +132,9 @@ def test_pc_writes_and_it_blocks_of_every_length():
     kinds, _ = _kinds(PROFILES["m4"], bytes.fromhex("3de910809de81080b0e8108010e910805df804fb5df808fb50f804fb7047"))
     assert kinds == {0x10000: "indirect", 0x10004: "indirect", 0x10008: "indirect", 0x1000c: "indirect",
                      0x10014: "indirect", 0x10018: "indirect"}
-    # ldm.w sp!, {pc}, which counts up from the stack with writeback and returns like pop (with
-    # more registers Capstone prints it as pop) / ldmdb sp!, {pc} / bx lr
+    # the encoding that Capstone prints as ldm.w sp!, {pc}, which counts up from the stack with
+    # writeback and which D2 treats like pop (with more registers Capstone prints it as pop) /
+    # ldmdb sp!, {pc} / bx lr
     kinds, _ = _kinds(PROFILES["m4"], bytes.fromhex("bde800803de900807047"))
     assert kinds == {0x10004: "indirect"}
 
@@ -450,7 +451,8 @@ def test_gate_1_names_every_planted_fault(monkeypatch, tmp_path):
     monkeypatch.undo()
 
     # checks that name the fault only in a comment and in a message and plant another, that
-    # pass it to a call that does not plant it, or that plant it and return another result
+    # pass it to a call that does not plant it, that plant it and return another result, or
+    # that do something else before they return the call that plants it
     def names_it():
         # "P16"
         return gates._recompute_caught("P15", "claim rq3_violations_plain shows", 'miscount "P16"')
@@ -461,9 +463,20 @@ def test_gate_1_names_every_planted_fault(monkeypatch, tmp_path):
     def returns_another():
         gates._recompute_caught("P16", "claim rq3_violations_plain shows", "miscount")
         return True, "planted miscount P16 caught"
-    for stand_in in (names_it, passes_it_on, returns_another):
+
+    def does_more():
+        gates._recompute = None
+        return gates._recompute_caught("P16", "claim rq3_violations_plain shows", "miscount")
+    for stand_in in (names_it, passes_it_on, returns_another, does_more):
         monkeypatch.setattr(gates, "g4_recompute_planted", stand_in)
         assert gates.planted_fault_problems() == ["recompute faults that no gate plants: ['P16 (g4_recompute_planted)']"]
+
+    # a docstring before the call that plants the fault does not count as doing more
+    def with_a_docstring():
+        """Plant P16."""
+        return gates._recompute_caught("P16", "claim rq3_violations_plain shows", "miscount")
+    monkeypatch.setattr(gates, "g4_recompute_planted", with_a_docstring)
+    assert gates.planted_fault_problems() == []
 
 
 def test_a_recompute_fault_is_caught_only_with_its_sign(monkeypatch):

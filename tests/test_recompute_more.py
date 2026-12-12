@@ -173,16 +173,20 @@ def test_facts_over_all_logs():
                                       "logs_isa_problem_cells": 0, "logs_wrong_output_cells": 0,
                                       "logs_input_changed_cells": 0, "logs_undecoded_cells": 0,
                                       "logs_fallback_reached_cells": 0, "logs_blx_cells": 0, "logs_cmse_cells": 0}
-    records = [plain, dict(plain, harness="0.7.0", isa_problems=["g: D2 decoded 4 of 8 code bytes"], d1_runs=27),
-               dict(plain, globalisel_fallback=True, d1_runs=54), dict(plain, d2_candidates=["0x10 blxne sb [cond_branch]"]),
-               dict(plain, isa_problems=["mul is not in RV32IMC"]), dict(plain, flags=["-O2", "-mcmse"]),
-               dict(plain, output_mismatches=["run 3: input buffer a changed"]),
-               dict(plain, output_mismatches=["run 1: buffer out differs"]), dict(plain, d3_output_mismatches=2),
-               dict(plain, d3_output_mismatches=0)]
+    # each fact holds in a number of cells of its own, so that a key that reads the field of
+    # another fact gives another count
+    records = [plain, dict(plain, harness="0.7.0", isa_problems=["g: D2 decoded 4 of 8 code bytes"], d1_runs=27)]
+    records += [dict(plain, isa_problems=[p]) for p in ("mul is not in RV32IMC", "cbz is not in ARMv6-M", "fence")]
+    records += [dict(plain, output_mismatches=[f"run {i}: input buffer a changed"]) for i in (1, 2)]
+    records += [dict(plain, output_mismatches=["run 1: buffer out differs"])]
+    records += [dict(plain, d3_output_mismatches=n) for n in (1, 2, 3, 0)]
+    records += [dict(plain, d2_candidates=["0x10 blxne sb [cond_branch]"])] * 3
+    records += [dict(plain, globalisel_fallback=True, d1_runs=54)] + [dict(plain, globalisel_fallback=True)] * 4
+    records += [dict(plain, flags=["-O2", "-mcmse"])] * 7
     assert rm.log_values(records) == {"runs_min": 27, "runs_max": 54, "logs_harness": "0.7.0, 0.8.0",
-                                      "logs_isa_problem_cells": 2, "logs_wrong_output_cells": 3,
-                                      "logs_input_changed_cells": 1, "logs_undecoded_cells": 1,
-                                      "logs_fallback_reached_cells": 1, "logs_blx_cells": 1, "logs_cmse_cells": 1}
+                                      "logs_isa_problem_cells": 4, "logs_wrong_output_cells": 6,
+                                      "logs_input_changed_cells": 2, "logs_undecoded_cells": 1,
+                                      "logs_fallback_reached_cells": 5, "logs_blx_cells": 3, "logs_cmse_cells": 7}
 
 
 def test_fallback_cells_name_the_function():
@@ -245,26 +249,41 @@ def test_facts_of_the_x86_cells():
         return r
     x86 = [x("violation", "flagged", (2, 3, 4), 4), x("clean", "clean", (0, 0, 0)), x("violation", "clean"),
            x("clean", "flagged", (2, 0, 0), 1), x("violation", "error", (0, 0, 1), d3_fatal_signal=True),
-           x("clean", "clean"), x("clean", "error", (0, 0, 2))]
-    assert rm.x86_values(x86) == {"rq1_x86_cells": 7, "rq1_d1_d3_agree": 3, "rq1_d3_reports": 7,
-                                  "rq1_d3_value_reports": 3, "rq1_d3_errors": 2, "rq1_d3_flagged_cells": 2,
+           x("clean", "clean"), x("clean", "error", (0, 0, 2)), x("error", "error", (0, 0, 1)), x("violation", "error"),
+           x("clean", None)]
+    assert rm.x86_values(x86) == {"rq1_x86_cells": 10, "rq1_d1_d3_agree": 3, "rq1_d3_reports": 7,
+                                  "rq1_d3_value_reports": 3, "rq1_d3_errors": 4, "rq1_d3_flagged_cells": 2,
                                   "rq1_d3_fatal_cells": 1, "rq1_d3_kept_reports": 5}
 
 
 def test_counts_of_the_rq1_cells():
     # invalid cells and cells in which D1 and D2 disagree count apart, an expectation with a
     # source counts and is reproduced when its row says so, and a post-fix cell counts as a
-    # violation whenever D1 does not give clean, whatever D3 gives
+    # violation whenever D1 does not give clean, whatever D3 gives. Each count differs from
+    # those that another field gives.
     def c(code, valid=True, consistent=True, d1="clean", d3=None):
         return {"code": code, "valid": valid, "consistent": consistent, "d1": d1, "d3": d3}
-    cases = [c(rm.PRE, valid=False, d1="violation"), c(rm.PRE, valid=False), c(rm.PRE, consistent=False),
-             c(rm.POST, d3="flagged"), c(rm.POST, d1="violation", d3="clean"), c(rm.POST, d1="error"),
-             c(rm.POST, d1="violation"), c(rm.POST)]
+    cases = [c(rm.PRE, valid=False, d1="violation", d3="flagged"), c(rm.PRE, valid=False),
+             c(rm.PRE, consistent=False, d1="violation", d3="flagged"), c(rm.PRE, consistent=False),
+             c(rm.PRE, consistent=False),
+             c(rm.POST, d3="flagged"), c(rm.POST, d3="flagged"), c(rm.POST, d3="clean"), c(rm.POST, d1="violation", d3="clean"),
+             c(rm.POST, d1="violation"), c(rm.POST, d1="violation"), c(rm.POST, d1="error", d3="error")]
     rows = [{"status": "reproduced"}, {"status": "differs"}, {"status": "no expectation"}, {"status": "reproduced"},
             {"status": "reproduced"}]
     assert rm.case_values(cases, rows) == {
-        "rq1_cells": 8, "rq1_invalid": 2, "rq1_inconsistent": 1, "rq1_expectations": 4, "rq1_reproduced": 3,
-        "rq1_postfix_cells": 5, "rq1_postfix_violations": 3, "rq1_postfix_d3_flagged": 1}
+        "rq1_cells": 12, "rq1_invalid": 2, "rq1_inconsistent": 3, "rq1_expectations": 4, "rq1_reproduced": 3,
+        "rq1_postfix_cells": 7, "rq1_postfix_violations": 4, "rq1_postfix_d3_flagged": 2}
+
+
+def test_counts_of_an_expectation_row():
+    # a row counts the cells that it covers and among them those with a D1 violation, whatever
+    # D3 gives and whether the cell is valid
+    exp = dict(EXP, compilers=["c1", "c2", "c3"])
+    recs = [cell("c1", ["-O1"], d1="violation", d3="clean"), cell("c1", ["-O2", "-x"], d1="clean", d3="flagged"),
+            cell("c2", ["-O1"], d1="error", d3="clean"), cell("c2", ["-O2", "-x"], valid=False),
+            cell("c3", ["-O1"], d1="violation", d3="clean")]
+    row = rm.evaluate([exp], rm._index(recs))[0]
+    assert (row["cells"], row["missing"], row["violations"]) == (5, 1, 3)
 
 
 def test_prefix_cells_on_the_microcontroller_profiles():
@@ -354,8 +373,9 @@ def test_rq3_pairs_and_the_cortex_m4_and_m33(tmp_path):
                 "consistent": True, "code_size_object": 10, "insns_max": 20}
         cells.append(dict(base, variant="plain", d1=d1, object_sha256=sha))
         prot += [dict(base, variant=v, d1=x[0], object_sha256=x[1]) for v, x in variants.items() if x]
-    # one invalid cell and two cells in which D1 and D2 disagree
-    marks = {(a, "g", "m33"): {"valid": False}, (vb, "f", "m4"): {"consistent": False},
+    # one invalid cell and two cells in which D1 and D2 disagree, none of them in the pair of
+    # the two asm barriers
+    marks = {(gm, "f", "m0plus"): {"valid": False}, (vb, "f", "m4"): {"consistent": False},
              (vb, "g", "m4"): {"consistent": False}}
     prot = [dict(r, **marks.get((r["variant"], r["function"], r["profile"]), {})) for r in prot]
     (tmp_path / "results" / "protections.jsonl").write_text("\n".join(json.dumps(r) for r in prot) + "\n")

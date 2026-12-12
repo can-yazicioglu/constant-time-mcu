@@ -61,9 +61,10 @@ def test_the_checks_of_complete_and_valid_logs(gates, monkeypatch, check, log, m
     assert judge(gates, monkeypatch, check, log, good)
     for change in D1_BREAKS + more:
         assert not judge(gates, monkeypatch, check, log, [good[0], dict(good[1], **change), good[2]]), change
-    # a missing cell and a cell twice
+    # a missing cell, a cell twice, and a cell twice in place of a missing one
     assert not judge(gates, monkeypatch, check, log, good[:2])
     assert not judge(gates, monkeypatch, check, log, good + [good[0]])
+    assert not judge(gates, monkeypatch, check, log, good[:2] + [good[0]])
 
 
 def test_gate_2_needs_the_recompute_check(gates, monkeypatch):
@@ -108,7 +109,7 @@ def test_gate_3_d1_and_d3_agree(gates, monkeypatch):
     good = [x(0, "violation", "flagged"), x(1, "clean", "clean"), cell(gates, 2, d1="violation")]
     assert judge(gates, monkeypatch, "g3_d1_d3_agree", "_rq1_records", good)
     for bad in (x(3, "violation", "clean"), x(3, "clean", "flagged"), x(3, "clean", "error"),
-                x(3, "violation", "error"), x(3, "clean", "clean", d3_runs=29)):
+                x(3, "violation", "error"), x(3, "error", "error"), x(3, "clean", "clean", d3_runs=29)):
         assert not judge(gates, monkeypatch, "g3_d1_d3_agree", "_rq1_records", good + [bad]), bad
     assert not judge(gates, monkeypatch, "g3_d1_d3_agree", "_rq1_records", good[2:])
 
@@ -155,9 +156,9 @@ def test_gate_4_reads_the_options_and_defines_of_each_variant(gates, monkeypatch
         return cell(gates, i, variant=variant, cc1_codegen=cc1 + (["-D", define] if define else []) + list(more))
     good = [x(i, v) for i, v in enumerate(list(OPTIONS) + list(DEFINES))]
     assert judge(gates, monkeypatch, "g4_variants_reach_the_compiler", "_rq3_records", good)
-    breaks = [x(9, "flags_gm", options=OPTIONS["flags_gm"][:1]),
-              x(9, "flags_gm_ctgrep", options=OPTIONS["flags_gm_ctgrep"][:3]),
-              x(9, "flags_gm", more=["-vectorize-loops"]),
+    # each option of each flag variant left out in turn
+    breaks = [x(9, v, options=[o for o in OPTIONS[v] if o != left]) for v in OPTIONS for left in OPTIONS[v]]
+    breaks += [x(9, "flags_gm", more=["-vectorize-loops"]),
               x(9, "flags_gm", define="CTM_VARIANT_ASM"),
               x(9, "asm_barrier", define="CTM_VARIANT_ASM_VOLATILE"),
               x(9, "volatile_barrier", define=""),
@@ -349,6 +350,38 @@ def test_gate_1_needs_each_fault_caught_by_its_check(gates, monkeypatch):
     assert not gates.g1_planted_faults()[0]
 
 
+# each planted fault of gate 1 and the self-tests that must catch it, kept here apart from
+# scripts/gate_checks.py
+PREDICTED = {"P01": ["controls_verdicts"], "P02": ["controls_verdicts"], "P03": ["controls_outputs"],
+             "P04": ["controls_outputs"], "P05": ["controls_outputs"], "P06": ["controls_outputs"],
+             "P07": ["controls_d2"], "P08": ["controls_d2"], "P09": ["smoke_flags"], "P10": ["controls_verdicts"],
+             "P11": ["controls_outputs"], "P12": ["determinism"], "P13": ["literal_pool"], "P17": ["controls_d3"],
+             "P18": ["isa_m0plus"], "P19": ["globalisel_fallback_seen"], "P20": ["smoke_flags"],
+             "P21": ["undecodable_code"], "P22": ["d3_other_errors"], "P23": ["d3_other_errors"],
+             "P24": ["d3_wrong_outputs"], "P25": ["d3_clean_environment"], "P26": ["d3_clean_environment"],
+             "P27": ["d3_other_errors"], "P28": ["d3_other_errors"], "P29": ["globalisel_fallback_seen"],
+             "P30": ["smoke_flags", "d3_clean_environment"], "P31": ["d3_clean_environment"], "P32": ["isa_m0plus"],
+             "P33": ["d3_wrong_outputs"], "P34": ["controls_outputs"]}
+
+
+def test_gate_1_runs_each_fault_against_its_predicted_checks(gates, monkeypatch):
+    # gate 1 plants each fault and runs exactly the self-tests that must catch it, all of them:
+    # it fails when P30 does not fail d3_clean_environment, even though it fails smoke_flags
+    monkeypatch.setattr(gates, "_selftest_names", lambda: list(gates.SELFTESTS))
+    pairs = {(fault, check) for fault, checks in PREDICTED.items() for check in checks}
+    ran, missed = [], set()
+
+    def selftest(checks, plant=None):
+        ran.append((plant, checks[0]))
+        caught = (plant, checks[0]) in pairs - missed
+        line = f"FAIL {checks[0]}: caught" if caught else f"PASS {checks[0]}: fine"
+        return subprocess.CompletedProcess(checks, 1 if caught else 0, stdout=line + "\n", stderr="")
+    monkeypatch.setattr(gates, "_selftest", selftest)
+    assert gates.g1_planted_faults()[0] and sorted(ran) == sorted(pairs)
+    missed = {("P30", "d3_clean_environment")}
+    assert not gates.g1_planted_faults()[0]
+
+
 # the files that gate 6 requires, as the README and docs/claims.md name them
 DOCS = ["README.md", "docs/primer.md", "docs/background.md", "docs/sources.md", "docs/verification-log.md",
         "docs/review.md", "docs/claims.md", "docs/primer-listings.txt", "CITATION.cff", "LICENSE",
@@ -440,6 +473,13 @@ def test_the_runner_logs_every_check_and_fails_on_a_crash(gates, monkeypatch, tm
     assert text.rstrip().endswith("FAIL `crashes`: error: ValueError('broken')")
 
 
+# the self-tests that CI runs, as the docstring of scripts/ci_check.py names them: those that
+# need no compiler other than the system clang 18
+CI_SELFTESTS = ["controls_verdicts", "controls_outputs", "controls_d2", "controls_d3", "it_normalisation_needed",
+                "isa_m0plus", "m0_model_runs_it", "globalisel_fallback_seen", "undecodable_code", "d3_other_errors",
+                "d3_clean_environment", "d3_wrong_outputs"]
+
+
 def test_the_ci_check_fails_on_each_of_its_parts(monkeypatch):
     # the pins of the system tools, the self-tests that need no other compiler, and the cells
     # of the small matrix, each rebuilt and compared with the committed log, which must hold it
@@ -463,7 +503,7 @@ def test_the_ci_check_fails_on_each_of_its_parts(monkeypatch):
     monkeypatch.setattr(ci, "committed", lambda path: {"f-m4": {}, "poly_frommsg-x86_64": {}} if state["logged"] else {})
     monkeypatch.setattr(ci.matrix, "record_differences", lambda new, ref: state["differences"])
     assert ci.main() == 0
-    assert ran == [ci.SELFTESTS] and worked == [rq2[0], rq1[0]]
+    assert ran == [CI_SELFTESTS] and worked == [rq2[0], rq1[0]]
     for change in ({"pins": ["ld.lld"]}, {"selftest": 1}, {"differences": ["d1"]}, {"logged": False}):
         state.update(change)
         assert ci.main() == 1, change

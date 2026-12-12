@@ -17,9 +17,10 @@ setup:
 gates:
 	for g in 0 1 2 3 4 6; do bash scripts/gate.sh $$g || exit 1; done
 
-# Runs the missing cells of each matrix without a time limit, and runs again the cells that
-# another harness version logged. RQ1 writes to private/ first and is copied to results/
-# only when every post-fix cell is clean in D1 and not flagged by D3.
+# Runs the missing cells of each matrix with a budget of 1,000,000 seconds, which no run
+# reaches, and runs again the cells that another harness version logged. RQ1 writes to
+# private/ first and is copied to results/ only when every post-fix cell is clean in D1
+# and not flagged by D3.
 matrix:
 	$(VENV) -I scripts/ctm.py matrix rq2 --budget 1000000
 	$(VENV) -I scripts/ctm.py matrix rq1 --budget 1000000
