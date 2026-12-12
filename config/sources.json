@@ -4,7 +4,7 @@
     "kyber-b628ba7": {
       "repo": "https://github.com/pq-crystals/kyber",
       "commit": "b628ba78711bc28327dc7d2d5c074a00f061884e",
-      "licence": "CC0-1.0 OR Apache-2.0, ref/fips202.c public domain (SUPERCOP keccakc512/simple and TweetFips202)",
+      "licence": "CC0-1.0 OR Apache-2.0, with ref/fips202.c based on public domain code (SUPERCOP keccakc512/simple and TweetFips202)",
       "files": {
         "LICENSE": "53681bce13fd98721b4cabcd0b6184c6a92d9de813a02536161cc706e4ea9f2e",
         "ref/poly.c": "9c8ff1a3e597b24a703939550b8cfd0e8b18a934293c50babadaed02c6c37d30",
@@ -27,7 +27,7 @@
     "kyber-9b8d306": {
       "repo": "https://github.com/pq-crystals/kyber",
       "commit": "9b8d30698a3e7449aeb34e62339d4176f11e3c6c",
-      "licence": "CC0-1.0 OR Apache-2.0, ref/fips202.c public domain (SUPERCOP keccakc512/simple and TweetFips202)",
+      "licence": "CC0-1.0 OR Apache-2.0, with ref/fips202.c based on public domain code (SUPERCOP keccakc512/simple and TweetFips202)",
       "files": {
         "LICENSE": "53681bce13fd98721b4cabcd0b6184c6a92d9de813a02536161cc706e4ea9f2e",
         "ref/poly.c": "4378e7247cbc44c25f506699f1767f9e9d9796b0303ee8b6e896cc526f807d96",
