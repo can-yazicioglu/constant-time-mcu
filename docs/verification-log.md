@@ -1749,3 +1749,96 @@ Commit before this run: b3f580e. 1 file differs from that commit: docs/verificat
 - PASS `g1_unit_tests`: 125 passed in 1.89s
 - PASS `g1_lint`: All checks passed!
 - PASS `g1_prose`: prose check: PASS (0 problems)
+
+## Gate 0, 2026-12-12 20:12 UTC, PASS
+Commit before this run: 797c71b. The working tree matched that commit.
+
+- PASS `g0_sources_marked`: 18 sources, unmarked: none
+- PASS `g0_background`: missing: none
+- PASS `g0_expectations_committed`: untracked: none
+- PASS `g0_toolchains_pinned`: 4 toolchains, 20 pinned files and header sets, not matching: none
+- PASS `g0_sources_pinned`: not matching: none
+- PASS `g0_prose`: prose check: PASS (0 problems)
+
+## Gate 1, 2026-12-12 20:14 UTC, PASS
+Commit before this run: 797c71b. 1 file differs from that commit: docs/verification-log.md.
+
+- PASS `g1_selftest`: 16 of 16 checks, failing: none
+- PASS `g1_planted_faults`: 31 faults, each failing its predicted check: all caught
+- PASS `g1_unit_tests`: 166 passed in 4.06s
+- PASS `g1_lint`: All checks passed!
+- PASS `g1_prose`: prose check: PASS (0 problems)
+
+## Gate 2, 2026-12-12 20:16 UTC, PASS
+Commit before this run: 797c71b. 1 file differs from that commit: docs/verification-log.md.
+
+- PASS `g2_matrix_complete_and_valid`: 1360 of 1360 cells, the cells of the matrix: True, invalid or with wrong D1 outputs 0, from an older harness 0, recompute: recompute: PASS (505 values, 4 files)
+- PASS `g2_d1_d2_consistent`: inconsistent cells: 0
+- PASS `g2_real_flags`: cells with unexpected cc1 options: 0, with ISA problems: 0
+- PASS `g2_two_runs_identical`: compare: IDENTICAL (1360 cells, 0 differences)
+- PASS `g2_recompute_planted`: planted miscount P14 caught
+- PASS `g1_selftest`: 16 of 16 checks, failing: none
+- PASS `g1_unit_tests`: 166 passed in 4.15s
+- PASS `g1_lint`: All checks passed!
+- PASS `g1_prose`: prose check: PASS (0 problems)
+
+## Gate 3, 2026-12-12 20:21 UTC, PASS
+Commit before this run: 797c71b. 1 file differs from that commit: docs/verification-log.md.
+
+- PASS `g3_cases_complete_and_valid`: 276 of 276 cells, the cells of the matrix: True, invalid or with wrong outputs: 0, from an older harness: 0
+- PASS `g3_consistent_and_real_flags`: D1 and D2 inconsistent: 0, unexpected cc1 options: 0, ISA problems: 0, function under test or a function it reaches through calls built by the GlobalISel fallback: 0, cells where only other functions fell back: 10
+- PASS `g3_expectations`: reproduced: E1, E2, E3, E4, E5, E6, E7, E9, differs: none, without expectation: E8, E10, E11, E12, E13
+- PASS `g3_d1_d3_agree`: 96 x86-64 cells, D1 and D3 disagree in 0
+- PASS `g3_no_private_finding`: 126 post-fix cells, not clean: 0
+- PASS `g3_two_runs_identical`: compare: IDENTICAL (276 cells, 0 differences)
+- PASS `g3_recompute_planted`: planted misreading P15 caught
+- PASS `g2_matrix_complete_and_valid`: 1360 of 1360 cells, the cells of the matrix: True, invalid or with wrong D1 outputs 0, from an older harness 0, recompute: recompute: PASS (505 values, 4 files)
+- PASS `g2_d1_d2_consistent`: inconsistent cells: 0
+- PASS `g2_real_flags`: cells with unexpected cc1 options: 0, with ISA problems: 0
+- PASS `g2_recompute_planted`: planted miscount P14 caught
+- PASS `g1_selftest`: 16 of 16 checks, failing: none
+- PASS `g1_planted_faults`: 31 faults, each failing its predicted check: all caught
+- PASS `g1_unit_tests`: 166 passed in 4.09s
+- PASS `g1_lint`: All checks passed!
+- PASS `g1_prose`: prose check: PASS (0 problems)
+
+## Gate 4, 2026-12-12 20:32 UTC, PASS
+Commit before this run: 797c71b. 1 file differs from that commit: docs/verification-log.md.
+
+- PASS `g4_protections_complete_and_valid`: 4000 of 4000 cells, the cells of the matrix: True, invalid, inconsistent, with unexpected flags or wrong D1 outputs: 0, from an older harness: 0
+- PASS `g4_functions_are_the_breaking_ones`: RQ2 functions with a violation: 10, RQ3 functions: 10
+- PASS `g4_variants_reach_the_compiler`: cells whose cc1 line lacks an intended option or define, or has an extra one: 0
+- PASS `g4_volatile_barrier_changes_code`: volatile barrier cells with the same object code as plain: 0 of 800
+- PASS `g4_two_runs_identical`: compare: IDENTICAL (4000 cells, 0 differences)
+- PASS `g4_recompute_planted`: planted miscount P16 caught
+- PASS `g3_cases_complete_and_valid`: 276 of 276 cells, the cells of the matrix: True, invalid or with wrong outputs: 0, from an older harness: 0
+- PASS `g3_consistent_and_real_flags`: D1 and D2 inconsistent: 0, unexpected cc1 options: 0, ISA problems: 0, function under test or a function it reaches through calls built by the GlobalISel fallback: 0, cells where only other functions fell back: 10
+- PASS `g3_expectations`: reproduced: E1, E2, E3, E4, E5, E6, E7, E9, differs: none, without expectation: E8, E10, E11, E12, E13
+- PASS `g3_d1_d3_agree`: 96 x86-64 cells, D1 and D3 disagree in 0
+- PASS `g3_no_private_finding`: 126 post-fix cells, not clean: 0
+- PASS `g3_two_runs_identical`: compare: IDENTICAL (276 cells, 0 differences)
+- PASS `g3_recompute_planted`: planted misreading P15 caught
+- PASS `g2_matrix_complete_and_valid`: 1360 of 1360 cells, the cells of the matrix: True, invalid or with wrong D1 outputs 0, from an older harness 0, recompute: recompute: PASS (505 values, 4 files)
+- PASS `g2_d1_d2_consistent`: inconsistent cells: 0
+- PASS `g2_real_flags`: cells with unexpected cc1 options: 0, with ISA problems: 0
+- PASS `g2_two_runs_identical`: compare: IDENTICAL (1360 cells, 0 differences)
+- PASS `g2_recompute_planted`: planted miscount P14 caught
+- PASS `g1_selftest`: 16 of 16 checks, failing: none
+- PASS `g1_planted_faults`: 31 faults, each failing its predicted check: all caught
+- PASS `g1_unit_tests`: 166 passed in 4.09s
+- PASS `g1_lint`: All checks passed!
+- PASS `g1_prose`: prose check: PASS (0 problems)
+
+## Gate 6, 2026-12-12 20:34 UTC, PASS
+Commit before this run: 797c71b. 1 file differs from that commit: docs/verification-log.md.
+
+- PASS `g6_docs_present`: missing: none
+- PASS `g6_readme_structure`: missing: none
+- PASS `g6_claims_table_covers_markers`: 117 README claim keys, not named in docs/claims.md: none
+- PASS `g6_links`: broken relative links: none
+- PASS `g6_primer_listing`: primer listing: PASS
+- PASS `g6_ci_checks`: ci: PASS
+- PASS `g2_matrix_complete_and_valid`: 1360 of 1360 cells, the cells of the matrix: True, invalid or with wrong D1 outputs 0, from an older harness 0, recompute: recompute: PASS (505 values, 4 files)
+- PASS `g1_unit_tests`: 166 passed in 4.20s
+- PASS `g1_lint`: All checks passed!
+- PASS `g1_prose`: prose check: PASS (0 problems)
