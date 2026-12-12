@@ -155,15 +155,15 @@ The compilers, the linker, the disassembler and the files of Valgrind that D3 ru
 
 | Package | Version | Licence |
 |---|---|---|
-| capstone | 5.0.9 | BSD (LICENSE.TXT in the wheel) |
-| codespell | 2.4.3 | GPL-2.0-only |
+| capstone | 5.0.9 | BSD (LICENSE.TXT in the wheel). The Capstone repository also gives the LLVM release licence (University of Illinois/NCSA) for the code it derives from LLVM (LICENSE_LLVM.TXT at the 5.0.6 tag, read with the web tools on 12 Dec 2026), which the wheel does not carry |
+| codespell | 2.4.3 | GPL-2.0-only, with its dictionary files (`codespell_lib/data/dictionary*.txt`), which are derived from English Wikipedia, under CC BY-SA 3.0, as the licence section of its metadata states |
 | iniconfig | 2.3.1 | MIT |
 | packaging | 26.4 | Apache-2.0 OR BSD-2-Clause |
 | pluggy | 1.7.0 | MIT |
 | pyelftools | 0.33 | public domain, with the construct library that it bundles under MIT (`elftools/construct/LICENSE` of the pyelftools repository at v0.33, read with the web tools on 12 Dec 2026) |
 | Pygments | 2.21.0 | BSD-2-Clause |
 | pytest | 9.2.0 | MIT |
-| ruff | 0.17.7 | MIT |
+| ruff | 0.17.7 | MIT, with the code from other projects that its licence file lists with their licences (among them Flake8, isort, pycodestyle, Pyflakes, Pyright and RustPython), and the Rust crates of its binary under the licences of the CycloneDX SBOM in its dist-info (most MIT or Apache-2.0, some MPL-2.0, Unicode-3.0, Zlib, ISC, BSD-3-Clause, CC0-1.0 or WTFPL) |
 | unicorn | 2.1.4 | metadata `BSD License`, no licence file in the wheel. The Unicorn README says that Unicorn is distributed under the free software licence GPLv2 and releases the project under the GPL, and its repository page lists GPL-2.0 (https://github.com/unicorn-engine/unicorn, read with the web tools on 11 Dec 2026). |
 
 The packages are installed into a local environment and not distributed with this repository. The README also needs Python 3.13 (3.13.18 tested), under the Python Software Foundation licence, version 2 (PSF-2.0), and git (2.43.0 tested), under GPL-2.0-only, as the Debian copyright file `/usr/share/doc/git/copyright` gives it (GPL-2) for the main files of git. They run the scripts and fetch the sources. `make setup` and CI create the environment with `python3 -m venv`, which installs the pip that Python bundles (26.2.2 with Python 3.13.18, MIT, with the packages that it vendors under the licence files that its metadata lists), and GNU Make (4.3 tested, GPL-3.0-or-later, as the Debian copyright file `/usr/share/doc/make/copyright` gives it) runs the commands of the Makefile. GNU Make runs each recipe through `/bin/sh`, which is dash on Ubuntu (0.5.12 tested, BSD-3-Clause, with `src/mksignames.c` under GPL-2.0-or-later and `src/bltin/test.c` in the public domain, as `/usr/share/doc/dash/copyright` gives them), which also runs the Debian wrapper `/usr/bin/valgrind`, and the gates run through GNU Bash (5.2.21 tested, GPL-3.0-or-later, `/usr/share/doc/bash/copyright`). None of these is distributed with this repository.
