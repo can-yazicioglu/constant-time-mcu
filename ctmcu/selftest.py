@@ -614,7 +614,9 @@ def check_d3_wrong_outputs():
     a branch on the bit, which Memcheck reports, and tst_wrong_buf writes 0 into the four
     bytes of its output buffer, where the reference has the bit in the first byte. So the
     runs with the bit set give a wrong output (for tst_wrong and tst_wrong_flagged those
-    where a and b differ)."""
+    where a and b differ). tst_exit_flagged branches on the bit and ends the program with
+    status 3 when it is set: after the report Valgrind exits with 99 all the same, and only
+    the missing outputs show the early exit."""
     prof = PROFILES["x86_64"]
     src = """    .intel_syntax noprefix
     .text
@@ -641,6 +643,18 @@ tst_wrong_flagged:
     mov eax, edx
     ret
     .size tst_wrong_flagged, . - tst_wrong_flagged
+    .globl tst_exit_flagged
+    .type tst_exit_flagged, @function
+tst_exit_flagged:
+    test edi, edi
+    jz 1f
+    mov edi, 3
+    mov eax, 231
+    syscall
+1:
+    mov eax, edx
+    ret
+    .size tst_exit_flagged, . - tst_exit_flagged
     .section .note.GNU-stack,"",@progbits
 """
     buf_params = (Param("bit", "u32", "secret", domain="bit"),
@@ -648,6 +662,8 @@ tst_wrong_flagged:
     cases = ((Function("tst_wrong", SELECT_PARAMS, "u32", ref_select, "self-test", "@selftest", tier="control"),
               "clean"),
              (Function("tst_wrong_flagged", SELECT_PARAMS, "u32", ref_select, "self-test", "@selftest",
+                       tier="control"), "flagged"),
+             (Function("tst_exit_flagged", SELECT_PARAMS, "u32", ref_select, "self-test", "@selftest",
                        tier="control"), "flagged"),
              (Function("tst_wrong_buf", buf_params, "void", lambda v: {"out": [v["bit"], 0, 0, 0]}, "self-test",
                        "@selftest", tier="control"), "clean"))

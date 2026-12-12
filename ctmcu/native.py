@@ -15,7 +15,8 @@ place of a report is where Memcheck saw it, at times the call instruction in the
 Memcheck writes its errors as XML, and D3 sorts them by kind. Any error of another kind,
 such as an invalid read, makes the cell an error, also when the cell has a report, and so
 do a fatal signal and an exit status that does not match the errors, so that no verdict
-hides one.
+hides one. After a report Valgrind exits with 99 whatever the status of the program, so
+there an early exit shows as missing outputs, which make the cell invalid.
 
 Valgrind runs from the pinned paths of config/toolchains.json, in the work directory and
 with only PATH and HOME (the work directory) set, so that the caller's VALGRIND_OPTS and
@@ -164,9 +165,11 @@ def run_d3(function, objects, workdir):
                 idx += 1
     if reports and planted("P33"):
         mismatches = 0
-    # Memcheck exits with 99 when it found an error and with 0 otherwise. An error of another
-    # kind makes the cell an error, and so do a fatal signal and any other exit status. A
-    # fatal signal also ends Valgrind on that signal, so its exit status never matches either.
+    # With --error-exitcode=99 Valgrind exits with 99 when Memcheck found an error, whatever
+    # the status of the program, and otherwise with the status of the program, which the
+    # driver makes 0. An error of another kind makes the cell an error, and so do a fatal
+    # signal and any other exit status. A fatal signal also ends Valgrind on that signal, so
+    # its exit status never matches either.
     exit_ok = (vg.returncode == (99 if errors else 0) or planted("P28")) and not fatal
     if others and not planted("P22"):
         verdict = "error"

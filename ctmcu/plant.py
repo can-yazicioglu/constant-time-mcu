@@ -34,7 +34,7 @@ FAULTS = {
     "P27": "a cell stays valid when D3 ends in an error",
     "P28": "D3 ignores an exit status that does not match the errors",
     "P29": "a GlobalISel fallback in a function that the cell reaches through calls leaves the cell valid",
-    "P30": "the compilers, the linker, the disassembler and the version checks run with the caller's environment",
+    "P30": "the compilers, the linker, the disassembler and the version checks of ctmcu run with the caller's environment",
     "P31": "D3 does not check the version that Valgrind reports",
     "P32": "D2 does not check the instruction set of the functions that a cell reaches through calls",
     "P33": "D3 does not count the wrong outputs of a run in which Memcheck reported",

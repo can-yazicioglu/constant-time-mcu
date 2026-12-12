@@ -128,6 +128,10 @@ def _classify_arm(insn, m, ops, in_it):
         return (None, None) if ops == "lr" else ("indirect", None)
     if m in ("tbb", "tbh"):
         return "indirect", None
+    if m.startswith("ldm") and "pc" in ops.split("{", 1)[-1].rstrip("}").split(","):
+        # a load of the PC from memory, except from the stack with writeback, which returns
+        # like pop (Capstone prints that form as pop)
+        return (None, None) if ops.startswith("sp!") else ("indirect", None)
     if m != "pop" and not m.startswith("ldm") and ops.startswith("pc,"):
         return "indirect", None
     return None, None
