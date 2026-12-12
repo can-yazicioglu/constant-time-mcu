@@ -220,7 +220,7 @@ def g1_planted_faults():
 
 
 def g1_unit_tests():
-    r = run([PY, "-m", "pytest", "-q", "tests"])
+    r = run([PY, "-B", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests"])
     last = (r.stdout.strip().splitlines() or ["no output"])[-1]
     return r.returncode == 0, last
 

@@ -154,12 +154,13 @@ def test_gate_4_reads_the_options_and_defines_of_each_variant(gates, monkeypatch
         cc1 = ["-O2"] + [a for o in (OPTIONS.get(variant, []) if options is None else options) for a in ("-mllvm", o)]
         define = DEFINES.get(variant) if define is None else define
         return cell(gates, i, variant=variant, cc1_codegen=cc1 + (["-D", define] if define else []) + list(more))
-    good = [x(i, v) for i, v in enumerate(list(OPTIONS) + list(DEFINES))]
+    # a barrier variant keeps the vectorisation of its level
+    good = [x(i, v) for i, v in enumerate(list(OPTIONS) + list(DEFINES))] + [x(5, "asm_barrier", more=["-vectorize-loops"])]
     assert judge(gates, monkeypatch, "g4_variants_reach_the_compiler", "_rq3_records", good)
-    # each option of each flag variant left out in turn
+    # each option of each flag variant left out in turn, and vectorisation left on in each
     breaks = [x(9, v, options=[o for o in OPTIONS[v] if o != left]) for v in OPTIONS for left in OPTIONS[v]]
-    breaks += [x(9, "flags_gm", more=["-vectorize-loops"]),
-              x(9, "flags_gm", define="CTM_VARIANT_ASM"),
+    breaks += [x(9, v, more=["-vectorize-loops"]) for v in OPTIONS]
+    breaks += [x(9, "flags_gm", define="CTM_VARIANT_ASM"),
               x(9, "asm_barrier", define="CTM_VARIANT_ASM_VOLATILE"),
               x(9, "volatile_barrier", define=""),
               x(9, "asm_barrier", more=["-mllvm", "--x86-cmov-converter=false"])]
@@ -333,18 +334,20 @@ def test_gate_1_needs_every_self_test_to_run_and_pass(gates, monkeypatch):
 
 
 def test_gate_1_needs_each_fault_caught_by_its_check(gates, monkeypatch):
-    # the predicted check must fail with a detection message, not pass or fail with an error
+    # the predicted check must fail with a detection message and a nonzero exit, not pass,
+    # fail with an error or print its failure and exit with 0
     monkeypatch.setattr(gates, "_selftest_names", lambda: list(gates.SELFTESTS))
     result = {}
 
     def selftest(checks, plant=None):
-        line = result.get(plant, f"FAIL {checks[0]}: caught")
-        return subprocess.CompletedProcess(checks, 0 if line.startswith("PASS") else 1, stdout=line + "\n", stderr="")
+        line, code = result.get(plant, (f"FAIL {checks[0]}: caught", 1))
+        return subprocess.CompletedProcess(checks, code, stdout=line + "\n", stderr="")
     monkeypatch.setattr(gates, "_selftest", selftest)
     assert gates.g1_planted_faults()[0]
-    for line in ("PASS controls_verdicts: fine", "FAIL controls_verdicts: error: KeyError('x')", "FAIL determinism: caught"):
-        result = {"P01": line}
-        assert not gates.g1_planted_faults()[0], line
+    for line, code in (("PASS controls_verdicts: fine", 0), ("FAIL controls_verdicts: error: KeyError('x')", 1),
+                       ("FAIL determinism: caught", 1), ("FAIL controls_verdicts: caught", 0)):
+        result = {"P01": (line, code)}
+        assert not gates.g1_planted_faults()[0], (line, code)
     result = {}
     monkeypatch.setitem(gates.PLANTED_PREDICTIONS, "P01", "no_such_check")
     assert not gates.g1_planted_faults()[0]

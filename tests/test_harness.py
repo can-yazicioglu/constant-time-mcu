@@ -17,7 +17,7 @@ from pathlib import Path
 
 from ctmcu import build, cell, inputs, static, toolchains
 from ctmcu.functions import BY_NAME
-from ctmcu.profiles import PROFILES
+from ctmcu.profiles import BUF_BASE, PROFILES
 
 Insn = namedtuple("Insn", "address mnemonic op_str size")
 
@@ -189,6 +189,32 @@ def test_a_run_that_does_not_return_is_an_error(monkeypatch):
             raise AssertionError(f"{code}: no error")
 
 
+def test_each_arm_profile_runs_on_the_model_of_its_core():
+    # sdiv faults on the Cortex-M0, which has no divide instruction, and runs on the
+    # Cortex-M4, and lda, which only Armv8-M has, faults on the Cortex-M4 and runs on the
+    # Cortex-M33. In its M-class mode Unicorn 2.1.4 builds its Cortex-M33 model whatever
+    # model is asked for, and D1 refuses to run on a model that the profile does not name.
+    import dataclasses
+
+    import unicorn
+    from ctmcu import emulate
+    sdiv, lda = bytes.fromhex("90fbf1f07047"), bytes.fromhex("d1e8af0f7047")    # each followed by bx lr
+
+    def runs(profile, code):
+        image = _image(code, len(code), 0x10000 + len(code), 0)
+        try:
+            emulate.run(profile, image, 0x10000, [("scalar", 6), ("scalar", BUF_BASE)], {}, {}, collect_trace=False)
+        except emulate.EmulationError as exc:
+            return str(exc)
+        return "ran"
+    for name, ran in (("m0plus", (False, False)), ("m4", (True, False)), ("m33", (True, True))):
+        got = [runs(PROFILES[name], code) for code in (sdiv, lda)]
+        assert [g == "ran" for g in got] == list(ran), (name, got)
+        assert not any("CPU model" in g for g in got), (name, got)
+    mclass = dataclasses.replace(PROFILES["m0plus"], uc_mode=unicorn.UC_MODE_THUMB | unicorn.UC_MODE_MCLASS)
+    assert runs(mclass, sdiv) == f"Unicorn built the CPU model 11, not {PROFILES['m0plus'].uc_cpu}"
+
+
 def test_output_check_sees_wrong_output_buffers():
     # an out buffer (ct_frommsg_bits) and an inout buffer (ct_cmov_buf) that differ from the
     # reference in one element
@@ -288,6 +314,27 @@ def test_the_disasm_command_line(monkeypatch, capsys, tmp_path):
     assert ctm.main(["disasm", "pqcrystals_kyber512_ref_poly_frommsg", "m4", "llvm-15.0.6", "-O2",
                      "--code", "kyber-b628ba7"]) == 2
     assert f"{tmp_path / 'kyber-b628ba7'} is missing, run make setup first" in capsys.readouterr().out
+
+
+def test_disasm_names_each_unknown_argument():
+    # a misspelt function, profile, compiler, level, variant or code is named, not built
+    from ctmcu import disasm
+    good = ["ct_eq", "m4", "llvm-15.0.6", "-O2", "asm_barrier"]
+    assert disasm.unknown_names(good, None) is None
+    for i, (what, wrong) in enumerate((("function", "ct_eqq"), ("profile", "m44"), ("compiler", "llvm-15.0.7"),
+                                       ("level", "-O9"), ("variant", "asm_barier"))):
+        args = good[:i] + [wrong] + good[i + 1:]
+        assert disasm.unknown_names(args, None).startswith(f"unknown {what} {wrong}, known: "), what
+    assert disasm.unknown_names(good, "kyber-0000000").startswith("unknown code kyber-0000000, known: ")
+
+
+def test_assembled_cells_have_no_invocation_to_check():
+    # a control is assembled, so its record has no cc1_checked and the rule of the real
+    # invocation does not apply to it, while a compiled cell is valid only when it was checked
+    record = {"isa_problems": [], "output_mismatches": [], "d1": "clean", "outputs_checked": 1,
+              "globalisel_fallback": False}
+    assert cell.validity(record) and cell.validity(dict(record, cc1_checked=True))
+    assert not cell.validity(dict(record, cc1_checked=False))
 
 
 def test_only_tier_a_functions_have_variants(tmp_path):
@@ -620,6 +667,14 @@ def test_each_rule_of_the_invocation_check_can_fail():
     assert not check(p, "-O2", ("-fno-vectorize",), good + ["-vectorize-loops"])[0]
     assert not check(p, "-O2", ("-fno-unroll-loops",), good)[0]
     assert check(p, "-O2", ("-fno-unroll-loops",), good + ["-fno-unroll-loops"]) == (True, [])
+    # -fglobal-isel asks for both of its -mllvm options, a line that lacks either fails, and
+    # neither passes when the cell does not ask for -fglobal-isel
+    gis = good + ["-mllvm", "-global-isel=1", "-mllvm", "-global-isel-abort=2"]
+    assert check(p, "-O2", ("-fglobal-isel",), gis) == (True, [])
+    for opt in ("-global-isel=1", "-global-isel-abort=2"):
+        i = gis.index(opt)
+        assert not check(p, "-O2", ("-fglobal-isel",), gis[:i - 1] + gis[i + 1:])[0], opt
+        assert not check(p, "-O2", (), good + ["-mllvm", opt])[0], opt
     # the one -mllvm option that the check lets pass without being asked for
     assert toolchains.BENIGN_MLLVM == ("-treat-scalable-fixed-error-as-warning",)
 

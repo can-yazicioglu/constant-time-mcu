@@ -132,7 +132,9 @@ def _classify_arm(insn, m, ops, in_it):
         # a load of the PC from memory, except one that counts up from the stack with
         # writeback, which returns like pop. Capstone prints that form as pop, and the
         # encoding with the PC as its only register as ldm.w sp!, {pc}, which D2 treats
-        # like pop as well. ldmdb sp! counts down from the stack and does not return.
+        # like pop as well, although the architecture makes that encoding UNPREDICTABLE
+        # (LDM T2 needs two or more registers). ldmdb sp! counts down from the stack and
+        # does not return.
         return (None, None) if m.split(".")[0] == "ldm" and ops.startswith("sp!") else ("indirect", None)
     if m.split(".")[0] == "ldr" and ops == "pc,[sp],#4":
         # the encoding of pop.w {pc}, which Capstone prints as this load, returns

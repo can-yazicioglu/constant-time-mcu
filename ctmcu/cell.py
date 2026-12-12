@@ -272,7 +272,8 @@ def finish(spec, record):
 
 
 def validity(record):
-    """A cell is valid when its real compiler invocation was checked, its code uses only
+    """A cell is valid when its real compiler invocation was checked (an assembled control
+    has none, so its record has no cc1_checked), its code uses only
     the instructions of its profile, D2 decoded all of it, its outputs match the reference
     in D1 and, for x86-64, under Memcheck, D1 ran without error, no GlobalISel fallback
     touched the function or a function that it reaches through calls, and D3 did not end

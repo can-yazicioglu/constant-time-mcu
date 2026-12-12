@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Prose rules for this repository.
 
-Prose is Markdown text outside code, comments and docstrings in Python, C and
-assembly, comment strings in JSON configuration and commit messages. Three rules:
+Prose is Markdown and plain text outside code, comments and docstrings in Python,
+comments in C, assembly, shell scripts, Makefiles, YAML, TOML, .cfg and .gitignore files,
+comment strings in JSON configuration, the free-text values of the citation file and
+commit messages. Three rules:
 
 1. No em dash and no en dash, anywhere.
 2. No semicolon in prose. Code may use semicolons.

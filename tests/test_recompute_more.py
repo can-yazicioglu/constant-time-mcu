@@ -145,6 +145,64 @@ def _rq3_barrier_outputs(tmp_path, keeps):
     return rm.rq3_outputs(tmp_path, cells)[1]
 
 
+def _rq3(tmp_path, functions, profiles, levels, variants, table):
+    # write the matrix and the RQ3 log of `table`, which maps (function, profile, level) to
+    # the fields of the plain cell and of each variant, and return the values of the keys.
+    # Every cell has the same object, size and instruction count unless the table says otherwise.
+    import json
+    m = {"rq2": {}, "rq3": {"functions": functions, "compilers": ["c"], "profiles": profiles, "levels": levels,
+                            "variants": variants}}
+    (tmp_path / "config").mkdir(exist_ok=True)
+    (tmp_path / "results").mkdir(exist_ok=True)
+    (tmp_path / "config" / "matrix.json").write_text(json.dumps(m))
+    cells, prot = [], []
+    for (f, p, lv), (plain, by_variant) in table.items():
+        base = {"function": f, "profile": p, "compiler": "c", "level": lv, "extra": [], "valid": True,
+                "consistent": True, "object_sha256": "p", "code_size_object": 10, "insns_max": 20}
+        cells.append(dict(base, variant="plain", **plain))
+        prot += [dict(base, variant=v, **x) for v, x in by_variant.items()]
+    (tmp_path / "results" / "protections.jsonl").write_text("\n".join(json.dumps(r) for r in prot) + "\n")
+    return rm.rq3_outputs(tmp_path, cells)[1]
+
+
+def test_rq3_counts_of_each_barrier(tmp_path):
+    # each barrier has violations of its own on each profile, and removes, keeps and
+    # introduces violations in numbers of its own, so that a key that reads another barrier
+    # gives another value. The flag variant changes the object of one cell without changing
+    # its size or its instruction count, and that cell alone gives its changed functions and levels.
+    V, C = {"d1": "violation"}, {"d1": "clean"}
+
+    def row(plain, *barriers, gm=None):
+        return plain, dict(zip(rm.BARRIERS, barriers), flags_gm=gm or plain)
+    table = {("f", "m0plus", "-O1"): row(V, C, V, V), ("f", "m0plus", "-O2"): row(V, C, C, C, gm=dict(V, object_sha256="q")),
+             ("f", "m0plus", "-O3"): row(C, C, V, V), ("f", "m4", "-O1"): row(V, C, C, V),
+             ("f", "m4", "-O2"): row(C, C, C, V), ("f", "m4", "-O3"): row(C, C, C, V)}
+    table.update({("g", p, lv): row(C, C, C, C) for p in ("m0plus", "m4") for lv in ("-O1", "-O2", "-O3")})
+    v = _rq3(tmp_path, ["f", "g"], ["m0plus", "m4"], ["-O1", "-O2", "-O3"], list(rm.BARRIERS) + ["flags_gm"], table)
+    assert [v[f"rq3_violations_{x}_{p}"] for x in ("plain",) + tuple(rm.BARRIERS) for p in ("m0plus", "m4")] \
+        == [2, 1, 0, 0, 2, 0, 2, 3]
+    assert [v[f"rq3_{k}_{x}"] for k in ("removed", "kept", "introduced") for x in rm.BARRIERS] \
+        == [3, 2, 1, 0, 1, 2, 0, 1, 3]
+    assert [v[f"rq3_changed_{k}_flags_gm"] for k in ("functions", "levels")] == ["f", "-O2"]
+    assert {v[f"rq3_changed_{k}_{x}"] for k in ("functions", "levels") for x in rm.BARRIERS} == {"none"}
+
+
+def test_rq3_the_weakest_barrier_decides(tmp_path):
+    # a function counts as all, some or none removed by what the barrier that leaves the most
+    # of its violations leaves. The barriers disagree on most functions, so that the best
+    # barrier, the first barrier alone or the sum over the barriers gives other counts, and
+    # the three counts differ from each other.
+    V, C = {"d1": "violation"}, {"d1": "clean"}
+    # per function, the verdicts of each barrier at -O1 and -O2, where the plain form has a
+    # violation at both
+    keeps = {"a1": ((C, C), (C, C), (C, C)), "s1": ((V, C), (C, C), (C, C)), "s2": ((C, C), (C, C), (C, V)),
+             "n1": ((C, C), (V, V), (C, V)), "n2": ((V, V), (V, C), (V, V)), "n3": ((V, V), (V, V), (V, V))}
+    table = {(f, "m0plus", lv): (V, {b: verdicts[i][j] for i, b in enumerate(rm.BARRIERS)})
+             for f, verdicts in keeps.items() for j, lv in enumerate(("-O1", "-O2"))}
+    v = _rq3(tmp_path, list(keeps), ["m0plus"], ["-O1", "-O2"], list(rm.BARRIERS), table)
+    assert [v[f"rq3_barrier_functions_{w}"] for w in ("all", "some", "none")] == [1, 2, 3]
+
+
 def test_rq3_barriers_with_the_same_verdict(tmp_path):
     # a cell counts when every barrier gives the same D1 verdict, and not when one differs:
     # each barrier differs alone in one cell, so that no barrier or pair of barriers alone
@@ -166,6 +224,13 @@ def test_rq3_share_that_the_barriers_remove(tmp_path):
     assert v["rq3_barrier_removed_pct"] == "50%"
 
 
+def groups(*kinds):
+    """The cells of each kind 2**i times, i its place in the list, so that every set of kinds
+    gives a count of its own: a key that reads another field than its own then gives another
+    count, unless that field holds in exactly the same kinds of cell."""
+    return [dict(k) for i, k in enumerate(kinds) for _ in range(2 ** i)]
+
+
 def test_facts_over_all_logs():
     plain = {"harness": "0.8.0", "isa_problems": [], "globalisel_fallback": False, "flags": ["-O2", "-mcpu=cortex-m33"],
              "d2_candidates": ["0x10 bl 0x40 [call]", "0x14 bx r3 [indirect]"], "d1_runs": 30}
@@ -173,20 +238,21 @@ def test_facts_over_all_logs():
                                       "logs_isa_problem_cells": 0, "logs_wrong_output_cells": 0,
                                       "logs_input_changed_cells": 0, "logs_undecoded_cells": 0,
                                       "logs_fallback_reached_cells": 0, "logs_blx_cells": 0, "logs_cmse_cells": 0}
-    # each fact holds in a number of cells of its own, so that a key that reads the field of
-    # another fact gives another count
-    records = [plain, dict(plain, harness="0.7.0", isa_problems=["g: D2 decoded 4 of 8 code bytes"], d1_runs=27)]
-    records += [dict(plain, isa_problems=[p]) for p in ("mul is not in RV32IMC", "cbz is not in ARMv6-M", "fence")]
-    records += [dict(plain, output_mismatches=[f"run {i}: input buffer a changed"]) for i in (1, 2)]
-    records += [dict(plain, output_mismatches=["run 1: buffer out differs"])]
-    records += [dict(plain, d3_output_mismatches=n) for n in (1, 2, 3, 0)]
-    records += [dict(plain, d2_candidates=["0x10 blxne sb [cond_branch]"])] * 3
-    records += [dict(plain, globalisel_fallback=True, d1_runs=54)] + [dict(plain, globalisel_fallback=True)] * 4
-    records += [dict(plain, flags=["-O2", "-mcmse"])] * 7
+    records = groups(dict(plain, d1_runs=54),                                    # 1 cell
+                     dict(plain, isa_problems=["g: D2 decoded 4 of 8 code bytes"]), # 2 cells
+                     dict(plain, isa_problems=["mul is not in RV32IMC", "divu is not in RV32IMC"]),  # 4
+                     dict(plain, output_mismatches=["run 1: input buffer a changed"]),  # 8
+                     dict(plain, output_mismatches=["run 1: buffer out differs"]),  # 16
+                     dict(plain, d3_output_mismatches=2),                         # 32
+                     dict(plain, d3_output_mismatches=0),                         # 64, no wrong output
+                     dict(plain, d2_candidates=["0x10 blxne sb [cond_branch]"]),  # 128
+                     dict(plain, globalisel_fallback=True),                       # 256
+                     dict(plain, flags=["-O2", "-mcmse"]),                        # 512
+                     dict(plain, harness="0.7.0", d1_runs=27))                    # 1024
     assert rm.log_values(records) == {"runs_min": 27, "runs_max": 54, "logs_harness": "0.7.0, 0.8.0",
-                                      "logs_isa_problem_cells": 4, "logs_wrong_output_cells": 6,
-                                      "logs_input_changed_cells": 2, "logs_undecoded_cells": 1,
-                                      "logs_fallback_reached_cells": 5, "logs_blx_cells": 3, "logs_cmse_cells": 7}
+                                      "logs_isa_problem_cells": 2 + 4, "logs_wrong_output_cells": 8 + 16 + 32,
+                                      "logs_input_changed_cells": 8, "logs_undecoded_cells": 2,
+                                      "logs_fallback_reached_cells": 256, "logs_blx_cells": 128, "logs_cmse_cells": 512}
 
 
 def test_fallback_cells_name_the_function():
@@ -212,19 +278,25 @@ def test_rq3_helpers_of_the_barriers(tmp_path):
                     "consistent": True, "object_sha256": "x", "code_size_object": 10, "insns_max": 20, "d1": "clean"}
             cells.append(dict(base, variant="plain"))
             for v in m["rq3"]["variants"]:
-                # f on the Cortex-M0+ reaches a helper in every barrier, and each barrier has
-                # one more cell with a helper that the other two lack, so that no barrier or
-                # pair of barriers alone gives the keys. The flag variant must not count.
-                reach = {("f", "m0plus"): {b: ["__aeabi_lmul"] for b in rm.BARRIERS},
-                         ("g", "m0plus"): {rm.BARRIERS[0]: ["__aeabi_idiv"], "flags_gm": ["__aeabi_ldivmod"]},
-                         ("g", "m4"): {rm.BARRIERS[1]: ["__aeabi_uidiv"]},
-                         ("f", "m4"): {rm.BARRIERS[2]: ["__aeabi_uldivmod"]}}[(f, p)].get(v, [])
+                # each barrier reaches a helper that the other two do not reach, so that no
+                # barrier or pair of barriers alone gives the keys over the barriers. The
+                # three barriers and the flag variant reach helpers in 1, 2, 3 and 4 cells, so
+                # that a count that reads another variant gives another value. The flag
+                # variant, in every cell, must not count over the barriers.
+                b0, b1, b2 = rm.BARRIERS
+                reach = {("f", "m0plus"): {b1: ["__aeabi_lmul"], b2: ["__aeabi_lmul"]},
+                         ("g", "m0plus"): {b0: ["__aeabi_idiv"]},
+                         ("g", "m4"): {b1: ["__aeabi_uidiv"], b2: ["__aeabi_lmul"]},
+                         ("f", "m4"): {b2: ["__aeabi_uldivmod"]}}[(f, p)]
+                reach = ["__aeabi_ldivmod"] if v == "flags_gm" else reach.get(v, [])
                 prot.append(dict(base, variant=v, d2_reachable=reach))
     (tmp_path / "results" / "protections.jsonl").write_text("\n".join(json.dumps(r) for r in prot) + "\n")
     _, v = rm.rq3_outputs(tmp_path, cells)
     assert (v["rq3_helper_callers_barriers"], v["rq3_helper_profiles_barriers"], v["rq3_helper_functions_barriers"]) \
         == ("f, g", "Cortex-M0+, Cortex-M4", "__aeabi_idiv, __aeabi_lmul, __aeabi_uidiv, __aeabi_uldivmod")
-    assert [v[f"rq3_helper_cells_{x}"] for x in m["rq3"]["variants"]] == [2, 2, 2, 1]
+    assert [v[f"rq3_helper_cells_{x}"] for x in m["rq3"]["variants"]] == [1, 2, 3, 4]
+    assert [v[f"rq3_helper_functions_{x}"] for x in m["rq3"]["variants"]] == [
+        "__aeabi_idiv", "__aeabi_lmul, __aeabi_uidiv", "__aeabi_lmul, __aeabi_uldivmod", "__aeabi_ldivmod"]
 
 
 def test_log_facts_cover_all_three_logs(monkeypatch):
@@ -238,41 +310,49 @@ def test_log_facts_cover_all_three_logs(monkeypatch):
 
 
 def test_facts_of_the_x86_cells():
-    # D1 and D3 agree where D1 reports a violation and D3 flags, or both are clean, and not
-    # where D3 ends in an error. Every report of the conditional and the value kind counts,
-    # not one of another kind nor only the reports that a cell keeps, and a D3 error counts
-    # apart from a fatal signal.
+    # D1 and D3 agree where D1 reports a violation and D3 flags, or both are clean, not where
+    # D3 ends in an error or did not run. Every report of the conditional and the value kind
+    # counts, not one of another kind nor only the reports that a cell keeps, and a D3 error
+    # counts apart from a fatal signal.
     def x(d1, d3, counts=None, kept=0, **kw):
         r = dict({"d1": d1, "d3": d3, "d3_reports": ["r"] * kept}, **kw)
         if counts:
             r["d3_report_counts"] = dict(zip(("conditional", "value", "other"), counts))
         return r
-    x86 = [x("violation", "flagged", (2, 3, 4), 4), x("clean", "clean", (0, 0, 0)), x("violation", "clean"),
-           x("clean", "flagged", (2, 0, 0), 1), x("violation", "error", (0, 0, 1), d3_fatal_signal=True),
-           x("clean", "clean"), x("clean", "error", (0, 0, 2)), x("error", "error", (0, 0, 1)), x("violation", "error"),
-           x("clean", None)]
-    assert rm.x86_values(x86) == {"rq1_x86_cells": 10, "rq1_d1_d3_agree": 3, "rq1_d3_reports": 7,
-                                  "rq1_d3_value_reports": 3, "rq1_d3_errors": 4, "rq1_d3_flagged_cells": 2,
-                                  "rq1_d3_fatal_cells": 1, "rq1_d3_kept_reports": 5}
+    x86 = groups(x("violation", "flagged", (2, 5, 0), 2),                       # 1 cell
+                 x("clean", "clean", (0, 0, 0)),                                 # 2 cells
+                 x("violation", "clean"),                                        # 4
+                 x("clean", "flagged", (1, 0, 0)),                               # 8, no kept report
+                 x("violation", "error", (1, 0, 1), d3_fatal_signal=True),       # 16
+                 x("clean", "error", (0, 0, 0)),                                 # 32, no report of another kind
+                 x("error", "error", (0, 0, 2)),                                 # 64
+                 x("clean", None))                                               # 128, D3 did not run
+    assert rm.x86_values(x86) == {"rq1_x86_cells": 255, "rq1_d1_d3_agree": 1 + 2, "rq1_d3_reports": 7 + 8 + 16,
+                                  "rq1_d3_value_reports": 5, "rq1_d3_errors": 16 + 32 + 64,
+                                  "rq1_d3_flagged_cells": 1 + 8, "rq1_d3_fatal_cells": 16, "rq1_d3_kept_reports": 2}
 
 
 def test_counts_of_the_rq1_cells():
     # invalid cells and cells in which D1 and D2 disagree count apart, an expectation with a
     # source counts and is reproduced when its row says so, and a post-fix cell counts as a
-    # violation whenever D1 does not give clean, whatever D3 gives. Each count differs from
-    # those that another field gives.
+    # violation whenever D1 does not give clean, whatever D3 gives
     def c(code, valid=True, consistent=True, d1="clean", d3=None):
         return {"code": code, "valid": valid, "consistent": consistent, "d1": d1, "d3": d3}
-    cases = [c(rm.PRE, valid=False, d1="violation", d3="flagged"), c(rm.PRE, valid=False),
-             c(rm.PRE, consistent=False, d1="violation", d3="flagged"), c(rm.PRE, consistent=False),
-             c(rm.PRE, consistent=False),
-             c(rm.POST, d3="flagged"), c(rm.POST, d3="flagged"), c(rm.POST, d3="clean"), c(rm.POST, d1="violation", d3="clean"),
-             c(rm.POST, d1="violation"), c(rm.POST, d1="violation"), c(rm.POST, d1="error", d3="error")]
-    rows = [{"status": "reproduced"}, {"status": "differs"}, {"status": "no expectation"}, {"status": "reproduced"},
-            {"status": "reproduced"}]
+    cases = groups(c(rm.PRE, valid=False, d1="violation", d3="flagged"),         # 1 cell
+                   c(rm.PRE, valid=False),                                       # 2 cells
+                   c(rm.PRE, consistent=False, d1="violation", d3="flagged"),    # 4
+                   c(rm.PRE, consistent=False),                                  # 8
+                   c(rm.POST, d3="flagged"),                                     # 16
+                   c(rm.POST, d3="clean"),                                       # 32
+                   c(rm.POST, d1="violation", d3="clean"),                       # 64
+                   c(rm.POST, d1="error", d3="error"),                           # 128
+                   c(rm.POST, d1="violation"))                                   # 256
+    rows = [{"status": s} for s in ["reproduced", "differs", "no expectation", "reproduced", "reproduced",
+                                    "no expectation", "reproduced", "differs", "no expectation", "reproduced"]]
     assert rm.case_values(cases, rows) == {
-        "rq1_cells": 12, "rq1_invalid": 2, "rq1_inconsistent": 3, "rq1_expectations": 4, "rq1_reproduced": 3,
-        "rq1_postfix_cells": 7, "rq1_postfix_violations": 4, "rq1_postfix_d3_flagged": 2}
+        "rq1_cells": 511, "rq1_invalid": 1 + 2, "rq1_inconsistent": 4 + 8, "rq1_expectations": 7, "rq1_reproduced": 5,
+        "rq1_postfix_cells": 16 + 32 + 64 + 128 + 256, "rq1_postfix_violations": 64 + 128 + 256,
+        "rq1_postfix_d3_flagged": 16}
 
 
 def test_counts_of_an_expectation_row():
@@ -288,18 +368,26 @@ def test_counts_of_an_expectation_row():
 
 def test_prefix_cells_on_the_microcontroller_profiles():
     # a pre-fix cell with a D1 violation counts on its profile, with its level and compiler
-    # in words, and neither a post-fix violation nor a clean pre-fix cell does
+    # in words, and neither a post-fix violation nor a pre-fix cell that is clean or ends in
+    # an error does
     def c(p, lv, comp, d1, code=rm.PRE):
         return {"code": code, "profile": p, "level": lv, "compiler": comp, "d1": d1}
-    mcu = [c("m0plus", "-O3", "llvm-23.1.7", "violation"), c("m0plus", "-O2", "llvm-15.0.6", "violation"),
-           c("m0plus", "-O1", "llvm-17.0.6", "clean"), c("m0plus", "-Os", "ubuntu-clang-18.1.3", "violation", rm.POST),
-           c("m4", "-O2", "llvm-15.0.6", "clean"), c("m4", "-Oz", "llvm-17.0.6", "violation", rm.POST),
-           c("rv32imc", "-O2", "llvm-15.0.6", "violation")]
+    mcu = groups(c("m0plus", "-O3", "llvm-23.1.7", "violation"),                 # 1 cell
+                 c("m0plus", "-O2", "llvm-15.0.6", "violation"),                 # 2 cells
+                 c("m0plus", "-O1", "llvm-17.0.6", "clean"),                     # 4
+                 c("m0plus", "-Os", "ubuntu-clang-18.1.3", "violation", rm.POST),  # 8
+                 c("m4", "-O2", "llvm-15.0.6", "clean"),                         # 16
+                 c("m4", "-Oz", "llvm-17.0.6", "violation", rm.POST),            # 32
+                 c("rv32imc", "-O2", "llvm-15.0.6", "violation"),                # 64
+                 c("m0plus", "-Oz", "llvm-15.0.6", "error"),                     # 128
+                 c("rv32imc", "-O1", "llvm-17.0.6", "clean"),                    # 256
+                 c("rv32imc", "-Os", "llvm-23.1.7", "clean", rm.POST))           # 512
     v = rm.prefix_values(mcu, ["m0plus", "m4", "rv32imc"])
     keys = ("violations", "cells", "levels", "compilers")
-    assert [v[f"rq1_prefix_{k}_m0plus"] for k in keys] == [2, 3, "-O2 and -O3", "clang 15.0.6 and clang 23.1.7"]
-    assert [v[f"rq1_prefix_{k}_m4"] for k in keys] == [0, 1, "none", "none"]
-    assert [v[f"rq1_prefix_{k}_rv32imc"] for k in keys] == [1, 1, "-O2", "clang 15.0.6"]
+    assert [v[f"rq1_prefix_{k}_m0plus"] for k in keys] == [1 + 2, 1 + 2 + 4 + 128, "-O2 and -O3",
+                                                           "clang 15.0.6 and clang 23.1.7"]
+    assert [v[f"rq1_prefix_{k}_m4"] for k in keys] == [0, 16, "none", "none"]
+    assert [v[f"rq1_prefix_{k}_rv32imc"] for k in keys] == [64, 64 + 256, "-O2", "clang 15.0.6"]
 
 
 def test_mirror_agreement():
@@ -321,11 +409,20 @@ def test_mirror_agreement():
 
 
 def test_globalisel_fallback_cells():
-    # of the RQ1 cells built with -fglobal-isel, those whose fallback reports name a function
-    cases = [{"extra": ["-fglobal-isel"], "globalisel_fallback_functions": ["f"]},
-             {"extra": ["-fglobal-isel"], "globalisel_fallback_functions": []}, {"extra": ["-fglobal-isel"]},
-             {"extra": [], "globalisel_fallback_functions": ["f"]}, {}]
-    assert rm.globalisel_values(cases) == {"rq1_globalisel_cells": 3, "rq1_fallback_cells": 1}
+    # of the RQ1 cells built with -fglobal-isel, wherever it stands among their extra flags,
+    # those whose fallback reports name a function
+    def g(extra=None, functions=None):
+        r = {} if extra is None else {"extra": extra}
+        return r if functions is None else dict(r, globalisel_fallback_functions=functions)
+    cases = groups(g(["-fglobal-isel"], ["f"]),                                  # 1 cell
+                   g(["-fglobal-isel"], []),                                     # 2 cells
+                   g(["-fglobal-isel"]),                                         # 4
+                   g([], ["f"]),                                                 # 8
+                   g(),                                                          # 16
+                   g(["-mno-unaligned-access", "-fglobal-isel"], ["g", "h"]),    # 32
+                   g(["-fglobal-isel", "-fno-jump-tables"], []),                 # 64
+                   g(["-fno-jump-tables"], ["f"]))                               # 128
+    assert rm.globalisel_values(cases) == {"rq1_globalisel_cells": 1 + 2 + 4 + 32 + 64, "rq1_fallback_cells": 1 + 32}
 
 
 def test_it_blocks_where_the_m0plus_branches():

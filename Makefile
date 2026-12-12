@@ -5,8 +5,8 @@ VENV := .venv/bin/python
 .PHONY: check setup gates matrix test spell listings
 
 check:
-	$(PY) -I scripts/recompute.py --check
-	$(PY) -I scripts/prose_check.py
+	$(PY) -I -B scripts/recompute.py --check
+	$(PY) -I -B scripts/prose_check.py
 
 setup:
 	$(PY) -I scripts/fetch_toolchains.py
@@ -18,9 +18,11 @@ gates:
 	for g in 0 1 2 3 4 6; do bash scripts/gate.sh $$g || exit 1; done
 
 # Runs the missing cells of each matrix with a budget of 1,000,000 seconds, which no run
-# reaches, and runs again the cells that another harness version logged. RQ1 writes to
-# private/ first and is copied to results/ only when every post-fix cell is clean in D1
-# and not flagged by D3.
+# reaches, runs again the cells that another harness version logged and drops the logged
+# cells that the matrix no longer specifies. RQ1 writes to private/ first and is copied to
+# results/ only when no cell is missing and every post-fix cell is clean in D1 and not
+# flagged by D3. recompute.py then writes the tables and the heat map from the logs and
+# checks the marked numbers.
 matrix:
 	$(VENV) -I scripts/ctm.py matrix rq2 --budget 1000000
 	$(VENV) -I scripts/ctm.py matrix rq1 --budget 1000000
@@ -28,7 +30,7 @@ matrix:
 	$(PY) -I scripts/recompute.py
 
 test:
-	$(VENV) -m pytest -q tests
+	$(VENV) -B -m pytest -q -p no:cacheprovider tests
 
 # Spelling of the text and the code. `inout` is a parameter direction in ctmcu/functions.py.
 spell:

@@ -45,24 +45,27 @@ class Profile:
     features_optional: tuple = field(default_factory=tuple)
 
 
+# The Arm profiles leave out the M-class mode of Unicorn (UC_MODE_MCLASS). In that mode
+# Unicorn 2.1.4 builds its Cortex-M33 model whatever model is asked for. Without it, it
+# builds the model asked for, an M-profile core, and emulate.run checks the model it built.
 PROFILES = {
     "m0plus": Profile(
         "m0plus", "arm", 32, "thumbv6m-none-eabi", ("-mcpu=cortex-m0plus", "-mfloat-abi=soft"),
-        unicorn.UC_ARCH_ARM, unicorn.UC_MODE_THUMB | unicorn.UC_MODE_MCLASS, A.UC_CPU_ARM_CORTEX_M0,
+        unicorn.UC_ARCH_ARM, unicorn.UC_MODE_THUMB, A.UC_CPU_ARM_CORTEX_M0,
         capstone.CS_ARCH_ARM, capstone.CS_MODE_THUMB | capstone.CS_MODE_MCLASS,
         (A.UC_ARM_REG_R0, A.UC_ARM_REG_R1, A.UC_ARM_REG_R2, A.UC_ARM_REG_R3), A.UC_ARM_REG_R0,
         A.UC_ARM_REG_SP, A.UC_ARM_REG_LR, A.UC_ARM_REG_PC, thumb=True, asm_source="controls/arm_thumb.S",
         extra_flags=("-mno-unaligned-access",), features=("soft-float", "soft-float-abi", "strict-align")),
     "m4": Profile(
         "m4", "arm", 32, "thumbv7em-none-eabi", ("-mcpu=cortex-m4", "-mfloat-abi=soft"),
-        unicorn.UC_ARCH_ARM, unicorn.UC_MODE_THUMB | unicorn.UC_MODE_MCLASS, A.UC_CPU_ARM_CORTEX_M4,
+        unicorn.UC_ARCH_ARM, unicorn.UC_MODE_THUMB, A.UC_CPU_ARM_CORTEX_M4,
         capstone.CS_ARCH_ARM, capstone.CS_MODE_THUMB | capstone.CS_MODE_MCLASS,
         (A.UC_ARM_REG_R0, A.UC_ARM_REG_R1, A.UC_ARM_REG_R2, A.UC_ARM_REG_R3), A.UC_ARM_REG_R0,
         A.UC_ARM_REG_SP, A.UC_ARM_REG_LR, A.UC_ARM_REG_PC, thumb=True, asm_source="controls/arm_thumb.S",
         extra_flags=("-mno-unaligned-access",), features=("soft-float", "soft-float-abi", "dsp", "hwdiv", "strict-align")),
     "m33": Profile(
         "m33", "arm", 32, "thumbv8m.main-none-eabi", ("-mcpu=cortex-m33", "-mfloat-abi=soft"),
-        unicorn.UC_ARCH_ARM, unicorn.UC_MODE_THUMB | unicorn.UC_MODE_MCLASS, A.UC_CPU_ARM_CORTEX_M33,
+        unicorn.UC_ARCH_ARM, unicorn.UC_MODE_THUMB, A.UC_CPU_ARM_CORTEX_M33,
         capstone.CS_ARCH_ARM, capstone.CS_MODE_THUMB | capstone.CS_MODE_MCLASS | capstone.CS_MODE_V8,
         (A.UC_ARM_REG_R0, A.UC_ARM_REG_R1, A.UC_ARM_REG_R2, A.UC_ARM_REG_R3), A.UC_ARM_REG_R0,
         A.UC_ARM_REG_SP, A.UC_ARM_REG_LR, A.UC_ARM_REG_PC, thumb=True, asm_source="controls/arm_thumb.S",

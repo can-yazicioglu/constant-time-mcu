@@ -31,3 +31,31 @@ def test_ignores_code_and_quoted_titles(tmp_path):
 def test_citation_file_keys_are_not_prose(tmp_path):
     assert check(tmp_path, "CITATION.cff", 'cff-version: 1.2.0\nlicense: MIT\ntitle: "A study"\n')[0] == 0
     assert check(tmp_path, "CITATION.cff", 'title: "We analyze it"\n')[0] == 1
+
+
+def test_reports_problems_in_every_kind_of_file_that_it_reads(tmp_path):
+    # comments of assembly, shell scripts, Makefiles and YAML, comment strings of JSON,
+    # Python comments and plain text, besides the C comments, Markdown and docstrings above
+    for name, content in (("a.s", "    mov r0, r1  @ one; two\n"), ("b.S", "/* one; two */\n"),
+                          ("c.sh", "# one; two\necho a\n"), ("Makefile", "# one; two\nall:\n\ttrue\n"),
+                          ("d.yml", "# one; two\nkey: value\n"), ("e.json", '{"comment": "one; two"}\n'),
+                          ("f.py", "x = 1  # one; two\n"), ("g.txt", "one; two\n")):
+        assert check(tmp_path, name, content)[0] == 1, name
+    # code and other values in the same kinds of file are not prose
+    for name, content in (("h.s", "    mov r0, r1\n"), ("i.sh", "echo a; echo b\n"), ("j.json", '{"value": "a; b"}\n')):
+        assert check(tmp_path, name, content)[0] == 0, name
+
+
+def test_commit_messages_are_prose(tmp_path):
+    # --commits reads the messages of the history of the repository that holds the script
+    import shutil
+    (tmp_path / "scripts").mkdir()
+    shutil.copy(ROOT / "scripts" / "prose_check.py", tmp_path / "scripts")
+    git = ["git", "-C", str(tmp_path), "-c", "user.name=t", "-c", "user.email=t@example.org",
+           "-c", "commit.gpgsign=false"]
+    subprocess.run(git[:3] + ["init", "-q"], check=True)
+    for message, status in (("Add a file", 0), ("Add a file; and more", 1)):
+        subprocess.run(git + ["commit", "-q", "--allow-empty", "-m", message], check=True)
+        r = subprocess.run([sys.executable, "-I", str(tmp_path / "scripts" / "prose_check.py"), "--commits", "HEAD"],
+                           capture_output=True, text=True)
+        assert r.returncode == status, (message, r.stdout)
