@@ -242,7 +242,9 @@ def analyse_function(profile, image, name):
             it["kind"] = "call"
             it["tail"] = True
         if it["kind"] == "call" or (it["kind"] == "cond_branch" and leaves):
-            calls.append(image.symbol_at(tgt) or (hex(tgt) if tgt is not None else it["insn"]))
+            # a call without a known target is named by its instruction
+            name = image.symbol_at(tgt) if tgt is not None else None
+            calls.append(name or (hex(tgt) if tgt is not None else it["insn"]))
     # Capstone stops at an instruction it cannot decode, which would hide everything after
     # it from D2. Every code byte of the function (literal pools excluded) must be decoded.
     end = sym.addr + sym.size

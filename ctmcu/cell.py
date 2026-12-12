@@ -83,6 +83,10 @@ def build_cell(spec, workdir):
     fn = BY_NAME[spec["function"]]
     work = Path(workdir)
     record = {}
+    # only the Tier A functions are built in variants: the controls and the case would
+    # silently be built plain
+    if fn.tier != "A" and spec.get("variant", "plain") != "plain":
+        raise ValueError(f"{fn.name} is built without variants, not as {spec['variant']}")
     if fn.tier == "control":
         src = ROOT / (fn.source if fn.source != "@asm" else prof.asm_source)
         obj = work / f"{fn.name}-{prof.name}.o"

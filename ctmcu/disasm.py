@@ -21,6 +21,8 @@ def unknown_names(args, code):
             return f"unknown {what} {name}, known: {', '.join(sorted(known))}"
     if len(args) == 5 and args[4] not in cell.VARIANT_DEFINES:
         return f"unknown variant {args[4]}, known: {', '.join(sorted(cell.VARIANT_DEFINES))}"
+    if len(args) == 5 and args[4] != "plain" and cell.BY_NAME[args[0]].tier != "A":
+        return f"{args[0]} is built without variants, leave out {args[4]}"
     if code is not None and code not in ("kyber-b628ba7", "kyber-9b8d306"):
         return f"unknown code {code}, known: kyber-b628ba7, kyber-9b8d306"
     return None

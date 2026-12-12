@@ -117,6 +117,13 @@ def test_calls_through_any_register_are_indirect():
     assert kinds == {0x10000: "indirect", 0x10002: "indirect"}
 
 
+def test_a_call_without_a_target_is_named_by_its_instruction(monkeypatch):
+    image = _image(bytes.fromhex("7047"), 2, 0x10002, 0)
+    items = [{"addr": 0x10000, "kind": "call", "target": None, "insn": "blx sb"}]
+    monkeypatch.setattr(static, "classify", lambda profile, insns: (items, {}))
+    assert static.analyse_function(PROFILES["m4"], image, "f")["calls"] == ["blx sb"]
+
+
 def test_whole_text_goes_on_after_undecodable_code():
     # a Zicond instruction (czero.eqz a0, a0, a1), which Capstone 5 does not decode, before the
     # RV32IMC bytes above: the branches and calls after it are still classified
@@ -234,6 +241,46 @@ def test_the_disasm_command_line(monkeypatch, capsys, tmp_path):
     assert ctm.main(["disasm", "pqcrystals_kyber512_ref_poly_frommsg", "m4", "llvm-15.0.6", "-O2",
                      "--code", "kyber-b628ba7"]) == 2
     assert f"{tmp_path / 'kyber-b628ba7'} is missing, run make setup first" in capsys.readouterr().out
+
+
+def test_only_tier_a_functions_have_variants(tmp_path):
+    import pytest
+    from ctmcu import disasm
+    kyber = "pqcrystals_kyber512_ref_poly_frommsg"
+    assert disasm.unknown_names(["ctl_secret_branch", "m4", "llvm-15.0.6", "-O2", "asm_barrier"], None)
+    assert disasm.unknown_names([kyber, "x86_64", "ubuntu-clang-18.1.3", "-O3", "flags_gm"], "kyber-b628ba7")
+    assert disasm.unknown_names([kyber, "x86_64", "ubuntu-clang-18.1.3", "-O3", "plain"], "kyber-b628ba7") is None
+    assert disasm.unknown_names(["ct_eq", "m4", "llvm-15.0.6", "-O2", "asm_barrier"], None) is None
+    for function, code in (("ctl_secret_branch", None), (kyber, "kyber-b628ba7")):
+        spec = {"function": function, "code": code, "profile": "x86_64", "compiler": "ubuntu-clang-18.1.3",
+                "level": "-O2", "variant": "flags_gm", "extra": []}
+        with pytest.raises(ValueError, match="built without variants"):
+            cell.build_cell(spec, tmp_path)
+    assert not list(tmp_path.iterdir())
+
+
+def test_disasm_runs_the_disassembler_with_only_path(monkeypatch):
+    import subprocess
+    from ctmcu import disasm, toolchains
+    name = cell.BY_NAME["ct_eq"].name
+
+    def build_cell(spec, work):
+        (Path(work) / "cell.elf").write_bytes(b"")
+        image = build.Image(Path(work) / "cell.elf", [], {name: build.Symbol(name, 0x10000, 2, "STT_FUNC")},
+                            0x10000, b"\x70\x47", [])
+        return image, {"cc1_checked": True, "cc1_problems": []}
+    runs = []
+
+    def run(args, **kw):
+        runs.append((args, kw))
+        return subprocess.CompletedProcess(args, 0, stdout=f"00010000 <{name}>:\n   10000: bx lr\n", stderr="")
+    monkeypatch.setattr(disasm.cell, "build_cell", build_cell)
+    monkeypatch.setattr(disasm.subprocess, "run", run)
+    spec = {"function": "ct_eq", "profile": "m4", "compiler": "llvm-15.0.6", "level": "-O2", "variant": "plain",
+            "extra": []}
+    assert disasm.listing(spec) == [f"00010000 <{name}>:", "   10000: bx lr"]
+    assert [args[0] for args, _ in runs] == [disasm.OBJDUMP]
+    assert runs[0][1]["env"] == toolchains.tool_env() == {"PATH": "/usr/bin:/bin"}
 
 
 def test_output_check_sees_a_changed_input_buffer():
