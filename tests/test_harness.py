@@ -122,6 +122,9 @@ def test_pc_writes_and_it_blocks_of_every_length():
                      0x1001a: "cond_branch"}
     assert blocks == {0x10004: [0x10006], 0x1000a: [0x1000c, 0x1000e, 0x10010, 0x10012],
                       0x10014: [0x10016, 0x10018, 0x1001a]}
+    # outside an IT block: ldm.w r0, {r4, pc} / pop.w {r4, pc} / ldm r1!, {r2, r3} / bx lr
+    kinds, _ = _kinds(PROFILES["m4"], bytes.fromhex("90e81080bde810800cc97047"))
+    assert kinds == {0x10000: "indirect"}
 
 
 def test_calls_through_any_register_are_indirect():
@@ -291,6 +294,23 @@ def test_only_tier_a_functions_have_variants(tmp_path):
     assert not list(tmp_path.iterdir())
 
 
+def test_the_build_runs_have_only_path(monkeypatch, tmp_path):
+    # the assembler, the build of the runtime and the linker, without the self-tests that
+    # build cells
+    import subprocess
+    from ctmcu import toolchains
+    envs = []
+
+    def run(args, **kw):
+        envs.append(kw.get("env"))
+        Path(args[args.index("-o") + 1]).write_bytes(b"")
+        return subprocess.CompletedProcess(args, 0, stdout="", stderr="")
+    monkeypatch.setattr(subprocess, "run", run)
+    build.assemble(PROFILES["m4"], tmp_path / "a.S", tmp_path / "a.o")
+    build.link(PROFILES["m4"], [tmp_path / "a.o"], tmp_path / "a.elf", "f", tmp_path)
+    assert envs == [toolchains.tool_env()] * 3 == [{"PATH": "/usr/bin:/bin"}] * 3
+
+
 def test_disasm_runs_the_disassembler_with_only_path(monkeypatch):
     import subprocess
     from ctmcu import disasm, toolchains
@@ -351,20 +371,47 @@ def test_the_check_and_version_runs_have_only_path(monkeypatch):
                             "variant": "plain", "extra": []})
 
 
-def test_gate_1_names_every_planted_fault(monkeypatch):
+def _gate_checks():
     import importlib.util
-    from ctmcu import plant
     spec = importlib.util.spec_from_file_location("gate_checks",
                                                   Path(__file__).resolve().parent.parent / "scripts" / "gate_checks.py")
     gates = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(gates)
+    return gates
+
+
+def test_gate_1_names_every_planted_fault(monkeypatch, tmp_path):
+    import shutil
+    import subprocess
+    from ctmcu import plant
+    gates = _gate_checks()
     assert gates.planted_fault_problems() == []
+    # a fault without a prediction, as gate 1 itself sees it with self-tests that catch every fault
+    monkeypatch.setattr(gates, "_selftest", lambda names, plant=None: subprocess.CompletedProcess(
+        names, 1, stdout=f"FAIL {names[0]}: caught\n", stderr=""))
+    assert gates.g1_planted_faults()[0]
     monkeypatch.delitem(gates.PLANTED_PREDICTIONS, "P28")
     assert gates.planted_fault_problems() == ["predicted faults and ctmcu/plant.py differ: ['P28']"]
+    assert not gates.g1_planted_faults()[0]
     monkeypatch.undo()
+    # a fault that ctmcu/plant.py lists and no code reads
     monkeypatch.setitem(plant.FAULTS, "P99", "a fault that no code reads")
     assert gates.planted_fault_problems() == ["predicted faults and ctmcu/plant.py differ: ['P99']",
                                               "faults in the code and in ctmcu/plant.py differ: ['P99']"]
+    monkeypatch.undo()
+    # a fault that the code reads and ctmcu/plant.py does not list
+    root = Path(__file__).resolve().parent.parent
+    for folder in ("ctmcu", "scripts"):
+        (tmp_path / folder).mkdir()
+        for path in (root / folder).glob("*.py"):
+            shutil.copy(path, tmp_path / folder / path.name)
+    (tmp_path / "ctmcu" / "extra.py").write_text('from .plant import planted\nREVERSED = planted("P35")\n')
+    monkeypatch.setattr(gates, "ROOT", tmp_path)
+    assert gates.planted_fault_problems() == ["faults in the code and in ctmcu/plant.py differ: ['P35']"]
+    monkeypatch.undo()
+    # a recompute fault that no gate plants
+    monkeypatch.setitem(gates.GATES, "4", [c for c in gates.GATES["4"] if c.__name__ != "g4_recompute_planted"])
+    assert gates.planted_fault_problems() == ["recompute faults that no gate plants: ['P16 (g4_recompute_planted)']"]
 
 
 def test_output_check_sees_a_changed_input_buffer():

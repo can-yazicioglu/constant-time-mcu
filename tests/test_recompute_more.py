@@ -122,26 +122,43 @@ def test_rq3_barrier_summary(tmp_path):
     assert v["rq3_barrier_functions_some"] == 1 and v["rq3_barrier_functions_all"] == 0
 
 
-def test_rq3_barriers_with_the_same_verdict(tmp_path):
-    # a cell counts when every barrier gives the same D1 verdict, and not when one differs
+def _rq3_barrier_outputs(tmp_path, keeps):
+    # one function on one profile with one compiler, at the levels of `keeps`, which maps a
+    # level to the barriers that keep the violation of the plain form there (None: the last
+    # barrier was not run)
     import json
     m = {"rq2": {}, "rq3": {"functions": ["f"], "compilers": ["c"], "profiles": ["m0plus"],
-                            "levels": ["-O1", "-O2", "-O3"], "variants": list(rm.BARRIERS)}}
-    (tmp_path / "config").mkdir()
-    (tmp_path / "results").mkdir()
+                            "levels": list(keeps), "variants": list(rm.BARRIERS)}}
+    (tmp_path / "config").mkdir(exist_ok=True)
+    (tmp_path / "results").mkdir(exist_ok=True)
     (tmp_path / "config" / "matrix.json").write_text(json.dumps(m))
     cells, prot = [], []
-    for lv in ("-O1", "-O2", "-O3"):
+    for lv, kept in keeps.items():
         base = {"function": "f", "profile": "m0plus", "compiler": "c", "level": lv, "extra": [], "valid": True,
                 "consistent": True, "object_sha256": "x", "code_size_object": 10, "insns_max": 20}
         cells.append(dict(base, variant="plain", d1="violation"))
-        # -O2: the last barrier keeps the violation, -O3: the last barrier was not run
-        for v in rm.BARRIERS[:-1] if lv == "-O3" else rm.BARRIERS:
-            differs = lv == "-O2" and v == rm.BARRIERS[-1]
-            prot.append(dict(base, variant=v, d1="violation" if differs else "clean"))
+        for v in rm.BARRIERS[:-1] if kept is None else rm.BARRIERS:
+            prot.append(dict(base, variant=v, d1="violation" if v in (kept or ()) else "clean"))
     (tmp_path / "results" / "protections.jsonl").write_text("\n".join(json.dumps(r) for r in prot) + "\n")
-    _, v = rm.rq3_outputs(tmp_path, cells)
-    assert v["rq3_barrier_same_verdict"] == 1 and v["rq3_cells_per_variant"] == 3
+    return rm.rq3_outputs(tmp_path, cells)[1]
+
+
+def test_rq3_barriers_with_the_same_verdict(tmp_path):
+    # a cell counts when every barrier gives the same D1 verdict, and not when one differs:
+    # each barrier differs alone in one cell, so that no barrier or pair of barriers alone
+    # gives the count, and in the last cell one barrier was not run
+    b0, b1, b2 = rm.BARRIERS
+    v = _rq3_barrier_outputs(tmp_path, {"-O1": (), "-O2": (b0,), "-O3": (b1,), "-Os": (b2,), "-Oz": None})
+    assert v["rq3_barrier_same_verdict"] == 1 and v["rq3_cells_per_variant"] == 5
+
+
+def test_rq3_share_that_the_barriers_remove(tmp_path):
+    b0, b1, b2 = rm.BARRIERS
+    # of 4 violations of the plain form, the barriers remove 3, 2 and 1
+    v = _rq3_barrier_outputs(tmp_path, {"-O1": (), "-O2": (b1, b2), "-O3": (b2,), "-Os": (b0, b1, b2)})
+    assert [v[f"rq3_removed_{b}"] for b in rm.BARRIERS] == [3, 2, 1] and v["rq3_barrier_removed_pct"] == "25% to 75%"
+    v = _rq3_barrier_outputs(tmp_path, {"-O1": (), "-O2": (b0, b1, b2), "-O3": (), "-Os": (b0, b1, b2)})
+    assert v["rq3_barrier_removed_pct"] == "50%"
 
 
 def test_facts_over_all_logs():

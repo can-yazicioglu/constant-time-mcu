@@ -155,19 +155,26 @@ def g1_selftest():
     return ok, f"{len(lines)} of {len(SELFTESTS)} checks, failing: {fails or 'none'}"
 
 
-# The faults of the recompute scripts, which gates 2 to 4 plant (g2, g3 and g4_recompute_planted).
-RECOMPUTE_FAULTS = ("P14", "P15", "P16")
+# The faults of the recompute scripts, and the checks of gates 2 to 4 that plant them.
+RECOMPUTE_FAULTS = {"P14": "g2_recompute_planted", "P15": "g3_recompute_planted", "P16": "g4_recompute_planted"}
 
 
 def planted_fault_problems():
     """The predictions of gate 1 and the recompute faults must name every fault of
-    ctmcu/plant.py, and the code must read exactly these faults."""
+    ctmcu/plant.py, each recompute fault must be planted by a check that a gate runs, and
+    the code must read exactly these faults."""
+    import inspect
     sys.path.insert(0, str(ROOT))
     from ctmcu.plant import FAULTS
     problems = []
     listed = set(PLANTED_PREDICTIONS) | set(RECOMPUTE_FAULTS)
     if listed != set(FAULTS):
         problems.append(f"predicted faults and ctmcu/plant.py differ: {sorted(listed ^ set(FAULTS))}")
+    in_gates = {check.__name__ for checks in GATES.values() for check in checks}
+    unplanted = [f"{fault} ({name})" for fault, name in RECOMPUTE_FAULTS.items()
+                 if name not in in_gates or f'"{fault}"' not in inspect.getsource(globals()[name])]
+    if unplanted:
+        problems.append(f"recompute faults that no gate plants: {unplanted}")
     in_code = set()
     for path in sorted((ROOT / "ctmcu").glob("*.py")) + sorted((ROOT / "scripts").glob("*.py")):
         text = path.read_text()
