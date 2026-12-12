@@ -155,7 +155,7 @@ The compilers, the linker, the disassembler and the files of Valgrind that D3 ru
 
 | Package | Version | Licence |
 |---|---|---|
-| capstone | 5.0.9 | BSD (LICENSE.TXT in the wheel). The Capstone repository also gives the LLVM release licence (University of Illinois/NCSA) for the code it derives from LLVM (LICENSE_LLVM.TXT at the 5.0.6 tag, read with the web tools on 12 Dec 2026), which the wheel does not carry |
+| capstone | 5.0.9 | BSD (LICENSE.TXT in the wheel). The Capstone repository also gives the LLVM release licence (University of Illinois/NCSA) for the code it derives from LLVM (LICENSE_LLVM.TXT at the 5.0.9 tag, read with the web tools on 12 Dec 2026), which the wheel does not carry |
 | codespell | 2.4.3 | GPL-2.0-only, with its dictionary files (`codespell_lib/data/dictionary*.txt`), which are derived from English Wikipedia, under CC BY-SA 3.0, as the licence section of its metadata states |
 | iniconfig | 2.3.1 | MIT |
 | packaging | 26.4 | Apache-2.0 OR BSD-2-Clause |
