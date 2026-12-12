@@ -3,8 +3,8 @@ tail calls and its classification of every kind of branch, also calls through an
 the classification of the whole text after an instruction that Capstone cannot decode, the
 D1 and D2 consistency rule, the output check of input, output and in-out buffers, the error
 of a run that does not return, the order in which `cell.run` merges D3 and judges a cell,
-the fixed tool paths, the environment of every tool run, the variants that only the Tier A
-functions have, the command line of `scripts/ctm.py disasm` (the options it takes, the
+the fixed tool paths, the environment of the check and version runs and of the
+disassembler, the variants that only the Tier A functions have, the command line of `scripts/ctm.py disasm` (the options it takes, the
 error of a failed build, a missing compiler or missing sources), the GlobalISel fallback
 reader, the target feature check, each rule of the check of the real invocation, the pin
 check, the instruction set checks, each clause of the validity rule and the input
@@ -299,9 +299,10 @@ def test_disasm_runs_the_disassembler_with_only_path(monkeypatch):
     assert runs[0][1]["env"] == toolchains.tool_env() == {"PATH": "/usr/bin:/bin"}
 
 
-def test_every_tool_run_has_only_path(monkeypatch):
-    # the -### run, the --version runs of the compiler and of Valgrind, and the refusal of a
-    # cell whose real invocation fails the check, also in disasm
+def test_the_check_and_version_runs_have_only_path(monkeypatch):
+    # the -### run, the --version runs of the compiler, of Valgrind and of the fetch script,
+    # and the refusal of a cell whose real invocation fails the check, also in disasm. The
+    # builds themselves are covered by the self-tests smoke_flags and d3_clean_environment.
     import subprocess
     import pytest
     from ctmcu import disasm, native, toolchains
@@ -315,7 +316,13 @@ def test_every_tool_run_has_only_path(monkeypatch):
     assert toolchains.real_invocation("llvm-15.0.6", ["-O2"], "f.c") == ["/x/clang", "-cc1", "-O2"]
     assert toolchains.compiler_version.__wrapped__("llvm-15.0.6") == "valgrind-3.22.0"
     assert native.valgrind_version() == "valgrind-3.22.0\nclang version 15.0.6"
-    assert [kw["env"] for _, kw in runs] == [toolchains.tool_env()] * 3 == [{"PATH": "/usr/bin:/bin"}] * 3
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        "fetch_toolchains", Path(__file__).resolve().parent.parent / "scripts" / "fetch_toolchains.py")
+    fetch = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(fetch)
+    assert fetch.describe("clang-15") == "valgrind-3.22.0"
+    assert [kw["env"] for _, kw in runs] == [toolchains.tool_env()] * 4 == [{"PATH": "/usr/bin:/bin"}] * 4
     name = cell.BY_NAME["ct_eq"].name
     for record in ({"cc1_checked": False, "cc1_problems": []}, {"cc1_checked": True, "cc1_problems": ["-O0"]}):
         def build_cell(spec, work, record=record):

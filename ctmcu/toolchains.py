@@ -28,8 +28,10 @@ FORBIDDEN_PREFIXES = ("-stack-protector", "-fsanitize", "-pic-is-pie", "-pic-lev
 
 
 def tool_env():
-    """The environment of every compiler, linker and disassembler run: only PATH, so that no
-    variable of the caller's environment, such as CPATH, changes what the tools do."""
+    """The environment of every run of the compilers, the linker, the disassembler and the
+    version checks of the compilers and of Valgrind: only PATH, so that no variable of the
+    caller's environment, such as CPATH, changes what the tools do. Valgrind itself runs
+    with PATH and HOME (ctmcu/native.py)."""
     return None if planted("P30") else {"PATH": "/usr/bin:/bin"}
 
 

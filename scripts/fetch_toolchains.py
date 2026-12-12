@@ -66,7 +66,10 @@ def unpack(archive, out_dir, major):
 
 
 def describe(clang):
-    out = subprocess.run([str(clang), "--version"], capture_output=True, text=True, check=True)
+    """The first line of `clang --version`, from a run with only PATH set, like every tool
+    run of the harness (ctmcu/toolchains.py, tool_env)."""
+    out = subprocess.run([str(clang), "--version"], capture_output=True, text=True, check=True,
+                         env={"PATH": "/usr/bin:/bin"})
     return out.stdout.splitlines()[0].strip()
 
 
