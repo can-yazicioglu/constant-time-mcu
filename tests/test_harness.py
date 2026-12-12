@@ -5,8 +5,8 @@ D1 and D2 consistency rule, the output check of input, output and in-out buffers
 of a run that does not return, the order in which `cell.run` merges D3 and judges a cell,
 the fixed tool paths, the environment of the check and version runs and of the
 disassembler, the variants that only the Tier A functions have, the command line of `scripts/ctm.py disasm` (the options it takes, the
-error of a failed build, a missing compiler or missing sources), the GlobalISel fallback
-reader, the target feature check, each rule of the check of the real invocation, the pin
+error of a failed build, a missing compiler or missing sources), the planted faults that
+gate 1 must name, the GlobalISel fallback reader, the target feature check, each rule of the check of the real invocation, the pin
 check, the instruction set checks, each clause of the validity rule and the input
 enumeration with its limit for small secret domains.
 

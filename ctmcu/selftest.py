@@ -107,10 +107,10 @@ def _evaluate_m0plus(source, fn):
 
 
 def check_controls_outputs():
-    """Every control is checked against its reference in every run without a fault, a
-    function that faults in some runs gives a D1 error and an invalid cell, and so do a
-    function that writes into its input buffer and one that writes a wrong output buffer
-    an invalid cell, judged through cell.evaluate."""
+    """Every control is checked against its reference in every run without a fault. A
+    function that faults in some runs gives a D1 error and an invalid cell. A function that
+    writes into its input buffer, and one that writes a wrong output buffer, give wrong
+    outputs and an invalid cell, judged through cell.evaluate as a cell of the matrices."""
     bad = []
     for r in _run_controls():
         if r["outputs_checked"] != r["d1_runs"] or r["output_mismatches"] or r["d1_errors"]:
