@@ -158,6 +158,39 @@ def test_facts_over_all_logs():
                                       "logs_fallback_reached_cells": 1, "logs_blx_cells": 1, "logs_cmse_cells": 1}
 
 
+def test_fallback_cells_name_the_function():
+    cases = [{"globalisel_fallback_functions": ["pqcrystals_kyber512_ref_invntt"]},
+             {"globalisel_fallback_functions": ["pqcrystals_kyber512_ref_poly_frommsg", "pqcrystals_kyber512_ref_cbd2"]},
+             {"globalisel_fallback_functions": []}, {}]
+    assert [rm.fallback_cells(cases, n) for n in ("invntt", "poly_frommsg", "cbd2", "ntt")] == [1, 1, 1, 0]
+
+
+def test_rq3_helpers_of_the_barriers(tmp_path):
+    # the functions, profiles and helpers of the barrier cells that reach a helper, not of
+    # the flag variants
+    import json
+    m = {"rq2": {}, "rq3": {"functions": ["f", "g"], "compilers": ["c"], "profiles": ["m0plus", "m4"],
+                            "levels": ["-O1"], "variants": list(rm.BARRIERS) + ["flags_gm"]}}
+    (tmp_path / "config").mkdir()
+    (tmp_path / "results").mkdir()
+    (tmp_path / "config" / "matrix.json").write_text(json.dumps(m))
+    cells, prot = [], []
+    for f in ("f", "g"):
+        for p in ("m0plus", "m4"):
+            base = {"function": f, "profile": p, "compiler": "c", "level": "-O1", "extra": [], "valid": True,
+                    "consistent": True, "object_sha256": "x", "code_size_object": 10, "insns_max": 20, "d1": "clean"}
+            cells.append(dict(base, variant="plain"))
+            for v in m["rq3"]["variants"]:
+                reach = ["__aeabi_lmul"] if (f, p) == ("f", "m0plus") and v in rm.BARRIERS else \
+                    (["__aeabi_uidiv"] if (f, p, v) == ("g", "m4", "flags_gm") else [])
+                prot.append(dict(base, variant=v, d2_reachable=reach))
+    (tmp_path / "results" / "protections.jsonl").write_text("\n".join(json.dumps(r) for r in prot) + "\n")
+    _, v = rm.rq3_outputs(tmp_path, cells)
+    assert (v["rq3_helper_callers_barriers"], v["rq3_helper_profiles_barriers"], v["rq3_helper_functions_barriers"]) \
+        == ("f", "Cortex-M0+", "__aeabi_lmul")
+    assert [v[f"rq3_helper_cells_{x}"] for x in m["rq3"]["variants"]] == [1, 1, 1, 1]
+
+
 def test_log_facts_cover_all_three_logs(monkeypatch):
     # the facts over all logs are computed from every cell of the three logs of the repository
     seen = []

@@ -166,8 +166,7 @@ def outputs(root):
     # pre-fix and post-fix RQ1 cells whose GlobalISel fallback reports name invntt of ntt.c,
     # and those that name the function under test of the case
     for name in ("invntt", "poly_frommsg"):
-        values[f"rq1_fallback_cells_{name}"] = sum(1 for r in cases if any(
-            f.endswith(name) for f in r.get("globalisel_fallback_functions") or []))
+        values[f"rq1_fallback_cells_{name}"] = fallback_cells(cases, name)
     # RQ1 cells built with -fglobal-isel, and those whose fallback reports name any function
     gisel = [r for r in cases if "-fglobal-isel" in (r.get("extra") or [])]
     values["rq1_globalisel_cells"] = len(gisel)
@@ -176,6 +175,13 @@ def outputs(root):
     files.update(more_files)
     values.update(more_values)
     return files, values
+
+
+def fallback_cells(cases, name):
+    """The RQ1 cells whose GlobalISel fallback reports name the Kyber function `name`, which
+    the reports give with the prefix pqcrystals_kyber512_ref_."""
+    return sum(1 for r in cases if any(f.removeprefix("pqcrystals_kyber512_ref_") == name
+                                       for f in r.get("globalisel_fallback_functions") or []))
 
 
 def log_values(records):
@@ -328,6 +334,13 @@ def rq3_outputs(root, cells):
         values[f"rq3_helper_cells_{v}"] = sum(1 for r in prot if r.get("variant") == v and r.get("d2_reachable"))
         values[f"rq3_helper_functions_{v}"] = ", ".join(sorted({f for r in prot if r.get("variant") == v
                                                                 for f in r.get("d2_reachable") or []})) or "none"
+    # over the three barriers: the functions and profiles of the cells that reach a helper
+    # through calls, and the helpers that they reach
+    reaching = [r for r in prot if r.get("variant") in BARRIERS and r.get("d2_reachable")]
+    values["rq3_helper_callers_barriers"] = ", ".join(sorted({r["function"] for r in reaching})) or "none"
+    values["rq3_helper_profiles_barriers"] = ", ".join(
+        PROFILE_LABEL.get(p, p) for p in sorted({r["profile"] for r in reaching})) or "none"
+    values["rq3_helper_functions_barriers"] = ", ".join(sorted({f for r in reaching for f in r["d2_reachable"]})) or "none"
     # the share of the violations of the plain form that the barriers remove, in whole percent
     shares = sorted({round(100 * values[f"rq3_removed_{v}"] / values["rq3_violations_plain"])
                      for v in BARRIERS if v in m["variants"]}) if values.get("rq3_violations_plain") else []
