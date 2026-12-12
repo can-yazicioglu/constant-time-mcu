@@ -77,7 +77,8 @@ def _compare(function, ref, ret, outs, values):
 
 
 def build_cell(spec, workdir):
-    """Compile or assemble and link. Returns (image, build record, object path)."""
+    """Compile or assemble and link. Returns (image, build record). The objects stay in
+    `workdir`."""
     prof = PROFILES[spec["profile"]]
     fn = BY_NAME[spec["function"]]
     work = Path(workdir)
