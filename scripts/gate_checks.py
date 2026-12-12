@@ -159,11 +159,22 @@ def g1_selftest():
 RECOMPUTE_FAULTS = {"P14": "g2_recompute_planted", "P15": "g3_recompute_planted", "P16": "g4_recompute_planted"}
 
 
+def _planted_by(check):
+    """The faults that a gate check plants: the constant first arguments of its calls of
+    _recompute_caught, so that a fault named only in a comment or a message does not count."""
+    import ast
+    import inspect
+    import textwrap
+    tree = ast.parse(textwrap.dedent(inspect.getsource(check)))
+    return {node.args[0].value for node in ast.walk(tree)
+            if isinstance(node, ast.Call) and getattr(node.func, "id", getattr(node.func, "attr", None)) == "_recompute_caught"
+            and node.args and isinstance(node.args[0], ast.Constant)}
+
+
 def planted_fault_problems():
     """The predictions of gate 1 and the recompute faults must name every fault of
     ctmcu/plant.py, each recompute fault must be planted by a check that a gate runs, and
     the code must read exactly these faults."""
-    import inspect
     sys.path.insert(0, str(ROOT))
     from ctmcu.plant import FAULTS
     problems = []
@@ -172,7 +183,7 @@ def planted_fault_problems():
         problems.append(f"predicted faults and ctmcu/plant.py differ: {sorted(listed ^ set(FAULTS))}")
     in_gates = {check.__name__ for checks in GATES.values() for check in checks}
     unplanted = [f"{fault} ({name})" for fault, name in RECOMPUTE_FAULTS.items()
-                 if name not in in_gates or f'"{fault}"' not in inspect.getsource(globals()[name])]
+                 if name not in in_gates or fault not in _planted_by(globals()[name])]
     if unplanted:
         problems.append(f"recompute faults that no gate plants: {unplanted}")
     in_code = set()
@@ -219,6 +230,13 @@ def g1_prose():
 
 
 # ---------------------------------------------------------------- gate 2
+
+def _recompute_caught(fault, sign, what):
+    """Run the recompute check with `fault` planted: it must fail and print `sign`."""
+    r = _recompute(plant=fault)
+    ok = r.returncode != 0 and sign in r.stdout
+    return ok, f"planted {what} {fault} " + ("caught" if ok else "NOT caught")
+
 
 def _recompute(check=True, plant=None):
     import os
@@ -296,9 +314,7 @@ def g2_two_runs_identical():
 
 
 def g2_recompute_planted():
-    r = _recompute(plant="P14")
-    ok = r.returncode != 0 and "docs/results/rq2.md differs from the log" in r.stdout
-    return ok, "planted miscount P14 " + ("caught" if ok else "NOT caught")
+    return _recompute_caught("P14", "docs/results/rq2.md differs from the log", "miscount")
 
 
 # ---------------------------------------------------------------- gate 3
@@ -370,9 +386,7 @@ def g3_two_runs_identical():
 
 
 def g3_recompute_planted():
-    r = _recompute(plant="P15")
-    ok = r.returncode != 0 and "claim rq1_reproduced shows" in r.stdout
-    return ok, "planted misreading P15 " + ("caught" if ok else "NOT caught")
+    return _recompute_caught("P15", "claim rq1_reproduced shows", "misreading")
 
 
 # ---------------------------------------------------------------- gate 4
@@ -450,9 +464,7 @@ def g4_two_runs_identical():
 
 
 def g4_recompute_planted():
-    r = _recompute(plant="P16")
-    ok = r.returncode != 0 and "claim rq3_violations_plain shows" in r.stdout
-    return ok, "planted miscount P16 " + ("caught" if ok else "NOT caught")
+    return _recompute_caught("P16", "claim rq3_violations_plain shows", "miscount")
 
 
 # ---------------------------------------------------------------- gate 6

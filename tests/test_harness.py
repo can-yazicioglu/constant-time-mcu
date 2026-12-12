@@ -3,8 +3,8 @@ tail calls and its classification of every kind of branch, also calls through an
 the classification of the whole text after an instruction that Capstone cannot decode, the
 D1 and D2 consistency rule, the output check of input, output and in-out buffers, the error
 of a run that does not return, the order in which `cell.run` merges D3 and judges a cell,
-the fixed tool paths, the environment of the build, check and version runs and of the
-disassembler, the variants that only the Tier A functions have, the command line of `scripts/ctm.py disasm` (the options it takes, the
+the fixed tool paths, the environment of the build, check and version runs, of the
+disassembler and of Valgrind, the variants that only the Tier A functions have, the command line of `scripts/ctm.py disasm` (the options it takes, the
 error of a failed build, a missing compiler or missing sources), the planted faults that
 gate 1 must name, the GlobalISel fallback reader, the target feature check, each rule of the check of the real invocation, the pin
 check, the instruction set checks, each clause of the validity rule and the input
@@ -125,6 +125,17 @@ def test_pc_writes_and_it_blocks_of_every_length():
     # outside an IT block: ldm.w r0, {r4, pc} / pop.w {r4, pc} / ldm r1!, {r2, r3} / bx lr
     kinds, _ = _kinds(PROFILES["m4"], bytes.fromhex("90e81080bde810800cc97047"))
     assert kinds == {0x10000: "indirect"}
+    # ldmdb sp!, {r4, pc}, which counts down from the stack and does not return / ldm.w sp,
+    # {r4, pc}, without writeback / ldm.w r0!, {r4, pc} / ldmdb r0, {r4, pc} / ldr pc, [sp],
+    # #4, the encoding of pop.w {pc}, which returns / ldr pc, [sp], #8 / ldr pc, [r0], #4 /
+    # bx lr
+    kinds, _ = _kinds(PROFILES["m4"], bytes.fromhex("3de910809de81080b0e8108010e910805df804fb5df808fb50f804fb7047"))
+    assert kinds == {0x10000: "indirect", 0x10004: "indirect", 0x10008: "indirect", 0x1000c: "indirect",
+                     0x10014: "indirect", 0x10018: "indirect"}
+    # an ldm that counts up from the stack with writeback returns like pop, the form that
+    # Capstone prints as pop
+    assert static._classify_arm(None, "ldm.w", "sp!,{r4,pc}", False) == (None, None)
+    assert static._classify_arm(None, "ldmdb", "sp!,{r4,pc}", False) == ("indirect", None)
 
 
 def test_calls_through_any_register_are_indirect():
@@ -311,6 +322,27 @@ def test_the_build_runs_have_only_path(monkeypatch, tmp_path):
     assert envs == [toolchains.tool_env()] * 3 == [{"PATH": "/usr/bin:/bin"}] * 3
 
 
+def test_valgrind_runs_in_the_work_directory_with_path_and_home(monkeypatch, tmp_path):
+    # D3 builds its driver with only PATH, and runs Valgrind in the work directory with PATH
+    # and HOME set to that directory, so that no .valgrindrc in the caller's home applies
+    import subprocess
+    from ctmcu import native, toolchains
+    runs = []
+
+    def run(args, **kw):
+        runs.append((args, kw))
+        return subprocess.CompletedProcess(args, 0, stdout="", stderr="")
+    monkeypatch.setattr(subprocess, "run", run)
+    monkeypatch.setattr(native, "valgrind_version", lambda: native._tool("memcheck")["version"])
+    monkeypatch.setattr(native, "_xml", lambda path: ([], ["--tool=memcheck", "-q", "--error-exitcode=99", "--xml=yes",
+                                                           f"--xml-file={path}"], False))
+    native.run_d3(BY_NAME["ct_eq"], [], tmp_path)
+    (cc, cc_kw), (vg, vg_kw) = runs
+    assert cc[0] == native.DRIVER_CC and cc_kw["env"] == toolchains.tool_env()
+    assert vg[0] == native._tool("valgrind")["path"] and vg_kw["cwd"] == tmp_path
+    assert vg_kw["env"] == {"PATH": "/usr/bin:/bin", "HOME": str(tmp_path)}
+
+
 def test_disasm_runs_the_disassembler_with_only_path(monkeypatch):
     import subprocess
     from ctmcu import disasm, toolchains
@@ -415,6 +447,14 @@ def test_gate_1_names_every_planted_fault(monkeypatch, tmp_path):
     monkeypatch.undo()
     monkeypatch.setitem(gates.RECOMPUTE_FAULTS, "P16", "g3_recompute_planted")
     assert gates.planted_fault_problems() == ["recompute faults that no gate plants: ['P16 (g3_recompute_planted)']"]
+    monkeypatch.undo()
+
+    # a check that names its fault only in a comment and in its message, and plants another
+    def g4_recompute_planted():
+        # "P16"
+        return gates._recompute_caught("P15", "claim rq3_violations_plain shows", 'miscount "P16"')
+    monkeypatch.setattr(gates, "g4_recompute_planted", g4_recompute_planted)
+    assert gates.planted_fault_problems() == ["recompute faults that no gate plants: ['P16 (g4_recompute_planted)']"]
 
 
 def test_output_check_sees_a_changed_input_buffer():

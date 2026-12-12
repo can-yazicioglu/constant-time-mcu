@@ -615,8 +615,9 @@ def check_d3_wrong_outputs():
     bytes of its output buffer, where the reference has the bit in the first byte. So the
     runs with the bit set give a wrong output (for tst_wrong and tst_wrong_flagged those
     where a and b differ). tst_exit_flagged branches on the bit and ends the program with
-    status 3 when it is set: after the report Valgrind exits with 99 all the same, and only
-    the missing outputs show the early exit."""
+    status 3 when it is set, and returns the right value if the program goes on: after the
+    report Valgrind exits with 99 all the same, and only the missing outputs show the early
+    exit."""
     prof = PROFILES["x86_64"]
     src = """    .intel_syntax noprefix
     .text
@@ -651,6 +652,8 @@ tst_exit_flagged:
     mov edi, 3
     mov eax, 231
     syscall
+    mov eax, esi
+    ret
 1:
     mov eax, edx
     ret
