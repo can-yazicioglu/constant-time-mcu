@@ -136,7 +136,7 @@ The full list, with what was taken from each source and how much of it was read,
 
 ## Licence
 
-MIT for the code of this repository ([LICENSE](LICENSE)). Library sources are fetched at pinned commits and tags by `scripts/fetch_sources.py` and never committed. Their licences are recorded in [config/sources.json](config/sources.json), those of the pinned compilers and tools in [config/toolchains.json](config/toolchains.json), and those of the Python packages, of the code that the corpus mirrors and of the other tools (the linker, the C library and the GCC runtime objects of the D3 driver, Python, pip, git, GNU Make and the CI actions) in [docs/sources.md](docs/sources.md).
+MIT for the code of this repository ([LICENSE](LICENSE)). Library sources are fetched at pinned commits and tags by `scripts/fetch_sources.py` and never committed. Their licences are recorded in [config/sources.json](config/sources.json), those of the pinned compilers and tools in [config/toolchains.json](config/toolchains.json), and those of the Python packages, of the code that the corpus mirrors and of the other tools (the linker, the C library and the GCC runtime objects of the D3 driver, Python, pip, git, GNU Make, the shells and the CI actions) in [docs/sources.md](docs/sources.md).
 
 ## Citation
 
