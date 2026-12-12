@@ -108,6 +108,22 @@ def test_consistency_needs_a_reachable_callee():
     assert cell._consistency(sym, d2, {0x10104: "indirect"}, {"g"}, "violation", inside_g)[0]
 
 
+# Cortex-M4, assembled by the system llvm-mc 18: add pc, r0 / mov pc, r1 / it eq / ldmeq.w r0,
+# {r4, pc} / itete ne / addne / addeq / addne / bxeq lr / ittt eq / addeq / addeq / beq.w /
+# bx lr
+THUMB_PC = bytes.fromhex("87448f4608bf90e8108015bf084410441844704702bf0844104400f020b87047")
+
+
+def test_pc_writes_and_it_blocks_of_every_length():
+    kinds, blocks = _kinds(PROFILES["m4"], THUMB_PC)
+    assert kinds == {0x10000: "indirect", 0x10002: "indirect", 0x10004: "it_block", 0x10006: "cond_branch",
+                     0x1000a: "it_block", 0x1000c: "predicated", 0x1000e: "predicated", 0x10010: "predicated",
+                     0x10012: "cond_branch", 0x10014: "it_block", 0x10016: "predicated", 0x10018: "predicated",
+                     0x1001a: "cond_branch"}
+    assert blocks == {0x10004: [0x10006], 0x1000a: [0x1000c, 0x1000e, 0x10010, 0x10012],
+                      0x10014: [0x10016, 0x10018, 0x1001a]}
+
+
 def test_calls_through_any_register_are_indirect():
     # blx sb / blx sl / blx fp / blx ip / blx r3 / bx lr: Capstone names r9 to r12 sb, sl,
     # fp and ip
@@ -333,6 +349,22 @@ def test_the_check_and_version_runs_have_only_path(monkeypatch):
         with pytest.raises(build.BuildError, match="does not pass the check of this cell"):
             disasm.listing({"function": "ct_eq", "profile": "m4", "compiler": "llvm-15.0.6", "level": "-O2",
                             "variant": "plain", "extra": []})
+
+
+def test_gate_1_names_every_planted_fault(monkeypatch):
+    import importlib.util
+    from ctmcu import plant
+    spec = importlib.util.spec_from_file_location("gate_checks",
+                                                  Path(__file__).resolve().parent.parent / "scripts" / "gate_checks.py")
+    gates = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(gates)
+    assert gates.planted_fault_problems() == []
+    monkeypatch.delitem(gates.PLANTED_PREDICTIONS, "P28")
+    assert gates.planted_fault_problems() == ["predicted faults and ctmcu/plant.py differ: ['P28']"]
+    monkeypatch.undo()
+    monkeypatch.setitem(plant.FAULTS, "P99", "a fault that no code reads")
+    assert gates.planted_fault_problems() == ["predicted faults and ctmcu/plant.py differ: ['P99']",
+                                              "faults in the code and in ctmcu/plant.py differ: ['P99']"]
 
 
 def test_output_check_sees_a_changed_input_buffer():

@@ -152,7 +152,9 @@ def evaluate(spec, image, record, objects_note=None):
             continue
         traces.append(trace)
         if not planted("P11"):
-            problems = _compare(fn, _expected(fn, use), ret, outs, use)
+            # the input buffers are compared with the values that went in (P34: with the
+            # buffers after the run, which hides a write to an input buffer)
+            problems = _compare(fn, _expected(fn, use), ret, outs, dict(use, **outs) if planted("P34") else use)
             checked += 1
             if problems:
                 mismatches.append(f"run {i}: {'; '.join(problems)}")

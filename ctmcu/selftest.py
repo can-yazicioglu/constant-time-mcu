@@ -61,30 +61,79 @@ tst_udf_on_bit:
 """
 
 
+BUFFER_WRITES = """    .syntax unified
+    .thumb
+    .text
+/* tst_writes_input writes 0 into the first byte of its input buffer a, which the function
+   must leave unchanged, and tst_wrong_out writes 0 into the four bytes of its output
+   buffer, where the reference has the bit in the first byte. */
+    .globl tst_writes_input
+    .type tst_writes_input, %function
+    .thumb_func
+tst_writes_input:
+    movs r1, #0
+    strb r1, [r0]
+    bx lr
+    .size tst_writes_input, . - tst_writes_input
+    .globl tst_wrong_out
+    .type tst_wrong_out, %function
+    .thumb_func
+tst_wrong_out:
+    movs r2, #0
+    strb r2, [r1]
+    strb r2, [r1, #1]
+    strb r2, [r1, #2]
+    strb r2, [r1, #3]
+    bx lr
+    .size tst_wrong_out, . - tst_wrong_out
+"""
+
+
+def _evaluate_m0plus(source, fn):
+    """Assemble `source` for the Cortex-M0+ and judge the function `fn` in it through
+    cell.evaluate, as a cell of the matrices is judged."""
+    prof = PROFILES["m0plus"]
+    with tempfile.TemporaryDirectory() as tmp:
+        asm, obj, elf = Path(tmp) / "tst.S", Path(tmp) / "tst.o", Path(tmp) / "tst.elf"
+        asm.write_text(source)
+        build.assemble(prof, asm, obj)
+        build.link(prof, [obj], elf, fn.name, tmp)
+        image = build.read_image(elf, prof)
+        BY_NAME[fn.name] = fn
+        try:
+            return cell.evaluate({"function": fn.name, "profile": "m0plus"}, image, {})
+        finally:
+            del BY_NAME[fn.name]
+
+
 def check_controls_outputs():
-    """Every control is checked against its reference in every run without a fault, and a
-    function that faults in some runs gives a D1 error and an invalid cell."""
+    """Every control is checked against its reference in every run without a fault, a
+    function that faults in some runs gives a D1 error and an invalid cell, and so do a
+    function that writes into its input buffer and one that writes a wrong output buffer
+    an invalid cell, judged through cell.evaluate."""
     bad = []
     for r in _run_controls():
         if r["outputs_checked"] != r["d1_runs"] or r["output_mismatches"] or r["d1_errors"]:
             bad.append(f"{r['profile']} {r['function']}: checked {r['outputs_checked']} of {r['d1_runs']}, "
                        f"mismatches {r['output_mismatches'][:1]}, errors {r['d1_errors'][:1]}")
-    prof = PROFILES["m0plus"]
-    with tempfile.TemporaryDirectory() as tmp:
-        asm, obj, elf = Path(tmp) / "udf.S", Path(tmp) / "udf.o", Path(tmp) / "udf.elf"
-        asm.write_text(UDF_ON_BIT)
-        build.assemble(prof, asm, obj)
-        build.link(prof, [obj], elf, "tst_udf_on_bit", tmp)
-        image = build.read_image(elf, prof)
-        fn = Function("tst_udf_on_bit", SELECT_PARAMS, "u32", ref_select, "self-test", "@selftest", tier="control")
-        BY_NAME[fn.name] = fn
-        try:
-            out = cell.evaluate({"function": fn.name, "profile": "m0plus"}, image, {})
-        finally:
-            del BY_NAME[fn.name]
+    out = _evaluate_m0plus(UDF_ON_BIT, Function("tst_udf_on_bit", SELECT_PARAMS, "u32", ref_select, "self-test",
+                                                "@selftest", tier="control"))
     if not out["d1_errors"] or out["d1"] != "error" or cell.validity(out):
         bad.append(f"tst_udf_on_bit: D1 {out['d1']} with {len(out['d1_errors'])} faulting runs, "
                    f"valid {cell.validity(out)}")
+    buffers = (
+        (Function("tst_writes_input", (Param("a", "buf", "secret", elem="u8", count=4),), "void", lambda v: {},
+                  "self-test", "@selftest", tier="control"), "input buffer a changed"),
+        (Function("tst_wrong_out", (Param("bit", "u32", "secret", domain="bit"),
+                                    Param("out", "buf", "public", elem="u8", count=4, direction="out")), "void",
+                  lambda v: {"out": [v["bit"], 0, 0, 0]}, "self-test", "@selftest", tier="control"),
+         "buffer out differs"))
+    for fn, problem in buffers:
+        out = _evaluate_m0plus(BUFFER_WRITES, fn)
+        found = any(problem in m for m in out["output_mismatches"])
+        if not found or out["d1"] == "error" or out["d1_errors"] or cell.validity(out):
+            bad.append(f"{fn.name}: {len(out['output_mismatches'])} runs with wrong outputs "
+                       f"({out['output_mismatches'][:1]}), D1 {out['d1']}, valid {cell.validity(out)}")
     return not bad, bad
 
 

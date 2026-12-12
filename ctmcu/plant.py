@@ -38,6 +38,7 @@ FAULTS = {
     "P31": "D3 does not check the version that Valgrind reports",
     "P32": "D2 does not check the instruction set of the functions that a cell reaches through calls",
     "P33": "D3 does not count the wrong outputs of a run in which Memcheck reported",
+    "P34": "D1 compares the input buffers with their contents after the run",
 }
 
 

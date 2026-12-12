@@ -118,6 +118,7 @@ PLANTED_PREDICTIONS = {
     "P31": "d3_clean_environment",
     "P32": "isa_m0plus",
     "P33": "d3_wrong_outputs",
+    "P34": "controls_outputs",
 }
 
 
@@ -154,10 +155,34 @@ def g1_selftest():
     return ok, f"{len(lines)} of {len(SELFTESTS)} checks, failing: {fails or 'none'}"
 
 
+# The faults of the recompute scripts, which gates 2 to 4 plant (g2, g3 and g4_recompute_planted).
+RECOMPUTE_FAULTS = ("P14", "P15", "P16")
+
+
+def planted_fault_problems():
+    """The predictions of gate 1 and the recompute faults must name every fault of
+    ctmcu/plant.py, and the code must read exactly these faults."""
+    sys.path.insert(0, str(ROOT))
+    from ctmcu.plant import FAULTS
+    problems = []
+    listed = set(PLANTED_PREDICTIONS) | set(RECOMPUTE_FAULTS)
+    if listed != set(FAULTS):
+        problems.append(f"predicted faults and ctmcu/plant.py differ: {sorted(listed ^ set(FAULTS))}")
+    in_code = set()
+    for path in sorted((ROOT / "ctmcu").glob("*.py")) + sorted((ROOT / "scripts").glob("*.py")):
+        text = path.read_text()
+        in_code |= set(re.findall(r'planted\("(P\d+)"\)', text))
+        in_code |= set(re.findall(r'CTMCU_PLANT"\) == "(P\d+)"', text))
+    if in_code != set(FAULTS):
+        problems.append(f"faults in the code and in ctmcu/plant.py differ: {sorted(in_code ^ set(FAULTS))}")
+    return problems
+
+
 def g1_planted_faults():
     """Each fault must make its predicted check fail with a detection message, not with an
-    error inside the check, and the predicted check must exist."""
-    names, missed = _selftest_names(), []
+    error inside the check, and the predicted check must exist. The predictions must cover
+    every fault of ctmcu/plant.py (planted_fault_problems)."""
+    names, missed = _selftest_names(), planted_fault_problems()
     for fault, checks in PLANTED_PREDICTIONS.items():
         # a fault that more than one check must catch names them all
         for check in (checks,) if isinstance(checks, str) else checks:
