@@ -3,7 +3,7 @@ tail calls and its classification of every kind of branch, also calls through an
 the classification of the whole text after an instruction that Capstone cannot decode, the
 D1 and D2 consistency rule, the output check of input, output and in-out buffers, the error
 of a run that does not return, the order in which `cell.run` merges D3 and judges a cell,
-the fixed tool paths, the environment of the check and version runs and of the
+the fixed tool paths, the environment of the build, check and version runs and of the
 disassembler, the variants that only the Tier A functions have, the command line of `scripts/ctm.py disasm` (the options it takes, the
 error of a failed build, a missing compiler or missing sources), the planted faults that
 gate 1 must name, the GlobalISel fallback reader, the target feature check, each rule of the check of the real invocation, the pin
@@ -409,9 +409,12 @@ def test_gate_1_names_every_planted_fault(monkeypatch, tmp_path):
     monkeypatch.setattr(gates, "ROOT", tmp_path)
     assert gates.planted_fault_problems() == ["faults in the code and in ctmcu/plant.py differ: ['P35']"]
     monkeypatch.undo()
-    # a recompute fault that no gate plants
+    # a recompute fault that no gate plants, and one tied to a check that plants another
     monkeypatch.setitem(gates.GATES, "4", [c for c in gates.GATES["4"] if c.__name__ != "g4_recompute_planted"])
     assert gates.planted_fault_problems() == ["recompute faults that no gate plants: ['P16 (g4_recompute_planted)']"]
+    monkeypatch.undo()
+    monkeypatch.setitem(gates.RECOMPUTE_FAULTS, "P16", "g3_recompute_planted")
+    assert gates.planted_fault_problems() == ["recompute faults that no gate plants: ['P16 (g3_recompute_planted)']"]
 
 
 def test_output_check_sees_a_changed_input_buffer():

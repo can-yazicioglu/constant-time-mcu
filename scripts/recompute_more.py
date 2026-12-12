@@ -187,7 +187,8 @@ def fallback_cells(cases, name):
 def log_values(records):
     """Facts that hold over the cells of all three logs: the fewest and the most D1 runs of
     a cell, the harness versions that logged them, and the cells with an instruction set
-    problem, those whose D1 runs changed an input buffer, those in which D2 left a code byte undecoded, the function under test or a
+    problem, those whose recorded wrong outputs (of the first five failing runs) name a
+    changed input buffer, those in which D2 left a code byte undecoded, the function under test or a
     function that it reaches fell back from GlobalISel, D2 lists a blx, or the flags hold
     -mcmse (the Armv8-M Security Extension)."""
     def mnemonics(r):

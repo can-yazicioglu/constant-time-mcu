@@ -154,9 +154,12 @@ def test_rq3_barriers_with_the_same_verdict(tmp_path):
 
 def test_rq3_share_that_the_barriers_remove(tmp_path):
     b0, b1, b2 = rm.BARRIERS
-    # of 4 violations of the plain form, the barriers remove 3, 2 and 1
+    # of 4 violations of the plain form, the barriers remove 3, 2 and 1, and then 2, 1 and 3,
+    # so that no barrier or pair of barriers alone gives both ranges
     v = _rq3_barrier_outputs(tmp_path, {"-O1": (), "-O2": (b1, b2), "-O3": (b2,), "-Os": (b0, b1, b2)})
     assert [v[f"rq3_removed_{b}"] for b in rm.BARRIERS] == [3, 2, 1] and v["rq3_barrier_removed_pct"] == "25% to 75%"
+    v = _rq3_barrier_outputs(tmp_path, {"-O1": (), "-O2": (b1,), "-O3": (b0, b1), "-Os": (b0, b1, b2)})
+    assert [v[f"rq3_removed_{b}"] for b in rm.BARRIERS] == [2, 1, 3] and v["rq3_barrier_removed_pct"] == "25% to 75%"
     v = _rq3_barrier_outputs(tmp_path, {"-O1": (), "-O2": (b0, b1, b2), "-O3": (), "-Os": (b0, b1, b2)})
     assert v["rq3_barrier_removed_pct"] == "50%"
 
