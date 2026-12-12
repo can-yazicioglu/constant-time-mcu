@@ -104,30 +104,12 @@ def outputs(root):
     rows = evaluate(exp["expectations"], index)
 
     x86 = [r for r in cases if r["profile"] == "x86_64"]
-    post = [r for r in cases if r["code"] == POST]
     mcu = [r for r in cases if r["profile"] in matrix["profiles"]]
 
-    values = {
-        "rq1_cells": len(cases),
-        "rq1_invalid": sum(1 for r in cases if not r.get("valid")),
-        "rq1_inconsistent": sum(1 for r in cases if not r.get("consistent")),
-        "rq1_expectations": sum(1 for x in rows if x["status"] != "no expectation"),
-        "rq1_reproduced": sum(1 for x in rows if x["status"] == "reproduced"),
-        "rq1_postfix_cells": len(post),
-        "rq1_postfix_violations": sum(1 for r in post if r.get("d1") != "clean"),
-        "rq1_postfix_d3_flagged": sum(1 for r in post if r.get("d3") == "flagged"),
-    }
+    values = case_values(cases, rows)
     values.update(x86_values(x86))
     values.update(mirror_values(cells, mcu))
-    for p in matrix["profiles"]:
-        bad = [r for r in mcu if r["profile"] == p and r["code"] == PRE and r.get("d1") == "violation"]
-        values[f"rq1_prefix_violations_{p}"] = len(bad)
-        values[f"rq1_prefix_cells_{p}"] = sum(1 for r in mcu if r["profile"] == p and r["code"] == PRE)
-        # where the pre-fix code branches, in words, so that the README can name it
-        levels = sorted({r["level"] for r in bad}, key=LEVELS.index)
-        compilers = sorted({r["compiler"] for r in bad}, key=list(COMPILER_LABEL).index)
-        values[f"rq1_prefix_levels_{p}"] = _and_list(levels)
-        values[f"rq1_prefix_compilers_{p}"] = _and_list(COMPILER_LABEL[c] for c in compilers)
+    values.update(prefix_values(mcu, matrix["profiles"]))
     for code in (PRE, POST):
         values[f"rq1_x86_violations_{code}"] = sum(1 for r in x86 if r["code"] == code and r.get("d1") == "violation")
     for x in rows:
@@ -158,14 +140,51 @@ def outputs(root):
     return files, values
 
 
+def case_values(cases, rows):
+    """Counts over all RQ1 cells and the rows of the expectations: the cells, those that are
+    invalid and those in which D1 and D2 disagree, the expectations with a source and those
+    reproduced, and the post-fix cells, those for which D1 does not give clean and those
+    that D3 flags."""
+    post = [r for r in cases if r["code"] == POST]
+    return {
+        "rq1_cells": len(cases),
+        "rq1_invalid": sum(1 for r in cases if not r.get("valid")),
+        "rq1_inconsistent": sum(1 for r in cases if not r.get("consistent")),
+        "rq1_expectations": sum(1 for x in rows if x["status"] != "no expectation"),
+        "rq1_reproduced": sum(1 for x in rows if x["status"] == "reproduced"),
+        "rq1_postfix_cells": len(post),
+        "rq1_postfix_violations": sum(1 for r in post if r.get("d1") != "clean"),
+        "rq1_postfix_d3_flagged": sum(1 for r in post if r.get("d3") == "flagged"),
+    }
+
+
+def prefix_values(mcu, profiles):
+    """For each microcontroller profile: the pre-fix RQ1 cells, those with a D1 violation, and
+    in words the levels and the compilers of these, so that the README can name them."""
+    values = {}
+    for p in profiles:
+        bad = [r for r in mcu if r["profile"] == p and r["code"] == PRE and r.get("d1") == "violation"]
+        values[f"rq1_prefix_violations_{p}"] = len(bad)
+        values[f"rq1_prefix_cells_{p}"] = sum(1 for r in mcu if r["profile"] == p and r["code"] == PRE)
+        levels = sorted({r["level"] for r in bad}, key=LEVELS.index)
+        compilers = sorted({r["compiler"] for r in bad}, key=list(COMPILER_LABEL).index)
+        values[f"rq1_prefix_levels_{p}"] = _and_list(levels)
+        values[f"rq1_prefix_compilers_{p}"] = _and_list(COMPILER_LABEL[c] for c in compilers)
+    return values
+
+
+# D1 and D3 agree when D1 reports a violation and D3 flags, or both are clean.
+AGREE = {("violation", "flagged"), ("clean", "clean")}
+
+
 def x86_values(x86):
-    """The facts of the x86-64 RQ1 cells: in how many D1 and D3 give the same verdict, all D3
-    reports of a jump or a value that depends on the secret (not only the at most ten that a
-    cell keeps in d3_reports, which are counted apart), those of a value, and the cells in
-    which D3 flags, ends in an error or ends on a fatal signal."""
+    """The facts of the x86-64 RQ1 cells: in how many D1 and D3 agree (AGREE), all D3 reports
+    of a jump or a value that depends on the secret (not only the at most ten that a cell
+    keeps in d3_reports, which are counted apart), those of a value, and the cells in which
+    D3 flags, ends in an error or ends on a fatal signal."""
     return {
         "rq1_x86_cells": len(x86),
-        "rq1_d1_d3_agree": sum(1 for r in x86 if (r.get("d1") == "violation") == (r.get("d3") == "flagged")),
+        "rq1_d1_d3_agree": sum(1 for r in x86 if (r.get("d1"), r.get("d3")) in AGREE),
         "rq1_d3_reports": sum((r.get("d3_report_counts") or {}).get(k, 0) for r in x86 for k in ("conditional", "value")),
         "rq1_d3_value_reports": sum((r.get("d3_report_counts") or {}).get("value", 0) for r in x86),
         "rq1_d3_errors": sum(1 for r in x86 if r.get("d3") == "error"),
@@ -204,10 +223,11 @@ def fallback_cells(cases, name):
 def log_values(records):
     """Facts that hold over the cells of all three logs: the fewest and the most D1 runs of
     a cell, the harness versions that logged them, and the cells with an instruction set
-    problem, those whose recorded wrong outputs (of the first five failing runs) name a
-    changed input buffer, those in which D2 left a code byte undecoded, the function under test or a
-    function that it reaches fell back from GlobalISel, D2 lists a blx, or the flags hold
-    -mcmse (the Armv8-M Security Extension)."""
+    problem, those with a wrong output in D1 or in D3, those whose recorded wrong outputs
+    (of the first five failing runs) name a changed input buffer, those in which D2 left a
+    code byte undecoded, the function under test or a function that it reaches fell back
+    from GlobalISel, D2 lists a blx, or the flags hold -mcmse (the Armv8-M Security
+    Extension)."""
     def mnemonics(r):
         return [c.split()[1] for c in r.get("d2_candidates") or [] if len(c.split()) > 1]
     runs = [r["d1_runs"] for r in records if r.get("d1_runs")]
@@ -216,6 +236,7 @@ def log_values(records):
         "runs_max": max(runs) if runs else "n/a",
         "logs_harness": ", ".join(sorted({str(r.get("harness")) for r in records})),
         "logs_isa_problem_cells": sum(1 for r in records if r.get("isa_problems")),
+        "logs_wrong_output_cells": sum(1 for r in records if r.get("output_mismatches") or r.get("d3_output_mismatches")),
         "logs_input_changed_cells": sum(1 for r in records if any("input buffer" in m for m in r.get("output_mismatches") or [])),
         "logs_undecoded_cells": sum(1 for r in records if any("D2 decoded" in p for p in r.get("isa_problems") or [])),
         "logs_fallback_reached_cells": sum(1 for r in records if r.get("globalisel_fallback")),

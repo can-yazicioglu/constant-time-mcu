@@ -170,15 +170,18 @@ def test_facts_over_all_logs():
     plain = {"harness": "0.8.0", "isa_problems": [], "globalisel_fallback": False, "flags": ["-O2", "-mcpu=cortex-m33"],
              "d2_candidates": ["0x10 bl 0x40 [call]", "0x14 bx r3 [indirect]"], "d1_runs": 30}
     assert rm.log_values([plain]) == {"runs_min": 30, "runs_max": 30, "logs_harness": "0.8.0",
-                                      "logs_isa_problem_cells": 0, "logs_input_changed_cells": 0, "logs_undecoded_cells": 0,
+                                      "logs_isa_problem_cells": 0, "logs_wrong_output_cells": 0,
+                                      "logs_input_changed_cells": 0, "logs_undecoded_cells": 0,
                                       "logs_fallback_reached_cells": 0, "logs_blx_cells": 0, "logs_cmse_cells": 0}
     records = [plain, dict(plain, harness="0.7.0", isa_problems=["g: D2 decoded 4 of 8 code bytes"], d1_runs=27),
                dict(plain, globalisel_fallback=True, d1_runs=54), dict(plain, d2_candidates=["0x10 blxne sb [cond_branch]"]),
                dict(plain, isa_problems=["mul is not in RV32IMC"]), dict(plain, flags=["-O2", "-mcmse"]),
                dict(plain, output_mismatches=["run 3: input buffer a changed"]),
-               dict(plain, output_mismatches=["run 1: buffer out differs"])]
+               dict(plain, output_mismatches=["run 1: buffer out differs"]), dict(plain, d3_output_mismatches=2),
+               dict(plain, d3_output_mismatches=0)]
     assert rm.log_values(records) == {"runs_min": 27, "runs_max": 54, "logs_harness": "0.7.0, 0.8.0",
-                                      "logs_isa_problem_cells": 2, "logs_input_changed_cells": 1, "logs_undecoded_cells": 1,
+                                      "logs_isa_problem_cells": 2, "logs_wrong_output_cells": 3,
+                                      "logs_input_changed_cells": 1, "logs_undecoded_cells": 1,
                                       "logs_fallback_reached_cells": 1, "logs_blx_cells": 1, "logs_cmse_cells": 1}
 
 
@@ -231,20 +234,53 @@ def test_log_facts_cover_all_three_logs(monkeypatch):
 
 
 def test_facts_of_the_x86_cells():
-    # D1 and D3 agree where D3 flags exactly the cells with a violation, and every report of
-    # the conditional and the value kind counts, not one of another kind nor only the reports
-    # that a cell keeps
+    # D1 and D3 agree where D1 reports a violation and D3 flags, or both are clean, and not
+    # where D3 ends in an error. Every report of the conditional and the value kind counts,
+    # not one of another kind nor only the reports that a cell keeps, and a D3 error counts
+    # apart from a fatal signal.
     def x(d1, d3, counts=None, kept=0, **kw):
         r = dict({"d1": d1, "d3": d3, "d3_reports": ["r"] * kept}, **kw)
         if counts:
             r["d3_report_counts"] = dict(zip(("conditional", "value", "other"), counts))
         return r
     x86 = [x("violation", "flagged", (2, 3, 4), 4), x("clean", "clean", (0, 0, 0)), x("violation", "clean"),
-           x("clean", "flagged", (1, 0, 0), 1), x("violation", "error", (0, 0, 1), d3_fatal_signal=True),
-           x("clean", "clean")]
-    assert rm.x86_values(x86) == {"rq1_x86_cells": 6, "rq1_d1_d3_agree": 3, "rq1_d3_reports": 6,
-                                  "rq1_d3_value_reports": 3, "rq1_d3_errors": 1, "rq1_d3_flagged_cells": 2,
+           x("clean", "flagged", (2, 0, 0), 1), x("violation", "error", (0, 0, 1), d3_fatal_signal=True),
+           x("clean", "clean"), x("clean", "error", (0, 0, 2))]
+    assert rm.x86_values(x86) == {"rq1_x86_cells": 7, "rq1_d1_d3_agree": 3, "rq1_d3_reports": 7,
+                                  "rq1_d3_value_reports": 3, "rq1_d3_errors": 2, "rq1_d3_flagged_cells": 2,
                                   "rq1_d3_fatal_cells": 1, "rq1_d3_kept_reports": 5}
+
+
+def test_counts_of_the_rq1_cells():
+    # invalid cells and cells in which D1 and D2 disagree count apart, an expectation with a
+    # source counts and is reproduced when its row says so, and a post-fix cell counts as a
+    # violation whenever D1 does not give clean, whatever D3 gives
+    def c(code, valid=True, consistent=True, d1="clean", d3=None):
+        return {"code": code, "valid": valid, "consistent": consistent, "d1": d1, "d3": d3}
+    cases = [c(rm.PRE, valid=False, d1="violation"), c(rm.PRE, valid=False), c(rm.PRE, consistent=False),
+             c(rm.POST, d3="flagged"), c(rm.POST, d1="violation", d3="clean"), c(rm.POST, d1="error"),
+             c(rm.POST, d1="violation"), c(rm.POST)]
+    rows = [{"status": "reproduced"}, {"status": "differs"}, {"status": "no expectation"}, {"status": "reproduced"},
+            {"status": "reproduced"}]
+    assert rm.case_values(cases, rows) == {
+        "rq1_cells": 8, "rq1_invalid": 2, "rq1_inconsistent": 1, "rq1_expectations": 4, "rq1_reproduced": 3,
+        "rq1_postfix_cells": 5, "rq1_postfix_violations": 3, "rq1_postfix_d3_flagged": 1}
+
+
+def test_prefix_cells_on_the_microcontroller_profiles():
+    # a pre-fix cell with a D1 violation counts on its profile, with its level and compiler
+    # in words, and neither a post-fix violation nor a clean pre-fix cell does
+    def c(p, lv, comp, d1, code=rm.PRE):
+        return {"code": code, "profile": p, "level": lv, "compiler": comp, "d1": d1}
+    mcu = [c("m0plus", "-O3", "llvm-23.1.7", "violation"), c("m0plus", "-O2", "llvm-15.0.6", "violation"),
+           c("m0plus", "-O1", "llvm-17.0.6", "clean"), c("m0plus", "-Os", "ubuntu-clang-18.1.3", "violation", rm.POST),
+           c("m4", "-O2", "llvm-15.0.6", "clean"), c("m4", "-Oz", "llvm-17.0.6", "violation", rm.POST),
+           c("rv32imc", "-O2", "llvm-15.0.6", "violation")]
+    v = rm.prefix_values(mcu, ["m0plus", "m4", "rv32imc"])
+    keys = ("violations", "cells", "levels", "compilers")
+    assert [v[f"rq1_prefix_{k}_m0plus"] for k in keys] == [2, 3, "-O2 and -O3", "clang 15.0.6 and clang 23.1.7"]
+    assert [v[f"rq1_prefix_{k}_m4"] for k in keys] == [0, 1, "none", "none"]
+    assert [v[f"rq1_prefix_{k}_rv32imc"] for k in keys] == [1, 1, "-O2", "clang 15.0.6"]
 
 
 def test_mirror_agreement():
@@ -276,7 +312,8 @@ def test_globalisel_fallback_cells():
 def test_it_blocks_where_the_m0plus_branches():
     # a Cortex-M0+ cell with a violation counts for the Cortex-M4 (or the Cortex-M33) when the
     # plain cell of its function, compiler and level there has IT-block instructions, and not
-    # when it has none or is missing, nor when the Cortex-M0+ cell has no violation
+    # when it has none or is missing, nor when the Cortex-M0+ cell has no violation or the
+    # violation is on another profile
     def c(lv, p, d1="clean", pred=0, f="f", **kw):
         return dict({"function": f, "profile": p, "compiler": "c", "level": lv, "variant": "plain", "extra": [],
                      "d1": d1, "d2_predicated": pred}, **kw)
@@ -285,7 +322,8 @@ def test_it_blocks_where_the_m0plus_branches():
              c("-O3", "m0plus", "violation"), c("-O3", "m4", pred=1),
              c("-Os", "m0plus"), c("-Os", "m4", pred=4), c("-Os", "m33", pred=4),
              c("-O1", "m0plus", "violation", f="g"), c("-O1", "m4", pred=1, f="g", variant="asm_barrier"),
-             c("-O1", "m33", pred=1, f="g", extra=["-fglobal-isel"])]
+             c("-O1", "m33", pred=1, f="g", extra=["-fglobal-isel"]),
+             c("-Oz", "rv32imc", "violation"), c("-Oz", "m4", pred=5), c("-Oz", "m33", pred=5)]
     assert rm.it_values(cells) == {"rq2_it_where_m0plus_branches_m4": 2, "rq2_it_where_m0plus_branches_m33": 1}
 
 
@@ -293,7 +331,8 @@ def test_rq3_pairs_and_the_cortex_m4_and_m33(tmp_path):
     # a pair of variants counts the cells that both ran, and among them those with the same
     # object and those with the same verdict, the variants count the cells of each function
     # with the object of the plain form, and the violations on the Cortex-M4 and the
-    # Cortex-M33 count in the plain form and in every variant, and not those on the Cortex-M0+
+    # Cortex-M33 count in the plain form and in every variant, and not those on the Cortex-M0+.
+    # Invalid cells and cells in which D1 and D2 disagree count apart.
     import json
     a, av, vb, gm, ct = rm.BARRIERS + ("flags_gm", "flags_gm_ctgrep")
     m = {"rq2": {}, "rq3": {"functions": ["f", "g"], "compilers": ["c"], "profiles": ["m0plus", "m4", "m33"],
@@ -315,6 +354,10 @@ def test_rq3_pairs_and_the_cortex_m4_and_m33(tmp_path):
                 "consistent": True, "code_size_object": 10, "insns_max": 20}
         cells.append(dict(base, variant="plain", d1=d1, object_sha256=sha))
         prot += [dict(base, variant=v, d1=x[0], object_sha256=x[1]) for v, x in variants.items() if x]
+    # one invalid cell and two cells in which D1 and D2 disagree
+    marks = {(a, "g", "m33"): {"valid": False}, (vb, "f", "m4"): {"consistent": False},
+             (vb, "g", "m4"): {"consistent": False}}
+    prot = [dict(r, **marks.get((r["variant"], r["function"], r["profile"]), {})) for r in prot]
     (tmp_path / "results" / "protections.jsonl").write_text("\n".join(json.dumps(r) for r in prot) + "\n")
     _, v = rm.rq3_outputs(tmp_path, cells)
     keys = ("pairs", "same_object", "differ_object", "same_verdict")
@@ -322,6 +365,7 @@ def test_rq3_pairs_and_the_cortex_m4_and_m33(tmp_path):
     assert [v[f"rq3_{k}_{gm}_{ct}"] for k in keys] == [5, 4, 1, 5]
     assert [v[f"rq3_same_object_{x}_{f}"] for x in (a, av) for f in ("f", "g")] == [2, 1, 0, 1]
     assert v["rq3_violations_m4_m33"] == 6
+    assert (v["rq3_cells"], v["rq3_invalid"], v["rq3_inconsistent"]) == (28, 1, 2)
 
 
 def test_and_list():

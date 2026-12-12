@@ -1,4 +1,4 @@
-"""Tests of the marker check in scripts/recompute.py."""
+"""Tests of scripts/recompute.py: the marker check and the counts of the RQ2 cells."""
 import importlib.util
 from pathlib import Path
 
@@ -36,3 +36,18 @@ def test_mistyped_markers_fail(tmp_path):
 
 def test_value_shown_as_code(tmp_path):
     assert _check(tmp_path, "<!--c:key-->`ct_eq`<!--/c-->", {"key": "ct_eq"}) == []
+
+
+def test_rq2_counts_invalid_and_inconsistent_cells_apart():
+    # only plain cells without extra flags count, and invalid cells and cells in which D1 and
+    # D2 disagree count apart
+    m = rc.MATRIX["rq2"]
+    f, p, c, lv = m["functions"][0], m["profiles"][0], m["compilers"][0], m["levels"]
+
+    def r(level, **kw):
+        return dict({"function": f, "profile": p, "compiler": c, "level": level, "variant": "plain", "extra": [],
+                     "valid": True, "consistent": True, "d1": "clean"}, **kw)
+    s = rc.rq2([r(lv[0], valid=False), r(lv[1], valid=False, d1="violation"), r(lv[2], consistent=False),
+                r(lv[3], variant="asm_barrier", consistent=False), r(lv[4], extra=["-x"], valid=False)])
+    v = rc.claims_rq2(s)
+    assert (s["cells"], s["violations"], v["rq2_invalid"], v["rq2_inconsistent"]) == (3, 1, 2, 1)
