@@ -1,4 +1,4 @@
-# Common tasks. `make check` needs only Python 3, everything else needs `make setup` first.
+# Common tasks. `make check` needs only Python 3 and git, everything else needs `make setup` first.
 PY ?= python3
 VENV := .venv/bin/python
 

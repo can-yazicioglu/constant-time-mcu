@@ -8,7 +8,7 @@
       "url": "https://github.com/llvm/llvm-project/releases/download/llvmorg-15.0.6/clang+llvm-15.0.6-x86_64-linux-gnu-ubuntu-18.04.tar.xz",
       "bytes": 817102112,
       "sha256": "38bc7f5563642e73e69ac5626724e206d6d539fbef653541b34cae0ba9c3f036",
-      "licence": "Apache-2.0 WITH LLVM-exception",
+      "licence": "Apache-2.0 WITH LLVM-exception, also the legacy NCSA licence, and third-party parts under their own terms (docs/sources.md)",
       "clang_sha256": "388be41dc565a891ced9e78da2e89a249ca9b9a26f71a3c912e8ba89585be89c",
       "resource_dir": "15.0.6",
       "include_sha256": "7887844723e1a934d578dfd25fdeaf965f61623bc4d08e28fffc68aabc7e5505"
@@ -20,7 +20,7 @@
       "url": "https://github.com/llvm/llvm-project/releases/download/llvmorg-17.0.6/clang+llvm-17.0.6-x86_64-linux-gnu-ubuntu-22.04.tar.xz",
       "bytes": 997521960,
       "sha256": "884ee67d647d77e58740c1e645649e29ae9e8a6fe87c1376be0f3a30f3cc9ab3",
-      "licence": "Apache-2.0 WITH LLVM-exception",
+      "licence": "Apache-2.0 WITH LLVM-exception, also the legacy NCSA licence, and third-party parts under their own terms (docs/sources.md)",
       "clang_sha256": "d8e993285cc7a68bb6c6e4010206213964e4fa7e6b70197f04c8bffa5ed8a414",
       "resource_dir": "17",
       "include_sha256": "842d53e626aa9f4f6f14738a0e7c01ec605631f3fdcc39bccb0b3cbb00393f17"
@@ -32,7 +32,7 @@
       "url": "https://github.com/llvm/llvm-project/releases/download/llvmorg-23.1.7/LLVM-23.1.7-Linux-X64.tar.xz",
       "bytes": 2014889512,
       "sha256": "18d3b71c62d87d2593e10fb8043b2c7484f3467fd2628c0055ff4629bfe48d78",
-      "licence": "Apache-2.0 WITH LLVM-exception",
+      "licence": "Apache-2.0 WITH LLVM-exception, also the legacy NCSA licence, and third-party parts under their own terms (docs/sources.md)",
       "clang_sha256": "b0cf2d916e613e3124365d6ccfedab404333c2c07f5767d8a1156192ce876b2e",
       "resource_dir": "23",
       "include_sha256": "bd8cc41c37e30cf19b7bed70bcd15a6d25bb267ed6670471a46d3a11e2469664"
@@ -44,7 +44,7 @@
       "path": "/usr/lib/llvm-18/bin/clang",
       "package": "clang-18 1:18.1.3-1ubuntu1 (Ubuntu 24.04)",
       "sha256": "8ef402d453d1ba4902e4ee0f0f847f6cfa01400c95aa43c24e97818b9c0e3f45",
-      "licence": "Apache-2.0 WITH LLVM-exception",
+      "licence": "Apache-2.0 WITH LLVM-exception, also the legacy NCSA licence, and third-party parts under their own terms (docs/sources.md)",
       "libraries": {
         "/usr/lib/llvm-18/lib/libclang-cpp.so.18.1": "b9592746f7f8ff1156680fb1fad5faf5486df7a67aca8327cc959463416c6718",
         "/usr/lib/llvm-18/lib/libLLVM.so.1": "5c3a63957e28c15cdf1503892074f032d29b72e36a9824a77dfa87e48a0dafb0"
@@ -58,13 +58,13 @@
       "path": "/usr/lib/llvm-18/bin/ld.lld",
       "package": "lld-18 1:18.1.3-1ubuntu1 (Ubuntu 24.04)",
       "sha256": "7ad9a0e8fe6d0e79b71172d731e33872c0274e49fceb7b516d774876d5a58ade",
-      "licence": "Apache-2.0 WITH LLVM-exception"
+      "licence": "Apache-2.0 WITH LLVM-exception, also the legacy NCSA licence, and third-party parts under their own terms (docs/sources.md)"
     },
     "llvm-objdump": {
       "path": "/usr/lib/llvm-18/bin/llvm-objdump",
       "package": "llvm-18 1:18.1.3-1ubuntu1 (Ubuntu 24.04)",
       "sha256": "4f98b86448d23bd1f858c50e93fbfc799f1c3640961a95e3b6c89d229a1b91bb",
-      "licence": "Apache-2.0 WITH LLVM-exception"
+      "licence": "Apache-2.0 WITH LLVM-exception, also the legacy NCSA licence, and third-party parts under their own terms (docs/sources.md)"
     },
     "valgrind": {
       "path": "/usr/bin/valgrind",
