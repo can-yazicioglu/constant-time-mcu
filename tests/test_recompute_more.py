@@ -142,6 +142,18 @@ def test_rq3_barriers_with_the_same_verdict(tmp_path):
     assert v["rq3_barrier_same_verdict"] == 1 and v["rq3_cells_per_variant"] == 3
 
 
+def test_facts_over_all_logs():
+    plain = {"harness": "0.8.0", "isa_problems": [], "globalisel_fallback": False,
+             "d2_candidates": ["0x10 bl 0x40 [call]", "0x14 bx r3 [indirect]"]}
+    assert rm.log_values([plain]) == {"logs_harness": "0.8.0", "logs_isa_problem_cells": 0, "logs_undecoded_cells": 0,
+                                      "logs_fallback_reached_cells": 0, "logs_blx_cells": 0}
+    records = [plain, dict(plain, harness="0.7.0", isa_problems=["g: D2 decoded 4 of 8 code bytes"]),
+               dict(plain, globalisel_fallback=True), dict(plain, d2_candidates=["0x10 blxne sb [cond_branch]"]),
+               dict(plain, isa_problems=["mul is not in RV32IMC"])]
+    assert rm.log_values(records) == {"logs_harness": "0.7.0, 0.8.0", "logs_isa_problem_cells": 2,
+                                      "logs_undecoded_cells": 1, "logs_fallback_reached_cells": 1, "logs_blx_cells": 1}
+
+
 def test_and_list():
     # the words that the README shows for the levels and compilers of the pre-fix extension
     assert rm._and_list([]) == "none"

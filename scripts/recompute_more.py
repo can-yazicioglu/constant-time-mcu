@@ -159,14 +159,17 @@ def outputs(root):
     values.update(primer_values(cells))
     values.update(it_values(cells))
     # D1 runs per cell over all three matrices
-    runs = [r["d1_runs"] for log in (cells, cases, _load(root / "results" / "protections.jsonl"))
-            for r in log if r.get("d1_runs")]
+    prot = _load(root / "results" / "protections.jsonl")
+    runs = [r["d1_runs"] for log in (cells, cases, prot) for r in log if r.get("d1_runs")]
     values["runs_min"], values["runs_max"] = (min(runs), max(runs)) if runs else ("n/a", "n/a")
+    values.update(log_values(cells + cases + prot))
     values["cells_ct_minmax"] = sum(1 for log in (cells, cases) for r in log if r.get("function") == "ct_minmax") + \
         sum(1 for r in _load(root / "results" / "protections.jsonl") if r.get("function") == "ct_minmax")
-    # pre-fix and post-fix RQ1 cells whose GlobalISel fallback reports name invntt of ntt.c
-    values["rq1_fallback_cells_invntt"] = sum(1 for r in cases if any(
-        f.endswith("invntt") for f in r.get("globalisel_fallback_functions") or []))
+    # pre-fix and post-fix RQ1 cells whose GlobalISel fallback reports name invntt of ntt.c,
+    # and those that name the function under test of the case
+    for name in ("invntt", "poly_frommsg"):
+        values[f"rq1_fallback_cells_{name}"] = sum(1 for r in cases if any(
+            f.endswith(name) for f in r.get("globalisel_fallback_functions") or []))
     # RQ1 cells built with -fglobal-isel, and those whose fallback reports name any function
     gisel = [r for r in cases if "-fglobal-isel" in (r.get("extra") or [])]
     values["rq1_globalisel_cells"] = len(gisel)
@@ -175,6 +178,22 @@ def outputs(root):
     files.update(more_files)
     values.update(more_values)
     return files, values
+
+
+def log_values(records):
+    """Facts that hold over the cells of all three logs: the harness versions that logged
+    them, and the cells with an instruction set problem, those in which D2 left a code byte
+    undecoded, the function under test or a function that it reaches fell back from
+    GlobalISel, or D2 lists a blx."""
+    def mnemonics(r):
+        return [c.split()[1] for c in r.get("d2_candidates") or [] if len(c.split()) > 1]
+    return {
+        "logs_harness": ", ".join(sorted({str(r.get("harness")) for r in records})),
+        "logs_isa_problem_cells": sum(1 for r in records if r.get("isa_problems")),
+        "logs_undecoded_cells": sum(1 for r in records if any("D2 decoded" in p for p in r.get("isa_problems") or [])),
+        "logs_fallback_reached_cells": sum(1 for r in records if r.get("globalisel_fallback")),
+        "logs_blx_cells": sum(1 for r in records if any(m.startswith("blx") for m in mnemonics(r))),
+    }
 
 
 def it_values(cells):
