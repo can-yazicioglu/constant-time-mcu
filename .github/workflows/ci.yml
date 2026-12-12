@@ -18,7 +18,7 @@ jobs:
       - name: Tables, claims and prose
         run: make check
       - name: Commit messages
-        run: python3 -I scripts/prose_check.py --commits
+        run: python3 -I -B scripts/prose_check.py --commits
       - name: System packages
         run: |
           sudo apt-get update
@@ -30,10 +30,10 @@ jobs:
       - name: Unit tests and lint
         run: |
           .venv/bin/python -B -m pytest -q -p no:cacheprovider tests
-          .venv/bin/ruff check ctmcu scripts tests --select E,F,W --ignore E501
+          .venv/bin/ruff check --no-cache ctmcu scripts tests --select E,F,W --ignore E501
       - name: Spelling
         run: make spell
       - name: Library sources
         run: python3 -I scripts/fetch_sources.py
       - name: Controls and a small matrix
-        run: .venv/bin/python -I scripts/ci_check.py
+        run: .venv/bin/python -I -B scripts/ci_check.py

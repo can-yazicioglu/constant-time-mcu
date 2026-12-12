@@ -5,4 +5,4 @@ set -u
 cd "$(dirname "$0")/.."
 PY=python3
 if [ -x .venv/bin/python ]; then PY=.venv/bin/python; fi
-exec "$PY" -I scripts/gate_checks.py "$@"
+exec "$PY" -I -B scripts/gate_checks.py "$@"

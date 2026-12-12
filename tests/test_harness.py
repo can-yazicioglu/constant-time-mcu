@@ -190,15 +190,25 @@ def test_a_run_that_does_not_return_is_an_error(monkeypatch):
 
 
 def test_each_arm_profile_runs_on_the_model_of_its_core():
-    # sdiv faults on the Cortex-M0, which has no divide instruction, and runs on the
-    # Cortex-M4, and lda, which only Armv8-M has, faults on the Cortex-M4 and runs on the
-    # Cortex-M33. In its M-class mode Unicorn 2.1.4 builds its Cortex-M33 model whatever
-    # model is asked for, and D1 refuses to run on a model that the profile does not name.
+    # each Arm profile names the model of its core, which D1 checks. sdiv faults on the
+    # Cortex-M0, which has no divide instruction, and runs on the Cortex-M4, uadd8 faults on
+    # the Cortex-M3, which has no DSP instructions, and lda, which only Armv8-M has, faults
+    # on the Cortex-M4 and runs on the Cortex-M33. cbz and cbnz, which Armv6-M does not have
+    # either, run on all three, so D2 checks the instruction set of the Cortex-M0+
+    # (isa_m0plus), and vmov runs on the Cortex-M4 and the Cortex-M33, whose FPU Unicorn
+    # turns on, so the cells are built for soft float. In its M-class mode Unicorn 2.1.4
+    # builds its Cortex-M33 model whatever model is asked for, and D1 refuses to run on a
+    # model that the profile does not name.
     import dataclasses
 
     import unicorn
     from ctmcu import emulate
+    from unicorn import arm_const as A
+    assert [PROFILES[p].uc_cpu for p in ("m0plus", "m4", "m33")] == [A.UC_CPU_ARM_CORTEX_M0, A.UC_CPU_ARM_CORTEX_M4,
+                                                                    A.UC_CPU_ARM_CORTEX_M33]
     sdiv, lda = bytes.fromhex("90fbf1f07047"), bytes.fromhex("d1e8af0f7047")    # each followed by bx lr
+    uadd8, vmov = bytes.fromhex("80fa41f07047"), bytes.fromhex("00ee100a7047")
+    cbz, cbnz = bytes.fromhex("00b100bf7047"), bytes.fromhex("00b900bf7047")    # over a nop to bx lr
 
     def runs(profile, code):
         image = _image(code, len(code), 0x10000 + len(code), 0)
@@ -207,12 +217,25 @@ def test_each_arm_profile_runs_on_the_model_of_its_core():
         except emulate.EmulationError as exc:
             return str(exc)
         return "ran"
-    for name, ran in (("m0plus", (False, False)), ("m4", (True, False)), ("m33", (True, True))):
-        got = [runs(PROFILES[name], code) for code in (sdiv, lda)]
+    for name, ran in (("m0plus", (False, False, False, False, True, True)), ("m4", (True, True, False, True, True, True)),
+                      ("m33", (True, True, True, True, True, True))):
+        got = [runs(PROFILES[name], code) for code in (sdiv, uadd8, lda, vmov, cbz, cbnz)]
         assert [g == "ran" for g in got] == list(ran), (name, got)
         assert not any("CPU model" in g for g in got), (name, got)
     mclass = dataclasses.replace(PROFILES["m0plus"], uc_mode=unicorn.UC_MODE_THUMB | unicorn.UC_MODE_MCLASS)
     assert runs(mclass, sdiv) == f"Unicorn built the CPU model 11, not {PROFILES['m0plus'].uc_cpu}"
+
+
+def test_expected_controls_hold_what_the_self_tests_check_for_every_control():
+    # controls_outputs requires the outputs of every control to match its reference, and
+    # controls_d2 requires D1 and D2 to be consistent for every control, which for a control
+    # with a violation means that D2 explains the divergence. The expectations must say so.
+    import json
+    controls = json.loads((Path(cell.ROOT) / "config" / "expected_controls.json").read_text())["controls"]
+    assert all(exp["outputs_matches_reference"] is True for exp in controls.values())
+    assert all(exp.get("d2_explains_divergence") is True for exp in controls.values() if exp["d1"] == "violation")
+    assert {name for name, exp in controls.items() if "d2_explains_divergence" in exp} == \
+        {name for name, exp in controls.items() if exp["d1"] == "violation"}
 
 
 def test_output_check_sees_wrong_output_buffers():

@@ -93,7 +93,7 @@ def g0_sources_pinned():
 
 
 def g0_prose():
-    r = run([PY, "-I", "scripts/prose_check.py"])
+    r = run([PY, "-I", "-B", "scripts/prose_check.py"])
     return r.returncode == 0, r.stdout.strip().splitlines()[-1] if r.stdout.strip() else r.stderr.strip()
 
 
@@ -128,7 +128,7 @@ def _selftest(names, plant=None):
     env.pop("CTMCU_PLANT", None)
     if plant:
         env["CTMCU_PLANT"] = plant
-    return subprocess.run([PY, "-I", "scripts/ctm.py", "selftest", *names], cwd=ROOT, capture_output=True,
+    return subprocess.run([PY, "-I", "-B", "scripts/ctm.py", "selftest", *names], cwd=ROOT, capture_output=True,
                           text=True, env=env)
 
 
@@ -227,7 +227,7 @@ def g1_unit_tests():
 
 def g1_lint():
     ruff = ROOT / ".venv" / "bin" / "ruff"
-    r = run([str(ruff), "check", "ctmcu", "scripts", "tests", "--select", "E,F,W", "--ignore", "E501"])
+    r = run([str(ruff), "check", "--no-cache", "ctmcu", "scripts", "tests", "--select", "E,F,W", "--ignore", "E501"])
     return r.returncode == 0, (r.stdout.strip().splitlines() or ["no output"])[-1]
 
 
@@ -250,7 +250,7 @@ def _recompute(check=True, plant=None):
     env.pop("CTMCU_PLANT", None)
     if plant:
         env["CTMCU_PLANT"] = plant
-    args = [PY, "-I", "scripts/recompute.py"] + (["--check"] if check else [])
+    args = [PY, "-I", "-B", "scripts/recompute.py"] + (["--check"] if check else [])
     return subprocess.run(args, cwd=ROOT, capture_output=True, text=True, env=env)
 
 
@@ -271,7 +271,7 @@ def _stale(recs):
 
 def _spec_ids(specs_function):
     """The cell ids that the matrix specifies, from matrix.<specs_function>()."""
-    r = run([PY, "-I", "-c", "import json, sys; sys.path.insert(0, '.'); from ctmcu import cell, matrix; "
+    r = run([PY, "-I", "-B", "-c", "import json, sys; sys.path.insert(0, '.'); from ctmcu import cell, matrix; "
                              f"print(json.dumps(sorted(cell.cell_id(s) for s in matrix.{specs_function}())))"])
     return set(json.loads(r.stdout)) if r.returncode == 0 else set()
 
@@ -312,10 +312,10 @@ def g2_two_runs_identical():
     import tempfile
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp) / "second.jsonl"
-        r1 = run([PY, "-I", "scripts/ctm.py", "matrix", "rq2", "--budget", "1000", "--out", str(out)])
+        r1 = run([PY, "-I", "-B", "scripts/ctm.py", "matrix", "rq2", "--budget", "1000", "--out", str(out)])
         if r1.returncode != 0:
             return False, r1.stdout[-300:] + r1.stderr[-300:]
-        r2 = run([PY, "-I", "scripts/ctm.py", "compare", "rq2", "results/cells.jsonl", str(out)])
+        r2 = run([PY, "-I", "-B", "scripts/ctm.py", "compare", "rq2", "results/cells.jsonl", str(out)])
     return r2.returncode == 0, (r2.stdout.strip().splitlines() or ["no output"])[-1]
 
 
@@ -384,10 +384,10 @@ def g3_two_runs_identical():
     import tempfile
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp) / "second.jsonl"
-        r1 = run([PY, "-I", "scripts/ctm.py", "matrix", "rq1", "--budget", "1000", "--out", str(out)])
+        r1 = run([PY, "-I", "-B", "scripts/ctm.py", "matrix", "rq1", "--budget", "1000", "--out", str(out)])
         if r1.returncode != 0:
             return False, r1.stdout[-300:] + r1.stderr[-300:]
-        r2 = run([PY, "-I", "scripts/ctm.py", "compare", "rq1", "results/cases.jsonl", str(out)])
+        r2 = run([PY, "-I", "-B", "scripts/ctm.py", "compare", "rq1", "results/cases.jsonl", str(out)])
     return r2.returncode == 0, (r2.stdout.strip().splitlines() or ["no output"])[-1]
 
 
@@ -433,6 +433,8 @@ FLAG_OPTIONS = {"flags_gm": ["--disable-cgp-select2branch=true", "--unswitch-thr
                                     "--disable-select-optimize=true", "--fast-isel=false"]}
 DEFINES = {"asm_barrier": "CTM_VARIANT_ASM", "asm_volatile_barrier": "CTM_VARIANT_ASM_VOLATILE",
            "volatile_barrier": "CTM_VARIANT_VOLATILE"}
+# the -mllvm option that clang 15.0.6 adds to every cc1 line by itself
+BENIGN_MLLVM = ("-treat-scalable-fixed-error-as-warning",)
 
 
 def g4_variants_reach_the_compiler():
@@ -442,11 +444,10 @@ def g4_variants_reach_the_compiler():
         mllvm = [cc1[i + 1] for i, a in enumerate(cc1) if a == "-mllvm" and i + 1 < len(cc1)]
         defines = [cc1[i + 1] for i, a in enumerate(cc1) if a == "-D" and i + 1 < len(cc1)]
         want = FLAG_OPTIONS.get(x["variant"], [])
-        if any(o not in mllvm for o in want) or (want and "-vectorize-loops" in cc1):
+        # exactly the options of the variant, none for a barrier, apart from the one benign option
+        if sorted(o for o in mllvm if o not in BENIGN_MLLVM) != sorted(want) or (want and "-vectorize-loops" in cc1):
             bad.append(x["cell_id"])
         if [d for d in defines if d.startswith("CTM_VARIANT")] != ([DEFINES[x["variant"]]] if x["variant"] in DEFINES else []):
-            bad.append(x["cell_id"])
-        if "--x86-cmov-converter=false" in mllvm:
             bad.append(x["cell_id"])
     return not bad, f"cells whose cc1 line lacks an intended option or define, or has an extra one: {len(bad)}"
 
@@ -462,10 +463,10 @@ def g4_two_runs_identical():
     import tempfile
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp) / "second.jsonl"
-        r1 = run([PY, "-I", "scripts/ctm.py", "matrix", "rq3", "--budget", "1000", "--out", str(out)])
+        r1 = run([PY, "-I", "-B", "scripts/ctm.py", "matrix", "rq3", "--budget", "1000", "--out", str(out)])
         if r1.returncode != 0:
             return False, r1.stdout[-300:] + r1.stderr[-300:]
-        r2 = run([PY, "-I", "scripts/ctm.py", "compare", "rq3", "results/protections.jsonl", str(out)])
+        r2 = run([PY, "-I", "-B", "scripts/ctm.py", "compare", "rq3", "results/protections.jsonl", str(out)])
     return r2.returncode == 0, (r2.stdout.strip().splitlines() or ["no output"])[-1]
 
 
@@ -525,12 +526,12 @@ def g6_links():
 
 
 def g6_primer_listing():
-    r = run([PY, "-I", "scripts/primer_listing.py", "--check"])
+    r = run([PY, "-I", "-B", "scripts/primer_listing.py", "--check"])
     return r.returncode == 0, (r.stdout.strip().splitlines() or ["no output"])[-1]
 
 
 def g6_ci_checks():
-    r = run([PY, "-I", "scripts/ci_check.py"])
+    r = run([PY, "-I", "-B", "scripts/ci_check.py"])
     return r.returncode == 0, (r.stdout.strip().splitlines() or ["no output"])[-1]
 
 

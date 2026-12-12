@@ -166,9 +166,9 @@ def _rq3(tmp_path, functions, profiles, levels, variants, table):
 
 
 def test_rq3_counts_of_each_barrier(tmp_path):
-    # each barrier has violations of its own on each profile, and removes, keeps and
-    # introduces violations in numbers of its own, so that a key that reads another barrier
-    # gives another value. The flag variant changes the object of one cell without changing
+    # the barriers have violations of their own on the two profiles, (0, 0), (2, 0) and
+    # (2, 3), and remove, keep and introduce violations in numbers of their own, so that a
+    # key that reads another barrier gives another value. The flag variant changes the object of one cell without changing
     # its size or its instruction count, and that cell alone gives its changed functions and levels.
     V, C = {"d1": "violation"}, {"d1": "clean"}
 
@@ -406,6 +406,12 @@ def test_mirror_agreement():
     mcu = [case("-O1", "violation"), case("-O2", "violation"), case("-O3", "clean"), case("-Os", "clean"),
            case("-Oz", "clean"), case("-O1", "clean", code=rm.POST), case("-O1", "violation", extra=["-fglobal-isel"])]
     assert rm.mirror_values(cells, mcu) == {"rq1_mirror_cells": 5, "rq1_mirror_agree": 2}
+
+
+def test_cells_of_a_function_over_all_logs():
+    # the cells of the function in every log given, and of no other function
+    logs = ([{"function": "f"}, {"function": "g"}], [{"function": "f"}], [{"function": "f"}, {"function": "f"}, {}])
+    assert rm.function_cells("f", *logs) == 4 and rm.function_cells("g", *logs) == 1
 
 
 def test_globalisel_fallback_cells():

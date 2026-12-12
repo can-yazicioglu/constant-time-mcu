@@ -2,9 +2,9 @@
 """Prose rules for this repository.
 
 Prose is Markdown and plain text outside code, comments and docstrings in Python,
-comments in C, assembly, shell scripts, Makefiles, YAML, TOML, .cfg and .gitignore files,
-comment strings in JSON configuration, the free-text values of the citation file and
-commit messages. Three rules:
+comments in C, linker scripts, assembly, shell scripts, Makefiles, YAML, TOML, .cfg,
+.gitignore and lock files, comment strings in JSON configuration, the free-text values of
+the citation file and commit messages. Three rules:
 
 1. No em dash and no en dash, anywhere.
 2. No semicolon in prose. Code may use semicolons.
@@ -14,7 +14,9 @@ Text inside double quotes, inline code, code blocks and URLs is skipped, so
 quoted paper titles keep their original spelling.
 
 Usage:
-  python3 -I scripts/prose_check.py                 check every tracked text file
+  python3 -I scripts/prose_check.py                 check every tracked text file but
+                                                    the cell logs (.jsonl) and the heat
+                                                    map that recompute.py writes (.svg)
   python3 -I scripts/prose_check.py FILE ...        check the given files
   python3 -I scripts/prose_check.py --commits REV   check commit messages in REV
 """
@@ -136,11 +138,11 @@ def prose_chunks(path, src):
         return [(1, src)]
     if suffix == ".py":
         return python_prose(src)
-    if suffix in (".c", ".h"):
+    if suffix in (".c", ".h", ".ld"):
         return comments(C_COMMENT, src)
     if suffix in (".s",):
         return comments(ASM_COMMENT, src)
-    if suffix in (".sh", ".yml", ".yaml", ".toml", ".cfg") or path.name in ("Makefile", ".gitignore"):
+    if suffix in (".sh", ".yml", ".yaml", ".toml", ".cfg", ".lock") or path.name in ("Makefile", ".gitignore"):
         return comments(SH_COMMENT, src)
     if suffix == ".json":
         return json_prose(src)
@@ -187,7 +189,7 @@ def main(argv):
     else:
         files = [Path(a).resolve() for a in argv] if argv else tracked_files()
         for path in files:
-            if not path.is_file() or path.suffix.lower() in (".svg", ".png", ".jsonl", ".lock"):
+            if not path.is_file() or path.suffix.lower() in (".svg", ".png", ".jsonl"):
                 continue
             try:
                 src = path.read_text(encoding="utf-8")

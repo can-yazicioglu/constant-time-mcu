@@ -154,12 +154,17 @@ def test_gate_4_reads_the_options_and_defines_of_each_variant(gates, monkeypatch
         cc1 = ["-O2"] + [a for o in (OPTIONS.get(variant, []) if options is None else options) for a in ("-mllvm", o)]
         define = DEFINES.get(variant) if define is None else define
         return cell(gates, i, variant=variant, cc1_codegen=cc1 + (["-D", define] if define else []) + list(more))
-    # a barrier variant keeps the vectorisation of its level
+    # a barrier variant keeps the vectorisation of its level, and clang 15.0.6 adds one benign
+    # -mllvm option to every cell
     good = [x(i, v) for i, v in enumerate(list(OPTIONS) + list(DEFINES))] + [x(5, "asm_barrier", more=["-vectorize-loops"])]
+    good += [x(6, v, more=["-mllvm", "-treat-scalable-fixed-error-as-warning"]) for v in ("flags_gm", "volatile_barrier")]
     assert judge(gates, monkeypatch, "g4_variants_reach_the_compiler", "_rq3_records", good)
     # each option of each flag variant left out in turn, and vectorisation left on in each
     breaks = [x(9, v, options=[o for o in OPTIONS[v] if o != left]) for v in OPTIONS for left in OPTIONS[v]]
     breaks += [x(9, v, more=["-vectorize-loops"]) for v in OPTIONS]
+    # an option of another variant, or one that no variant asks for
+    breaks += [x(9, "flags_gm", more=["-mllvm", "--fast-isel=false"]), x(9, "asm_barrier", options=OPTIONS["flags_gm"]),
+               x(9, "volatile_barrier", more=["-mllvm", "-foo"])]
     breaks += [x(9, "flags_gm", define="CTM_VARIANT_ASM"),
               x(9, "asm_barrier", define="CTM_VARIANT_ASM_VOLATILE"),
               x(9, "volatile_barrier", define=""),
@@ -201,8 +206,9 @@ def test_the_second_run_of_a_matrix_must_match_its_log(gates, monkeypatch, check
     for codes, ok in (({"matrix": 0, "compare": 0}, True), ({"matrix": 1, "compare": 0}, False),
                       ({"matrix": 0, "compare": 1}, False)):
         assert getattr(gates, check)()[0] == ok, codes
-    assert calls[0][3:5] == ["matrix", matrix] and calls[1][3:6] == ["compare", matrix, log]
-    assert calls[1][6] == calls[0][calls[0].index("--out") + 1]
+    first, second = (c[c.index("scripts/ctm.py") + 1:] for c in calls[:2])
+    assert first[:2] == ["matrix", matrix] and second[:3] == ["compare", matrix, log]
+    assert second[3] == first[first.index("--out") + 1]
 
 
 def test_gate_0_needs_a_mark_for_every_source(gates, monkeypatch, tmp_path):

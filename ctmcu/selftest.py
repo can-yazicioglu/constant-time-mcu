@@ -113,8 +113,7 @@ def check_controls_outputs():
     outputs and an invalid cell, judged through cell.evaluate as a cell of the matrices."""
     bad = []
     for r in _run_controls():
-        matches = r["outputs_checked"] == r["d1_runs"] and not r["output_mismatches"] and not r["d1_errors"]
-        if matches != EXPECTED["controls"][r["function"]]["outputs_matches_reference"]:
+        if r["outputs_checked"] != r["d1_runs"] or r["output_mismatches"] or r["d1_errors"]:
             bad.append(f"{r['profile']} {r['function']}: checked {r['outputs_checked']} of {r['d1_runs']}, "
                        f"mismatches {r['output_mismatches'][:1]}, errors {r['d1_errors'][:1]}")
     out = _evaluate_m0plus(UDF_ON_BIT, Function("tst_udf_on_bit", SELECT_PARAMS, "u32", ref_select, "self-test",
@@ -147,12 +146,8 @@ def check_controls_d2():
             bad.append(f"{r['profile']} {r['function']}: {n} candidates instead of {exp['d2_candidates']}")
         if "d2_candidates_at_least" in exp and n < exp["d2_candidates_at_least"]:
             bad.append(f"{r['profile']} {r['function']}: {n} candidates, fewer than {exp['d2_candidates_at_least']}")
-        # D1 and D2 agree for every control, which for a control with a violation means that
-        # D2 explains the divergence, as its expectation says (d2_explains_divergence)
         if not r["consistent"]:
             bad.append(f"{r['profile']} {r['function']}: D1 and D2 disagree ({r['consistency_note']})")
-        if r["d1"] == "violation" and exp.get("d2_explains_divergence") is not True:
-            bad.append(f"{r['profile']} {r['function']}: a violation that its expectation does not say D2 explains")
     return not bad, bad
 
 

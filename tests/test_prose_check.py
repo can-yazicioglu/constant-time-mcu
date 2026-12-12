@@ -34,15 +34,22 @@ def test_citation_file_keys_are_not_prose(tmp_path):
 
 
 def test_reports_problems_in_every_kind_of_file_that_it_reads(tmp_path):
-    # comments of assembly, shell scripts, Makefiles and YAML, comment strings of JSON,
-    # Python comments and plain text, besides the C comments, Markdown and docstrings above
+    # comments of assembly, shell scripts (also after code), Makefiles, YAML, C headers,
+    # linker scripts and the lock file, the three comment keys of JSON, Python comments and
+    # module docstrings, plain text and LICENSE, besides the C comments, Markdown and
+    # docstrings above
     for name, content in (("a.s", "    mov r0, r1  @ one; two\n"), ("b.S", "/* one; two */\n"),
                           ("c.sh", "# one; two\necho a\n"), ("Makefile", "# one; two\nall:\n\ttrue\n"),
                           ("d.yml", "# one; two\nkey: value\n"), ("e.json", '{"comment": "one; two"}\n'),
-                          ("f.py", "x = 1  # one; two\n"), ("g.txt", "one; two\n")):
+                          ("f.py", "x = 1  # one; two\n"), ("g.txt", "one; two\n"),
+                          ("k.py", '"""A module docstring; one."""\nx = 1\n'), ("l.h", "/* one; two */\n"),
+                          ("m.json", '{"note": "one; two"}\n'), ("n.json", '{"description": "one; two"}\n'),
+                          ("o.sh", "echo a  # one; two\n"), ("LICENSE", "one; two\n"),
+                          ("p.ld", "/* one; two */\nSECTIONS { . = 0x10000; }\n"), ("q.lock", "# one; two\npkg==1.0\n")):
         assert check(tmp_path, name, content)[0] == 1, name
     # code and other values in the same kinds of file are not prose
-    for name, content in (("h.s", "    mov r0, r1\n"), ("i.sh", "echo a; echo b\n"), ("j.json", '{"value": "a; b"}\n')):
+    for name, content in (("h.s", "    mov r0, r1\n"), ("i.sh", "echo a; echo b\n"), ("j.json", '{"value": "a; b"}\n'),
+                          ("r.ld", "SECTIONS { . = 0x10000; }\n"), ("s.lock", "pkg==1.0 \\\n    --hash=sha256:ab\n")):
         assert check(tmp_path, name, content)[0] == 0, name
 
 

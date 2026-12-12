@@ -127,8 +127,7 @@ def outputs(root):
     # facts over all three matrices, the D1 runs per cell among them
     prot = _load(root / "results" / "protections.jsonl")
     values.update(log_values(cells + cases + prot))
-    values["cells_ct_minmax"] = sum(1 for log in (cells, cases) for r in log if r.get("function") == "ct_minmax") + \
-        sum(1 for r in _load(root / "results" / "protections.jsonl") if r.get("function") == "ct_minmax")
+    values["cells_ct_minmax"] = function_cells("ct_minmax", cells, cases, prot)
     # pre-fix and post-fix RQ1 cells whose GlobalISel fallback reports name invntt of ntt.c,
     # and those that name the function under test of the case
     for name in ("invntt", "poly_frommsg"):
@@ -203,6 +202,11 @@ def mirror_values(cells, mcu):
     pre = [r for r in mcu if r["code"] == PRE and not r.get("extra")]
     return {"rq1_mirror_cells": len(pre),
             "rq1_mirror_agree": sum(1 for r in pre if mirror.get((r["profile"], r["compiler"], r["level"])) == r.get("d1"))}
+
+
+def function_cells(name, *logs):
+    """The cells of the function `name` in all the logs given."""
+    return sum(1 for log in logs for r in log if r.get("function") == name)
 
 
 def globalisel_values(cases):
