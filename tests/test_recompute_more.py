@@ -148,13 +148,15 @@ def test_facts_over_all_logs():
     plain = {"harness": "0.8.0", "isa_problems": [], "globalisel_fallback": False, "flags": ["-O2", "-mcpu=cortex-m33"],
              "d2_candidates": ["0x10 bl 0x40 [call]", "0x14 bx r3 [indirect]"], "d1_runs": 30}
     assert rm.log_values([plain]) == {"runs_min": 30, "runs_max": 30, "logs_harness": "0.8.0",
-                                      "logs_isa_problem_cells": 0, "logs_undecoded_cells": 0,
+                                      "logs_isa_problem_cells": 0, "logs_input_changed_cells": 0, "logs_undecoded_cells": 0,
                                       "logs_fallback_reached_cells": 0, "logs_blx_cells": 0, "logs_cmse_cells": 0}
     records = [plain, dict(plain, harness="0.7.0", isa_problems=["g: D2 decoded 4 of 8 code bytes"], d1_runs=27),
                dict(plain, globalisel_fallback=True, d1_runs=54), dict(plain, d2_candidates=["0x10 blxne sb [cond_branch]"]),
-               dict(plain, isa_problems=["mul is not in RV32IMC"]), dict(plain, flags=["-O2", "-mcmse"])]
+               dict(plain, isa_problems=["mul is not in RV32IMC"]), dict(plain, flags=["-O2", "-mcmse"]),
+               dict(plain, output_mismatches=["run 3: input buffer a changed"]),
+               dict(plain, output_mismatches=["run 1: buffer out differs"])]
     assert rm.log_values(records) == {"runs_min": 27, "runs_max": 54, "logs_harness": "0.7.0, 0.8.0",
-                                      "logs_isa_problem_cells": 2, "logs_undecoded_cells": 1,
+                                      "logs_isa_problem_cells": 2, "logs_input_changed_cells": 1, "logs_undecoded_cells": 1,
                                       "logs_fallback_reached_cells": 1, "logs_blx_cells": 1, "logs_cmse_cells": 1}
 
 
@@ -181,17 +183,19 @@ def test_rq3_helpers_of_the_barriers(tmp_path):
                     "consistent": True, "object_sha256": "x", "code_size_object": 10, "insns_max": 20, "d1": "clean"}
             cells.append(dict(base, variant="plain"))
             for v in m["rq3"]["variants"]:
-                # f on the Cortex-M0+ reaches a helper in every barrier, g on the Cortex-M4 in
-                # the last barrier only, and g on the Cortex-M0+ in a flag variant
-                reach = {("f", "m0plus"): ["__aeabi_lmul"] if v in rm.BARRIERS else [],
-                         ("g", "m4"): ["__aeabi_uidiv"] if v == rm.BARRIERS[-1] else [],
-                         ("g", "m0plus"): ["__aeabi_idiv"] if v == "flags_gm" else []}.get((f, p), [])
+                # f on the Cortex-M0+ reaches a helper in every barrier, and each barrier has
+                # one more cell with a helper that the other two lack, so that no barrier or
+                # pair of barriers alone gives the keys. The flag variant must not count.
+                reach = {("f", "m0plus"): {b: ["__aeabi_lmul"] for b in rm.BARRIERS},
+                         ("g", "m0plus"): {rm.BARRIERS[0]: ["__aeabi_idiv"], "flags_gm": ["__aeabi_ldivmod"]},
+                         ("g", "m4"): {rm.BARRIERS[1]: ["__aeabi_uidiv"]},
+                         ("f", "m4"): {rm.BARRIERS[2]: ["__aeabi_uldivmod"]}}[(f, p)].get(v, [])
                 prot.append(dict(base, variant=v, d2_reachable=reach))
     (tmp_path / "results" / "protections.jsonl").write_text("\n".join(json.dumps(r) for r in prot) + "\n")
     _, v = rm.rq3_outputs(tmp_path, cells)
     assert (v["rq3_helper_callers_barriers"], v["rq3_helper_profiles_barriers"], v["rq3_helper_functions_barriers"]) \
-        == ("f, g", "Cortex-M0+, Cortex-M4", "__aeabi_lmul, __aeabi_uidiv")
-    assert [v[f"rq3_helper_cells_{x}"] for x in m["rq3"]["variants"]] == [1, 1, 2, 1]
+        == ("f, g", "Cortex-M0+, Cortex-M4", "__aeabi_idiv, __aeabi_lmul, __aeabi_uidiv, __aeabi_uldivmod")
+    assert [v[f"rq3_helper_cells_{x}"] for x in m["rq3"]["variants"]] == [2, 2, 2, 1]
 
 
 def test_log_facts_cover_all_three_logs(monkeypatch):

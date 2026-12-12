@@ -187,7 +187,7 @@ def fallback_cells(cases, name):
 def log_values(records):
     """Facts that hold over the cells of all three logs: the fewest and the most D1 runs of
     a cell, the harness versions that logged them, and the cells with an instruction set
-    problem, those in which D2 left a code byte undecoded, the function under test or a
+    problem, those whose D1 runs changed an input buffer, those in which D2 left a code byte undecoded, the function under test or a
     function that it reaches fell back from GlobalISel, D2 lists a blx, or the flags hold
     -mcmse (the Armv8-M Security Extension)."""
     def mnemonics(r):
@@ -198,6 +198,7 @@ def log_values(records):
         "runs_max": max(runs) if runs else "n/a",
         "logs_harness": ", ".join(sorted({str(r.get("harness")) for r in records})),
         "logs_isa_problem_cells": sum(1 for r in records if r.get("isa_problems")),
+        "logs_input_changed_cells": sum(1 for r in records if any("input buffer" in m for m in r.get("output_mismatches") or [])),
         "logs_undecoded_cells": sum(1 for r in records if any("D2 decoded" in p for p in r.get("isa_problems") or [])),
         "logs_fallback_reached_cells": sum(1 for r in records if r.get("globalisel_fallback")),
         "logs_blx_cells": sum(1 for r in records if any(m.startswith("blx") for m in mnemonics(r))),
