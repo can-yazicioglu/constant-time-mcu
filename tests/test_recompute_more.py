@@ -72,12 +72,14 @@ def test_branch_counts_per_cell():
     # the counts that the E2 row and the record of the reviews give per cell
     exp = dict(EXP, d1="clean", d2_conditional_branch_present=True)
     exp.pop("d3")
-    branches = [f"0x{a:x} je 0x40 [cond_branch]" for a in range(0x10, 0x20, 4)]
-    cells = full(d1="clean", cands=branches, unrun=branches[:1])
-    cells[0]["d2_candidates"] = branches[:3] + ["0x30 call 0x40 [call]"]
-    cells[3]["d2_not_executed"] = branches[:2]
+    # the smallest and the largest counts sit in the middle cells, and calls do not count
+    branches = [f"0x{a:x} je 0x40 [cond_branch]" for a in range(0x10, 0x24, 4)]
+    cells = full(d1="clean")
+    for c, listed, unrun in zip(cells, (4, 3, 5, 4), (2, 1, 3, 2)):
+        c["d2_candidates"] = branches[:listed] + ["0x30 call 0x40 [call]"]
+        c["d2_not_executed"] = branches[:unrun] + ["0x30 call 0x40 [call]"]
     row = rm.evaluate([exp], rm._index(cells))[0]
-    assert row["d2_counts"] == {"listed_min": 3, "listed_max": 4, "unrun_min": 1, "unrun_max": 2}
+    assert row["d2_counts"] == {"listed_min": 3, "listed_max": 5, "unrun_min": 1, "unrun_max": 3}
     assert rm.evaluate([dict(EXP)], rm._index(full()))[0]["d2_counts"] == {}
 
 
@@ -143,15 +145,16 @@ def test_rq3_barriers_with_the_same_verdict(tmp_path):
 
 
 def test_facts_over_all_logs():
-    plain = {"harness": "0.8.0", "isa_problems": [], "globalisel_fallback": False,
+    plain = {"harness": "0.8.0", "isa_problems": [], "globalisel_fallback": False, "flags": ["-O2", "-mcpu=cortex-m33"],
              "d2_candidates": ["0x10 bl 0x40 [call]", "0x14 bx r3 [indirect]"]}
     assert rm.log_values([plain]) == {"logs_harness": "0.8.0", "logs_isa_problem_cells": 0, "logs_undecoded_cells": 0,
-                                      "logs_fallback_reached_cells": 0, "logs_blx_cells": 0}
+                                      "logs_fallback_reached_cells": 0, "logs_blx_cells": 0, "logs_cmse_cells": 0}
     records = [plain, dict(plain, harness="0.7.0", isa_problems=["g: D2 decoded 4 of 8 code bytes"]),
                dict(plain, globalisel_fallback=True), dict(plain, d2_candidates=["0x10 blxne sb [cond_branch]"]),
-               dict(plain, isa_problems=["mul is not in RV32IMC"])]
+               dict(plain, isa_problems=["mul is not in RV32IMC"]), dict(plain, flags=["-O2", "-mcmse"])]
     assert rm.log_values(records) == {"logs_harness": "0.7.0, 0.8.0", "logs_isa_problem_cells": 2,
-                                      "logs_undecoded_cells": 1, "logs_fallback_reached_cells": 1, "logs_blx_cells": 1}
+                                      "logs_undecoded_cells": 1, "logs_fallback_reached_cells": 1, "logs_blx_cells": 1,
+                                      "logs_cmse_cells": 1}
 
 
 def test_and_list():

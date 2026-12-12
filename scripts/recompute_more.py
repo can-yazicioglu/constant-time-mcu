@@ -184,7 +184,7 @@ def log_values(records):
     """Facts that hold over the cells of all three logs: the harness versions that logged
     them, and the cells with an instruction set problem, those in which D2 left a code byte
     undecoded, the function under test or a function that it reaches fell back from
-    GlobalISel, or D2 lists a blx."""
+    GlobalISel, D2 lists a blx, or the flags hold -mcmse (the Armv8-M Security Extension)."""
     def mnemonics(r):
         return [c.split()[1] for c in r.get("d2_candidates") or [] if len(c.split()) > 1]
     return {
@@ -193,6 +193,7 @@ def log_values(records):
         "logs_undecoded_cells": sum(1 for r in records if any("D2 decoded" in p for p in r.get("isa_problems") or [])),
         "logs_fallback_reached_cells": sum(1 for r in records if r.get("globalisel_fallback")),
         "logs_blx_cells": sum(1 for r in records if any(m.startswith("blx") for m in mnemonics(r))),
+        "logs_cmse_cells": sum(1 for r in records if "-mcmse" in (r.get("flags") or [])),
     }
 
 
