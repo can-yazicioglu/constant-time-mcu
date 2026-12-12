@@ -3,7 +3,8 @@ tail calls and its classification of every kind of branch, also calls through an
 the classification of the whole text after an instruction that Capstone cannot decode, the
 D1 and D2 consistency rule, the output check of input, output and in-out buffers, the error
 of a run that does not return, the order in which `cell.run` merges D3 and judges a cell,
-the fixed tool paths, the command line of `scripts/ctm.py disasm` (the options it takes, the
+the fixed tool paths, the environment of every tool run, the variants that only the Tier A
+functions have, the command line of `scripts/ctm.py disasm` (the options it takes, the
 error of a failed build, a missing compiler or missing sources), the GlobalISel fallback
 reader, the target feature check, each rule of the check of the real invocation, the pin
 check, the instruction set checks, each clause of the validity rule and the input

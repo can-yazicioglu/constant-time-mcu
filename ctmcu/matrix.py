@@ -43,12 +43,12 @@ def rq3_specs():
 
 
 def case_specs():
-    """RQ1 cells: every configuration of config/expected_cases.json for both the pre-fix and
-    the post-fix code, all four compilers on x86-64, Clang 18 on RV64 with and without
-    GlobalISel, and the extension to the four microcontroller profiles. The pre-fix code is
-    also built on x86-64 with the S3 flag set (E9 to E11), with that set without its x86
-    cmov option (E12) and with the x86 cmov option and `-fno-vectorize` only (E13). Both E12
-    and E13 keep `-fno-vectorize`, so that the scalar path runs, as in E1."""
+    """RQ1 cells, for both the pre-fix and the post-fix code: all four compilers on x86-64
+    with each of the nine flag sets of X86_FLAG_SETS, Clang 18 on RV64 with and without
+    GlobalISel, and the extension to the four microcontroller profiles. Only the pre-fix code
+    is also built on x86-64, at -O3 and -Os, with the S3 flag set (E9 to E11), with that set
+    without its x86 cmov option (E12) and with the x86 cmov option and `-fno-vectorize` only
+    (E13). Both E12 and E13 keep `-fno-vectorize`, so that the scalar path runs, as in E1."""
     m = json.loads((ROOT / "config" / "matrix.json").read_text())["rq2"]
     out = []
 
