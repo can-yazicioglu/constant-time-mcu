@@ -1,7 +1,8 @@
-"""Unit tests of the checks of scripts/gate_checks.py and of the runner that logs them. Each
-check must pass on clean stand-ins (logs, files or the result of a command) and fail when
-one of its clauses breaks, so that no clause holds only because the repository is clean.
-The planted recompute faults are tested in tests/test_harness.py."""
+"""Unit tests of the checks of scripts/gate_checks.py, of the runner that logs them and of
+scripts/ci_check.py, which CI and gate 6 run. Each check must pass on clean stand-ins (logs,
+files or the result of a command) and fail when one of its clauses breaks, so that no
+clause holds only because the repository is clean. The planted recompute faults are tested
+in tests/test_harness.py."""
 import hashlib
 import importlib.util
 import json
@@ -437,3 +438,33 @@ def test_the_runner_logs_every_check_and_fails_on_a_crash(gates, monkeypatch, tm
     assert text.count("## Gate 9, ") == 2 and "Commit before this run: abc1234. The working tree matched that commit." in text
     assert "- PASS `fine`: fine" in text and "- FAIL `crashes`: error: ValueError('broken')" in text
     assert text.rstrip().endswith("FAIL `crashes`: error: ValueError('broken')")
+
+
+def test_the_ci_check_fails_on_each_of_its_parts(monkeypatch):
+    # the pins of the system tools, the self-tests that need no other compiler, and the cells
+    # of the small matrix, each rebuilt and compared with the committed log, which must hold it
+    spec = importlib.util.spec_from_file_location("ci_check", ROOT / "scripts" / "ci_check.py")
+    ci = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(ci)
+    state = {"pins": [], "selftest": 0, "differences": [], "logged": True}
+    ran, worked = [], []
+    monkeypatch.setattr(ci.toolchains, "pin_problems", lambda names=None: state["pins"])
+    monkeypatch.setattr(ci.selftest, "main", lambda names: ran.append(list(names)) or state["selftest"])
+
+    def spec_of(function, profile, compiler, level):
+        return {"function": function, "profile": profile, "compiler": compiler, "level": level}
+    rq2 = [spec_of("f", "m4", ci.COMPILER, "-O2"), spec_of("f", "m4", ci.COMPILER, "-O3"),
+           spec_of("f", "m4", "llvm-15.0.6", "-O2")]
+    rq1 = [spec_of("poly_frommsg", "x86_64", ci.COMPILER, "-O2"), spec_of("poly_frommsg", "m4", ci.COMPILER, "-O2"),
+           spec_of("poly_frommsg", "x86_64", "llvm-15.0.6", "-O2")]
+    monkeypatch.setattr(ci.matrix, "rq2_specs", lambda: rq2)
+    monkeypatch.setattr(ci.matrix, "case_specs", lambda: rq1)
+    monkeypatch.setattr(ci.matrix, "_work", lambda s: worked.append(s) or {"cell_id": f"{s['function']}-{s['profile']}"})
+    monkeypatch.setattr(ci, "committed", lambda path: {"f-m4": {}, "poly_frommsg-x86_64": {}} if state["logged"] else {})
+    monkeypatch.setattr(ci.matrix, "record_differences", lambda new, ref: state["differences"])
+    assert ci.main() == 0
+    assert ran == [ci.SELFTESTS] and worked == [rq2[0], rq1[0]]
+    for change in ({"pins": ["ld.lld"]}, {"selftest": 1}, {"differences": ["d1"]}, {"logged": False}):
+        state.update(change)
+        assert ci.main() == 1, change
+        state.update({"pins": [], "selftest": 0, "differences": [], "logged": True})
