@@ -181,14 +181,17 @@ def test_rq3_helpers_of_the_barriers(tmp_path):
                     "consistent": True, "object_sha256": "x", "code_size_object": 10, "insns_max": 20, "d1": "clean"}
             cells.append(dict(base, variant="plain"))
             for v in m["rq3"]["variants"]:
-                reach = ["__aeabi_lmul"] if (f, p) == ("f", "m0plus") and v in rm.BARRIERS else \
-                    (["__aeabi_uidiv"] if (f, p, v) == ("g", "m4", "flags_gm") else [])
+                # f on the Cortex-M0+ reaches a helper in every barrier, g on the Cortex-M4 in
+                # the last barrier only, and g on the Cortex-M0+ in a flag variant
+                reach = {("f", "m0plus"): ["__aeabi_lmul"] if v in rm.BARRIERS else [],
+                         ("g", "m4"): ["__aeabi_uidiv"] if v == rm.BARRIERS[-1] else [],
+                         ("g", "m0plus"): ["__aeabi_idiv"] if v == "flags_gm" else []}.get((f, p), [])
                 prot.append(dict(base, variant=v, d2_reachable=reach))
     (tmp_path / "results" / "protections.jsonl").write_text("\n".join(json.dumps(r) for r in prot) + "\n")
     _, v = rm.rq3_outputs(tmp_path, cells)
     assert (v["rq3_helper_callers_barriers"], v["rq3_helper_profiles_barriers"], v["rq3_helper_functions_barriers"]) \
-        == ("f", "Cortex-M0+", "__aeabi_lmul")
-    assert [v[f"rq3_helper_cells_{x}"] for x in m["rq3"]["variants"]] == [1, 1, 1, 1]
+        == ("f, g", "Cortex-M0+, Cortex-M4", "__aeabi_lmul, __aeabi_uidiv")
+    assert [v[f"rq3_helper_cells_{x}"] for x in m["rq3"]["variants"]] == [1, 1, 2, 1]
 
 
 def test_log_facts_cover_all_three_logs(monkeypatch):
