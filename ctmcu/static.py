@@ -17,7 +17,9 @@ ARM_COND_BRANCH = {"b" + c for c in ARM_CONDS if c != "al"} | {"cbz", "cbnz"}
 # Instructions that always write the program counter.
 ARM_JUMPS = {"b", "bx", "bl", "blx", "bxns", "blxns", "tbb", "tbh"}
 ARMV6M_WIDE = {"bl", "mrs", "msr", "dmb", "dsb", "isb"}
-ARMV6M_FORBIDDEN = {"cbz", "cbnz"}
+# 16-bit instructions that ARMv6-M does not have: cbz and cbnz (ARMv7-M), bxns and blxns
+# (Armv8-M Security Extension)
+ARMV6M_FORBIDDEN = {"cbz", "cbnz", "bxns", "blxns"}
 RV_COND_BRANCH = {"beq", "bne", "blt", "bge", "bltu", "bgeu", "beqz", "bnez", "blez", "bgez", "bltz",
                   "bgtz", "bgt", "ble", "bgtu", "bleu", "c.beqz", "c.bnez"}
 # Mnemonic prefixes outside RV32IMC: atomics (A), floating point (F, D, and their compressed

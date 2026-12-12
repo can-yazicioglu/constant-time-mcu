@@ -27,7 +27,8 @@ def main(argv):
         from ctmcu import selftest
         return selftest.main(rest)
     if command == "disasm":
-        from ctmcu import disasm
+        from ctmcu import cell, disasm
+        from ctmcu.build import ASSEMBLER
         # --code names the Kyber commit of the case function (kyber-b628ba7 or kyber-9b8d306),
         # --extra adds one compiler option that cells of the matrices use, and can be repeated
         usage = "usage: disasm FUNCTION PROFILE COMPILER LEVEL [VARIANT] [--code CODE] [--extra FLAG ...]"
@@ -47,10 +48,14 @@ def main(argv):
         if len(args) not in (4, 5):
             print(usage)
             return 2
-        problem = disasm.unknown_names(args, code)
+        problem = disasm.unknown_names(args, code) or disasm.unused_options(args[0], code, extra)
         if problem:
             print(f"{problem}\n{usage}")
             return 2
+        if cell.BY_NAME[args[0]].tier == "control":
+            # a control is assembled by one fixed compiler at no optimisation level
+            print(f"note: {args[0]} is assembled by {ASSEMBLER}, so COMPILER and LEVEL do not change it",
+                  file=sys.stderr)
         problem = disasm.unknown_extra(extra)
         if problem:
             print(f"{problem}\n{usage}")

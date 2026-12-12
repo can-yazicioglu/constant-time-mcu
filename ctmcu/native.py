@@ -98,7 +98,7 @@ def _tool(name):
 
 def valgrind_version():
     return subprocess.run([_tool("valgrind")["path"], "--version"], capture_output=True, text=True,
-                          check=True).stdout.strip()
+                          check=True, env=toolchains.tool_env()).stdout.strip()
 
 
 def _xml(xml_path):

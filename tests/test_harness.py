@@ -115,6 +115,10 @@ def test_calls_through_any_register_are_indirect():
     # Armv8-M: bxns r1 / blxns r1 / bxns lr (a return) / bx lr
     kinds, _ = _kinds(PROFILES["m33"], bytes.fromhex("0c478c4774477047"))
     assert kinds == {0x10000: "indirect", 0x10002: "indirect"}
+    # inside IT blocks: it ne / bxnsne lr / it ne / blxnsne r1
+    kinds, blocks = _kinds(PROFILES["m33"], bytes.fromhex("18bf744718bf8c47"))
+    assert kinds == {0x10000: "it_block", 0x10002: "cond_branch", 0x10004: "it_block", 0x10006: "cond_branch"}
+    assert blocks == {0x10000: [0x10002], 0x10004: [0x10006]}
 
 
 def test_a_call_without_a_target_is_named_by_its_instruction(monkeypatch):
@@ -211,17 +215,28 @@ def test_the_disasm_command_line(monkeypatch, capsys, tmp_path):
     built = []
 
     def failing(error):
-        def listing(spec):
+        # stands in for disasm.listing and for cell.build_cell
+        def stand_in(spec, *rest):
             built.append(spec)
             raise error
-        return listing
+        return stand_in
 
     # an option that no cell of the matrices uses is refused before anything is built
     monkeypatch.setattr(disasm, "listing", failing(AssertionError("built")))
     for flag in ("-isystem/tmp", "-DCTM_VARIANT_ASM", "-Wp,-DCTM_VARIANT_ASM", "-imacros"):
         assert ctm.main(["disasm", "ct_eq", "m4", "llvm-15.0.6", "-O2", "--extra", flag]) == 2
         assert f"not {flag}:" in capsys.readouterr().out
+    # so are --code for a function that is not the case and --extra for a control
+    assert ctm.main(["disasm", "ct_eq", "m4", "llvm-15.0.6", "-O2", "--code", "kyber-b628ba7"]) == 2
+    assert "--code applies to the Kyber function only" in capsys.readouterr().out
+    assert ctm.main(["disasm", "ctl_secret_branch", "m4", "llvm-15.0.6", "-O2", "--extra", "-fno-vectorize"]) == 2
+    assert "is assembled, so --extra does not apply" in capsys.readouterr().out
     assert built == []
+    # a control says that the compiler and the level do not change it
+    monkeypatch.setattr(disasm, "listing", lambda spec: ["00010000 <ctl_secret_branch>:"])
+    assert ctm.main(["disasm", "ctl_secret_branch", "m4", "llvm-15.0.6", "-O3"]) == 0
+    out = capsys.readouterr()
+    assert "COMPILER and LEVEL do not change it" in out.err and out.out == "00010000 <ctl_secret_branch>:\n"
     # a failed build prints the lines of the error, at most 20
     lines = "\n".join(f"line {i}" for i in range(30))
     monkeypatch.setattr(disasm, "listing", failing(BuildError("compile failed:\n" + lines)))
@@ -281,6 +296,35 @@ def test_disasm_runs_the_disassembler_with_only_path(monkeypatch):
     assert disasm.listing(spec) == [f"00010000 <{name}>:", "   10000: bx lr"]
     assert [args[0] for args, _ in runs] == [disasm.OBJDUMP]
     assert runs[0][1]["env"] == toolchains.tool_env() == {"PATH": "/usr/bin:/bin"}
+
+
+def test_every_tool_run_has_only_path(monkeypatch):
+    # the -### run, the --version runs of the compiler and of Valgrind, and the refusal of a
+    # cell whose real invocation fails the check, also in disasm
+    import subprocess
+    import pytest
+    from ctmcu import disasm, native, toolchains
+    runs = []
+
+    def run(args, **kw):
+        runs.append((args, kw))
+        return subprocess.CompletedProcess(args, 0, stdout="valgrind-3.22.0\nclang version 15.0.6\n",
+                                           stderr='"/x/clang" "-cc1" "-O2"\n')
+    monkeypatch.setattr(subprocess, "run", run)
+    assert toolchains.real_invocation("llvm-15.0.6", ["-O2"], "f.c") == ["/x/clang", "-cc1", "-O2"]
+    assert toolchains.compiler_version.__wrapped__("llvm-15.0.6") == "valgrind-3.22.0"
+    assert native.valgrind_version() == "valgrind-3.22.0\nclang version 15.0.6"
+    assert [kw["env"] for _, kw in runs] == [toolchains.tool_env()] * 3 == [{"PATH": "/usr/bin:/bin"}] * 3
+    name = cell.BY_NAME["ct_eq"].name
+    for record in ({"cc1_checked": False, "cc1_problems": []}, {"cc1_checked": True, "cc1_problems": ["-O0"]}):
+        def build_cell(spec, work, record=record):
+            image = build.Image(Path(work) / "cell.elf", [], {name: build.Symbol(name, 0x10000, 2, "STT_FUNC")},
+                                0x10000, b"\x70\x47", [])
+            return image, record
+        monkeypatch.setattr(disasm.cell, "build_cell", build_cell)
+        with pytest.raises(build.BuildError, match="does not pass the check of this cell"):
+            disasm.listing({"function": "ct_eq", "profile": "m4", "compiler": "llvm-15.0.6", "level": "-O2",
+                            "variant": "plain", "extra": []})
 
 
 def test_output_check_sees_a_changed_input_buffer():
@@ -447,6 +491,9 @@ def test_instruction_set_checks():
     assert found == ["c.flw", "fadd.s", "c.fsw", "fmv.w.x", "c.fld"]
     th = static.disassemble(PROFILES["m0plus"], THUMB2, 0x10000)
     assert [p.split()[1] for p in static.isa_problems(PROFILES["m0plus"], th)] == ["ldr.w", "cbz", "cbnz"]
+    # bxns lr / blxns r1, which Capstone decodes also for the Cortex-M0+
+    ns = static.disassemble(PROFILES["m0plus"], bytes.fromhex("74478c47"), 0x10000)
+    assert [p.split()[1] for p in static.isa_problems(PROFILES["m0plus"], ns)] == ["bxns", "blxns"]
 
 
 def test_validity_needs_every_clause():

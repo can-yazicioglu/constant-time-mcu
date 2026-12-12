@@ -47,6 +47,18 @@ def unknown_extra(extra):
     return None
 
 
+def unused_options(function, code, extra):
+    """A message when `--code` or `--extra` is given for a function that does not use it, or
+    None: `--code` names the Kyber commit of the case, and a control is assembled, without
+    compiler options."""
+    tier = cell.BY_NAME[function].tier
+    if code is not None and tier != "case":
+        return f"--code applies to the Kyber function only, not to {function}"
+    if extra and tier == "control":
+        return f"{function} is assembled, so --extra does not apply"
+    return None
+
+
 def needs_code(function):
     """True for a function that is built from the fetched Kyber sources, which need the
     commit as `code` in the cell specification."""
