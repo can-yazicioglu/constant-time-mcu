@@ -3,8 +3,8 @@
 
 Prose is Markdown and plain text outside code, comments and docstrings in Python,
 comments in C, linker scripts, assembly, shell scripts, Makefiles, YAML, TOML, .cfg,
-.gitignore and lock files, comment strings in JSON configuration, the free-text values of
-the citation file and commit messages. Three rules:
+.gitignore and lock files, comment strings in JSON configuration, the message, title and
+abstract of the citation file and commit messages. Three rules:
 
 1. No em dash and no en dash, anywhere.
 2. No semicolon in prose. Code may use semicolons.
@@ -121,7 +121,8 @@ def json_prose(src):
 
 
 def cff_prose(src):
-    """Only the free-text values of a citation file are prose, its keys are a fixed schema."""
+    """The message, title and abstract of a citation file are prose. Its keys are a fixed
+    schema, and its other values are names, identifiers, dates and keywords."""
     out = []
     for i, line in enumerate(src.splitlines(), 1):
         m = re.match(r'\s*(message|title|abstract):\s*"?(.*?)"?\s*$', line)

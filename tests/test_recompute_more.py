@@ -300,13 +300,16 @@ def test_rq3_helpers_of_the_barriers(tmp_path):
 
 
 def test_log_facts_cover_all_three_logs(monkeypatch):
-    # the facts over all logs are computed from every cell of the three logs of the repository
-    seen = []
-    log_values = rm.log_values
+    # the facts over all logs are computed from every cell of the three logs of the repository,
+    seen, counted = [], []
+    log_values, function_cells = rm.log_values, rm.function_cells
     monkeypatch.setattr(rm, "log_values", lambda records: seen.extend(records) or log_values(records))
+    monkeypatch.setattr(rm, "function_cells", lambda name, *logs: counted.append(logs) or function_cells(name, *logs))
     rm.outputs(ROOT)
     logs = [rm._load(ROOT / "results" / name) for name in ("cells.jsonl", "cases.jsonl", "protections.jsonl")]
     assert all(logs) and sorted(r["cell_id"] for r in seen) == sorted(r["cell_id"] for log in logs for r in log)
+    # and so is the count of the cells of a function (cells_ct_minmax)
+    assert [sorted(r["cell_id"] for r in log) for log in counted[0]] == [sorted(r["cell_id"] for r in log) for log in logs]
 
 
 def test_facts_of_the_x86_cells():

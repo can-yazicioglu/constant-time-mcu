@@ -12,7 +12,7 @@
    x86-64 RQ1 cells of clang 18.1.3 with Valgrind. Each cell is built and run again and
    compared with the committed log in every field.
 
-Usage: .venv/bin/python -I scripts/ci_check.py
+Usage: .venv/bin/python -I -B scripts/ci_check.py
 """
 import json
 import sys

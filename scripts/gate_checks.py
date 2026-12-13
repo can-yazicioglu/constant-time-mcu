@@ -444,8 +444,10 @@ def g4_variants_reach_the_compiler():
         mllvm = [cc1[i + 1] for i, a in enumerate(cc1) if a == "-mllvm" and i + 1 < len(cc1)]
         defines = [cc1[i + 1] for i, a in enumerate(cc1) if a == "-D" and i + 1 < len(cc1)]
         want = FLAG_OPTIONS.get(x["variant"], [])
-        # exactly the options of the variant, none for a barrier, apart from the one benign option
-        if sorted(o for o in mllvm if o not in BENIGN_MLLVM) != sorted(want) or (want and "-vectorize-loops" in cc1):
+        # exactly the options of the variant, none for a barrier, apart from the benign option
+        # in the cells of clang 15.0.6
+        benign = BENIGN_MLLVM if x.get("compiler") == "llvm-15.0.6" else ()
+        if sorted(o for o in mllvm if o not in benign) != sorted(want) or (want and "-vectorize-loops" in cc1):
             bad.append(x["cell_id"])
         if [d for d in defines if d.startswith("CTM_VARIANT")] != ([DEFINES[x["variant"]]] if x["variant"] in DEFINES else []):
             bad.append(x["cell_id"])

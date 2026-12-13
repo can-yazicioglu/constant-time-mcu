@@ -96,6 +96,22 @@ def _driver_source(function, runs):
 KINDS = {"UninitCondition": "conditional", "UninitValue": "value"}
 
 
+def sort_errors(errors):
+    """The Memcheck errors as reports of a kind of KINDS and as errors of other kinds, each
+    with the message as Memcheck gives it, the address and the function."""
+    reports, others = [], []
+    for kind, what, ip, fn in errors:
+        (reports if kind in KINDS else others).append((KINDS.get(kind), f"{what} at {ip} in {fn}"))
+    return reports, others
+
+
+def report_counts(reports, others):
+    """Every report, by kind: a conditional jump on the secret, a value formed from the
+    secret used as an address or a jump target, and errors of any other kind."""
+    return {"conditional": sum(1 for k, _ in reports if k == "conditional"),
+            "value": sum(1 for k, _ in reports if k == "value"), "other": len(others)}
+
+
 def _tool(name):
     return toolchains.tools()[name]
 
@@ -145,10 +161,7 @@ def run_d3(function, objects, workdir):
     errors, ran_with, fatal = _xml(xml_path)
     if ran_with != options and not planted("P25") and not planted("P26"):
         raise build.BuildError(f"Valgrind ran with {ran_with}, not with {options}")
-    reports, others = [], []
-    for kind, what, ip, fn in errors:
-        # keep the message as Memcheck gives it, the address and the function
-        (reports if kind in KINDS else others).append((KINDS.get(kind), f"{what} at {ip} in {fn}"))
+    reports, others = sort_errors(errors)
     outputs = vg.stdout.splitlines()
     mismatches = 0
     idx = 0
@@ -184,10 +197,7 @@ def run_d3(function, objects, workdir):
         "d3": verdict,
         "d3_valgrind": version,
         "d3_reports": sorted({text for _, text in reports})[:10],
-        # every report, by kind: a conditional jump on the secret, a value formed from the
-        # secret used as an address or a jump target, and errors of any other kind
-        "d3_report_counts": {"conditional": sum(1 for k, _ in reports if k == "conditional"),
-                             "value": sum(1 for k, _ in reports if k == "value"), "other": len(others)},
+        "d3_report_counts": report_counts(reports, others),
         "d3_other_errors": sorted({text for _, text in others})[:10],
         "d3_fatal_signal": fatal,
         "d3_exit": vg.returncode,

@@ -135,6 +135,12 @@ class Image:
         return None
 
 
+def mapping_kind(name):
+    """The kind of an Arm or AArch64 mapping symbol ($d, $t, $a or $x, also with a suffix
+    such as $d.1), or None for any other name."""
+    return name[1] if name[:2] in ("$d", "$t", "$a", "$x") and (len(name) == 2 or name[2] == ".") else None
+
+
 def read_image(path, profile):
     with open(path, "rb") as f:
         elf = ELFFile(f)
@@ -146,8 +152,8 @@ def read_image(path, profile):
         marks = []
         symtab = elf.get_section_by_name(".symtab")
         for s in symtab.iter_symbols():
-            if s.name[:2] in ("$d", "$t", "$a", "$x") and (len(s.name) == 2 or s.name[2] == "."):
-                marks.append((s["st_value"], s.name[1]))
+            if mapping_kind(s.name):
+                marks.append((s["st_value"], mapping_kind(s.name)))
             kind = s["st_info"]["type"]
             if kind in ("STT_FUNC", "STT_OBJECT") and s.name:
                 addr = s["st_value"]

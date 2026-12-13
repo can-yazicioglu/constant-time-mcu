@@ -34,10 +34,10 @@ def test_citation_file_keys_are_not_prose(tmp_path):
 
 
 def test_reports_problems_in_every_kind_of_file_that_it_reads(tmp_path):
-    # comments of assembly, shell scripts (also after code), Makefiles, YAML, C headers,
-    # linker scripts and the lock file, the three comment keys of JSON, Python comments and
-    # module docstrings, plain text and LICENSE, besides the C comments, Markdown and
-    # docstrings above
+    # comments of assembly, shell scripts (also after code), Makefiles, YAML (.yml and .yaml),
+    # TOML, .cfg and .gitignore files, C headers, linker scripts and the lock file, the three
+    # comment keys of JSON, Python comments and module docstrings, plain text and LICENSE,
+    # besides the C comments, Markdown and docstrings above
     for name, content in (("a.s", "    mov r0, r1  @ one; two\n"), ("b.S", "/* one; two */\n"),
                           ("c.sh", "# one; two\necho a\n"), ("Makefile", "# one; two\nall:\n\ttrue\n"),
                           ("d.yml", "# one; two\nkey: value\n"), ("e.json", '{"comment": "one; two"}\n'),
@@ -45,7 +45,9 @@ def test_reports_problems_in_every_kind_of_file_that_it_reads(tmp_path):
                           ("k.py", '"""A module docstring; one."""\nx = 1\n'), ("l.h", "/* one; two */\n"),
                           ("m.json", '{"note": "one; two"}\n'), ("n.json", '{"description": "one; two"}\n'),
                           ("o.sh", "echo a  # one; two\n"), ("LICENSE", "one; two\n"),
-                          ("p.ld", "/* one; two */\nSECTIONS { . = 0x10000; }\n"), ("q.lock", "# one; two\npkg==1.0\n")):
+                          ("p.ld", "/* one; two */\nSECTIONS { . = 0x10000; }\n"), ("q.lock", "# one; two\npkg==1.0\n"),
+                          (".gitignore", "# one; two\nbuild/\n"), ("t.yaml", "# one; two\nkey: value\n"),
+                          ("u.toml", "# one; two\nkey = 1\n"), ("v.cfg", "# one; two\n[section]\n")):
         assert check(tmp_path, name, content)[0] == 1, name
     # code and other values in the same kinds of file are not prose
     for name, content in (("h.s", "    mov r0, r1\n"), ("i.sh", "echo a; echo b\n"), ("j.json", '{"value": "a; b"}\n'),
@@ -54,15 +56,23 @@ def test_reports_problems_in_every_kind_of_file_that_it_reads(tmp_path):
 
 
 def test_commit_messages_are_prose(tmp_path):
-    # --commits reads the messages of the history of the repository that holds the script
+    # --commits reads the subject and the body of the messages of the history of the
+    # repository that holds the script
     import shutil
-    (tmp_path / "scripts").mkdir()
-    shutil.copy(ROOT / "scripts" / "prose_check.py", tmp_path / "scripts")
-    git = ["git", "-C", str(tmp_path), "-c", "user.name=t", "-c", "user.email=t@example.org",
-           "-c", "commit.gpgsign=false"]
-    subprocess.run(git[:3] + ["init", "-q"], check=True)
-    for message, status in (("Add a file", 0), ("Add a file; and more", 1)):
-        subprocess.run(git + ["commit", "-q", "--allow-empty", "-m", message], check=True)
-        r = subprocess.run([sys.executable, "-I", str(tmp_path / "scripts" / "prose_check.py"), "--commits", "HEAD"],
+    for i, (paragraphs, status) in enumerate(((["Add a file"], 0), (["Add a file; and more"], 1),
+                                              (["Add a file", "With a body; and more"], 1))):
+        repo = tmp_path / str(i)
+        (repo / "scripts").mkdir(parents=True)
+        shutil.copy(ROOT / "scripts" / "prose_check.py", repo / "scripts")
+        git = ["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@example.org", "-c", "commit.gpgsign=false"]
+        subprocess.run(git[:3] + ["init", "-q"], check=True)
+        subprocess.run(git + ["commit", "-q", "--allow-empty"] + [a for p in paragraphs for a in ("-m", p)], check=True)
+        r = subprocess.run([sys.executable, "-I", str(repo / "scripts" / "prose_check.py"), "--commits", "HEAD"],
                            capture_output=True, text=True)
-        assert r.returncode == status, (message, r.stdout)
+        assert r.returncode == status, (paragraphs, r.stdout)
+
+
+def test_table_rows_are_prose(tmp_path):
+    # the rows of a Markdown table are prose, its separator row is not
+    assert check(tmp_path, "w.md", "| a | b |\n|---|---|\n| one; two | c |\n")[0] == 1
+    assert check(tmp_path, "x.md", "| a | b |\n|---|---|\n| one | two |\n")[0] == 0

@@ -195,8 +195,9 @@ def test_each_arm_profile_runs_on_the_model_of_its_core():
     # the Cortex-M3, which has no DSP instructions, and lda, which only Armv8-M has, faults
     # on the Cortex-M4 and runs on the Cortex-M33. cbz and cbnz, which Armv6-M does not have
     # either, run on all three, so D2 checks the instruction set of the Cortex-M0+
-    # (isa_m0plus), and vmov runs on the Cortex-M4 and the Cortex-M33, whose FPU Unicorn
-    # turns on, so the cells are built for soft float. In its M-class mode Unicorn 2.1.4
+    # (isa_m0plus). vadd.f32 runs on the Cortex-M4 and the Cortex-M33, whose FPU for single
+    # precision Unicorn turns on, so the cells are built for soft float, and vadd.f64 faults
+    # on all three. In its M-class mode Unicorn 2.1.4
     # builds its Cortex-M33 model whatever model is asked for, and D1 refuses to run on a
     # model that the profile does not name.
     import dataclasses
@@ -207,7 +208,8 @@ def test_each_arm_profile_runs_on_the_model_of_its_core():
     assert [PROFILES[p].uc_cpu for p in ("m0plus", "m4", "m33")] == [A.UC_CPU_ARM_CORTEX_M0, A.UC_CPU_ARM_CORTEX_M4,
                                                                     A.UC_CPU_ARM_CORTEX_M33]
     sdiv, lda = bytes.fromhex("90fbf1f07047"), bytes.fromhex("d1e8af0f7047")    # each followed by bx lr
-    uadd8, vmov = bytes.fromhex("80fa41f07047"), bytes.fromhex("00ee100a7047")
+    uadd8 = bytes.fromhex("80fa41f07047")
+    vadd_f32, vadd_f64 = bytes.fromhex("30ee010a7047"), bytes.fromhex("30ee010b7047")
     cbz, cbnz = bytes.fromhex("00b100bf7047"), bytes.fromhex("00b900bf7047")    # over a nop to bx lr
 
     def runs(profile, code):
@@ -217,9 +219,10 @@ def test_each_arm_profile_runs_on_the_model_of_its_core():
         except emulate.EmulationError as exc:
             return str(exc)
         return "ran"
-    for name, ran in (("m0plus", (False, False, False, False, True, True)), ("m4", (True, True, False, True, True, True)),
-                      ("m33", (True, True, True, True, True, True))):
-        got = [runs(PROFILES[name], code) for code in (sdiv, uadd8, lda, vmov, cbz, cbnz)]
+    for name, ran in (("m0plus", (False, False, False, False, False, True, True)),
+                      ("m4", (True, True, False, True, False, True, True)),
+                      ("m33", (True, True, True, True, False, True, True))):
+        got = [runs(PROFILES[name], code) for code in (sdiv, uadd8, lda, vadd_f32, vadd_f64, cbz, cbnz)]
         assert [g == "ran" for g in got] == list(ran), (name, got)
         assert not any("CPU model" in g for g in got), (name, got)
     mclass = dataclasses.replace(PROFILES["m0plus"], uc_mode=unicorn.UC_MODE_THUMB | unicorn.UC_MODE_MCLASS)
@@ -236,6 +239,103 @@ def test_expected_controls_hold_what_the_self_tests_check_for_every_control():
     assert all(exp.get("d2_explains_divergence") is True for exp in controls.values() if exp["d1"] == "violation")
     assert {name for name, exp in controls.items() if "d2_explains_divergence" in exp} == \
         {name for name, exp in controls.items() if exp["d1"] == "violation"}
+
+
+def test_memcheck_errors_count_by_kind():
+    # a conditional jump on the secret and a value formed from it are reports of their own
+    # kinds, and every other Memcheck error counts apart
+    from ctmcu import native
+    errors = ([("UninitCondition", "Conditional jump", "0x1", "f")] + [("UninitValue", "Use of value", "0x2", "f")] * 2
+              + [("InvalidRead", "Invalid read", "0x3", "f")] * 4)
+    reports, others = native.sort_errors(errors)
+    assert native.report_counts(reports, others) == {"conditional": 1, "value": 2, "other": 4}
+    assert reports[0] == ("conditional", "Conditional jump at 0x1 in f")
+
+
+def test_a_cell_with_faulting_runs_is_a_d1_error(monkeypatch):
+    # when some runs fault and the others complete, the cell is a D1 error and keeps the
+    # faults, and when every run completes with the same trace it is clean
+    from ctmcu import emulate
+    fn = BY_NAME["ct_eq"]
+    code = bytes.fromhex("7047")
+    image = build.Image(Path("t.elf"), [(0x10000, code, len(code))], {fn.name: build.Symbol(fn.name, 0x10000, 2, "STT_FUNC")},
+                        0x10000, code, [])
+    calls = []
+
+    def run(profile, image, entry, args, buffers, it_blocks, collect_trace=True):
+        calls.append(1)
+        if fault and len(calls) % 2 == 0:
+            raise emulate.EmulationError("fault")
+        return 0, {}, [0x10000]
+    monkeypatch.setattr(cell.emulate, "run", run)
+    for fault, verdict in ((True, "error"), (False, "clean")):
+        calls.clear()
+        record = cell.evaluate({"function": fn.name, "profile": "m4"}, image, {})
+        assert (record["d1"], bool(record["d1_errors"])) == (verdict, fault), fault
+
+
+def test_a_case_cell_is_checked_over_all_its_files(monkeypatch, tmp_path):
+    # the Kyber case compiles seven files, and its cell counts as checked only when the real
+    # invocation of every one of them passes, with the problems of all of them
+    def compile_c(compiler, prof, level, src, obj, **kw):
+        bad = src.name == "ntt.c"
+        return {"object_sha256": src.name, "cc1_checked": not bad, "cc1_problems": ["-O0"] if bad else [],
+                "globalisel_fallback_functions": []}
+    monkeypatch.setattr(cell.build, "compile_c", compile_c)
+    monkeypatch.setattr(cell.build, "link", lambda *a, **k: None)
+    monkeypatch.setattr(cell.build, "runtime_sha256", lambda *a: "r")
+    monkeypatch.setattr(cell.build, "read_image", lambda *a: "image")
+    monkeypatch.setattr(cell.build, "object_function_size", lambda *a: 4)
+    _, record = cell.build_cell({"function": "pqcrystals_kyber512_ref_poly_frommsg", "profile": "m4",
+                                 "compiler": "llvm-15.0.6", "level": "-O2", "code": "kyber-b628ba7"}, tmp_path)
+    assert (record["cc1_checked"], record["cc1_problems"]) == (False, ["-O0"])
+    assert record["objects_sha256"] == list(cell.KYBER_FILES)
+
+
+def test_mapping_symbols_with_and_without_a_suffix():
+    # clang writes the Arm mapping symbols as $d or as $d.1 and so on, and both mark data
+    assert [build.mapping_kind(n) for n in ("$d", "$d.1", "$t", "$t.12", "$a", "$x.3")] == ["d", "d", "t", "t", "a", "x"]
+    assert [build.mapping_kind(n) for n in ("$data", "$dx", "d", "f", "$e")] == [None] * 5
+
+
+def test_the_control_self_tests_fail_on_each_of_their_clauses(monkeypatch):
+    # controls_d2 fails on a control in which D1 and D2 disagree, also one without an
+    # expected count of candidates, controls_d3 on too few value reports, and
+    # controls_outputs on a function whose faulting runs do not make a D1 error
+    from ctmcu import selftest
+    good = {"profile": "x86_64", "function": "ctl_secret_branch", "d2_candidates": ["0x10 jne 0x20 [cond_branch]"],
+            "consistent": True, "consistency_note": "", "d1": "violation"}
+    monkeypatch.setattr(selftest, "_run_controls", lambda: [good])
+    assert selftest.check_controls_d2()[0]
+    monkeypatch.setattr(selftest, "_run_controls", lambda: [dict(good, consistent=False)])
+    assert not selftest.check_controls_d2()[0]
+
+    def d3(value):
+        def run_d3(fn, objects, work):
+            exp = selftest.EXPECTED["controls"][fn.name]
+            least = exp.get("d3_value_reports_at_least", 0)
+            return {"d3": exp["d3_x86_64"], "d3_output_mismatches": 0,
+                    "d3_report_counts": {"conditional": 0, "value": least if value else 0, "other": 0}}
+        return run_d3
+    monkeypatch.setattr(selftest.build, "assemble", lambda *a: None)
+    for value, ok in ((True, True), (False, False)):
+        monkeypatch.setattr(selftest.native, "run_d3", d3(value))
+        assert selftest.check_controls_d3()[0] == ok, value
+
+    valid = {"cc1_checked": True, "isa_problems": [], "output_mismatches": [], "outputs_checked": 1,
+             "globalisel_fallback": False, "d1": "clean", "d1_errors": []}
+
+    def evaluate(errors):
+        def run(source, fn):
+            if fn.name == "tst_udf_on_bit":
+                return dict(valid, d1="error" if errors else "clean", d1_errors=["run 1: fault"] if errors else [])
+            problem = "input buffer a changed" if fn.name == "tst_writes_input" else "buffer out differs"
+            return dict(valid, output_mismatches=[f"run 1: {problem}"])
+        return run
+    monkeypatch.setattr(selftest, "_run_controls", lambda: [])
+    for errors, ok in ((True, True), (False, False)):
+        monkeypatch.setattr(selftest, "_evaluate_m0plus", evaluate(errors))
+        assert selftest.check_controls_outputs()[0] == ok, errors
 
 
 def test_output_check_sees_wrong_output_buffers():

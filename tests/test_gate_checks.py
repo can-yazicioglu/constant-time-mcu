@@ -150,21 +150,26 @@ DEFINES = {"asm_barrier": "CTM_VARIANT_ASM", "asm_volatile_barrier": "CTM_VARIAN
 
 
 def test_gate_4_reads_the_options_and_defines_of_each_variant(gates, monkeypatch):
-    def x(i, variant, options=None, define=None, more=()):
+    def x(i, variant, options=None, define=None, more=(), compiler="c"):
         cc1 = ["-O2"] + [a for o in (OPTIONS.get(variant, []) if options is None else options) for a in ("-mllvm", o)]
         define = DEFINES.get(variant) if define is None else define
-        return cell(gates, i, variant=variant, cc1_codegen=cc1 + (["-D", define] if define else []) + list(more))
+        return cell(gates, i, variant=variant, compiler=compiler,
+                    cc1_codegen=cc1 + (["-D", define] if define else []) + list(more))
     # a barrier variant keeps the vectorisation of its level, and clang 15.0.6 adds one benign
     # -mllvm option to every cell
     good = [x(i, v) for i, v in enumerate(list(OPTIONS) + list(DEFINES))] + [x(5, "asm_barrier", more=["-vectorize-loops"])]
-    good += [x(6, v, more=["-mllvm", "-treat-scalable-fixed-error-as-warning"]) for v in ("flags_gm", "volatile_barrier")]
+    benign = ["-mllvm", "-treat-scalable-fixed-error-as-warning"]
+    good += [x(6, v, more=benign, compiler="llvm-15.0.6") for v in ("flags_gm", "volatile_barrier")]
     assert judge(gates, monkeypatch, "g4_variants_reach_the_compiler", "_rq3_records", good)
     # each option of each flag variant left out in turn, and vectorisation left on in each
     breaks = [x(9, v, options=[o for o in OPTIONS[v] if o != left]) for v in OPTIONS for left in OPTIONS[v]]
     breaks += [x(9, v, more=["-vectorize-loops"]) for v in OPTIONS]
-    # an option of another variant, or one that no variant asks for
+    # an option of another variant, one that no variant asks for, an option twice, the benign
+    # option of clang 15.0.6 in a cell of another compiler, and a second define
     breaks += [x(9, "flags_gm", more=["-mllvm", "--fast-isel=false"]), x(9, "asm_barrier", options=OPTIONS["flags_gm"]),
-               x(9, "volatile_barrier", more=["-mllvm", "-foo"])]
+               x(9, "volatile_barrier", more=["-mllvm", "-foo"]), x(9, "flags_gm", more=["-mllvm", "--unswitch-threshold=1"]),
+               x(9, "flags_gm", more=benign, compiler="llvm-23.1.7"), x(9, "asm_barrier", more=["-D", "CTM_VARIANT_ASM"]),
+               x(9, "asm_barrier", more=["-D", "CTM_VARIANT_VOLATILE"])]
     breaks += [x(9, "flags_gm", define="CTM_VARIANT_ASM"),
               x(9, "asm_barrier", define="CTM_VARIANT_ASM_VOLATILE"),
               x(9, "volatile_barrier", define=""),
@@ -517,3 +522,22 @@ def test_the_ci_check_fails_on_each_of_its_parts(monkeypatch):
         state.update(change)
         assert ci.main() == 1, change
         state.update({"pins": [], "selftest": 0, "differences": [], "logged": True})
+
+
+def test_the_gates_ci_and_the_makefile_write_no_caches():
+    # every Python run of the gates passes -B and ruff runs with --no-cache, gate.sh starts
+    # the checks with -B, and so do the runs of CI and of make check and make test
+    import re
+    src = (ROOT / "scripts" / "gate_checks.py").read_text()
+    runs = [src[m.end():m.end() + 30] for m in re.finditer(r"\[PY, ", src)]
+    assert len(runs) > 10 and all('"-B"' in r for r in runs), runs
+    assert '"check", "--no-cache"' in src
+    assert 'exec "$PY" -I -B scripts/gate_checks.py' in (ROOT / "scripts" / "gate.sh").read_text()
+    ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text().splitlines()
+    pythons = [ln for ln in ci if re.search(r"python3? -|ruff check", ln) and "-m venv" not in ln and "pip install" not in ln]
+    assert pythons and all(" -B " in ln or "--no-cache" in ln for ln in pythons), pythons
+    make = (ROOT / "Makefile").read_text()
+    for target in ("check", "test"):
+        recipe = make.split(f"\n{target}:\n", 1)[1].split("\n\n", 1)[0]
+        assert recipe.count("\t") == recipe.count(" -B "), (target, recipe)
+
