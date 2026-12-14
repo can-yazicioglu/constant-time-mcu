@@ -189,6 +189,33 @@ def test_rq3_counts_of_each_barrier(tmp_path):
     assert {v[f"rq3_changed_{k}_{x}"] for k in ("functions", "levels") for x in rm.BARRIERS} == {"none"}
 
 
+def test_rq3_changed_functions_and_levels_over_profiles_and_compilers(tmp_path):
+    # the S3 variant changes the object of a cell of f on the first profile with the first
+    # compiler at -O1 and of one of g on the second profile with the second compiler at -O2,
+    # so that the changed functions and levels read on one profile or with one compiler differ
+    import json
+    m = {"rq2": {}, "rq3": {"functions": ["f", "g"], "compilers": ["c1", "c2"], "profiles": ["m0plus", "rv32imc"],
+                            "levels": ["-O1", "-O2"], "variants": ["asm_barrier", "flags_gm"]}}
+    (tmp_path / "config").mkdir()
+    (tmp_path / "results").mkdir()
+    (tmp_path / "config" / "matrix.json").write_text(json.dumps(m))
+    cells, prot = [], []
+    for f in ("f", "g"):
+        for p in ("m0plus", "rv32imc"):
+            for c in ("c1", "c2"):
+                for lv in ("-O1", "-O2"):
+                    base = {"function": f, "profile": p, "compiler": c, "level": lv, "extra": [], "valid": True,
+                            "consistent": True, "d1": "clean", "object_sha256": "p", "code_size_object": 10,
+                            "insns_max": 20}
+                    cells.append(dict(base, variant="plain"))
+                    changed = (f, p, c, lv) in (("f", "m0plus", "c1", "-O1"), ("g", "rv32imc", "c2", "-O2"))
+                    prot += [dict(base, variant="asm_barrier"), dict(base, variant="flags_gm", object_sha256="q" if changed else "p")]
+    (tmp_path / "results" / "protections.jsonl").write_text("\n".join(json.dumps(r) for r in prot) + "\n")
+    v = rm.rq3_outputs(tmp_path, cells)[1]
+    assert [v["rq3_changed_functions_flags_gm"], v["rq3_changed_levels_flags_gm"], v["rq3_same_object_flags_gm"]] \
+        == ["f, g", "-O1, -O2", 14]
+
+
 def test_rq3_the_weakest_barrier_decides(tmp_path):
     # a function counts as all, some or none removed by what the barrier that leaves the most
     # of its violations leaves. The barriers disagree on most functions, so that the best
@@ -291,12 +318,14 @@ def test_facts_over_all_logs():
                      dict(plain, harness="0.7.0", d1_runs=27),                    # 1024
                      dict(plain, compiler="llvm-15.0.6", cc1_codegen=benign),     # 2048
                      dict(plain, cc1_codegen=benign),                             # 4096, another compiler
-                     dict(plain, compiler="llvm-15.0.6", cc1_codegen=benign[::2]))  # 8192, not after -mllvm
-    assert rm.log_values(records) == {"logs_cells": 16383, "runs_min": 27, "runs_max": 54, "logs_harness": "0.7.0, 0.8.0",
+                     dict(plain, compiler="llvm-15.0.6", cc1_codegen=benign[::2]),  # 8192, not after -mllvm
+                     dict(plain, compiler="ubuntu-clang-18.1.3", cc1_codegen=benign))  # 16384
+    assert rm.log_values(records) == {"logs_cells": 32767, "runs_min": 27, "runs_max": 54, "logs_harness": "0.7.0, 0.8.0",
                                       "logs_isa_problem_cells": 2 + 4, "logs_wrong_output_cells": 8 + 16 + 32,
                                       "logs_input_changed_cells": 8, "logs_undecoded_cells": 2,
                                       "logs_fallback_reached_cells": 256, "logs_blx_cells": 128, "logs_cmse_cells": 512,
-                                      "logs_benign_option_cells": 2048 + 4096, "logs_benign_option_other_cells": 4096}
+                                      "logs_benign_option_cells": 2048 + 4096 + 16384,
+                                      "logs_benign_option_other_cells": 4096 + 16384}
 
 
 def test_fallback_cells_name_the_function():
@@ -440,7 +469,9 @@ def test_prefix_cells_on_the_microcontroller_profiles():
 def test_mirror_agreement():
     # a pre-fix microcontroller cell counts when the plain RQ2 cell of the mirror function with
     # its profile, compiler and level has its D1 verdict, and not when that verdict differs or
-    # that cell is missing. Post-fix cells and cells with extra flags are left out.
+    # that cell is missing. Post-fix cells and cells with extra flags are left out. Each cell
+    # that a filter leaves out would add an agreement, so that leaving out two filters gives
+    # another count as well
     def case(lv, d1, code=rm.PRE, extra=()):
         return {"code": code, "profile": "m4", "compiler": "c", "level": lv, "extra": list(extra), "d1": d1}
 
@@ -448,11 +479,11 @@ def test_mirror_agreement():
         return dict({"function": rm.MIRROR, "variant": "plain", "profile": "m4", "compiler": "c", "level": lv,
                      "extra": [], "d1": d1}, **kw)
     cells = [mirror("-O1", "violation"), mirror("-O2", "clean"), mirror("-O2", "violation", profile="m33"),
-             mirror("-Os", "clean"), mirror("-Os", "violation", variant="asm_barrier"),
+             mirror("-Os", "violation"), mirror("-Os", "clean", variant="asm_barrier"),
              mirror("-O3", "clean", function="ct_other"), mirror("-Oz", "clean", extra=["-fglobal-isel"])]
     mcu = [case("-O1", "violation"), case("-O2", "violation"), case("-O3", "clean"), case("-Os", "clean"),
            case("-Oz", "clean"), case("-O1", "clean", code=rm.POST), case("-O1", "violation", extra=["-fglobal-isel"])]
-    assert rm.mirror_values(cells, mcu) == {"rq1_mirror_cells": 5, "rq1_mirror_agree": 2}
+    assert rm.mirror_values(cells, mcu) == {"rq1_mirror_cells": 5, "rq1_mirror_agree": 1}
 
 
 def test_cells_of_a_function_over_all_logs():

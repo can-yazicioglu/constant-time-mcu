@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parent.parent
 def check(tmp_path, name, content):
     f = tmp_path / name
     f.write_bytes(content.encode())
-    r = subprocess.run([sys.executable, "-I", str(ROOT / "scripts" / "prose_check.py"), str(f)],
+    r = subprocess.run([sys.executable, "-I", "-B", str(ROOT / "scripts" / "prose_check.py"), str(f)],
                        capture_output=True, text=True)
     return r.returncode, r.stdout
 
@@ -71,7 +71,7 @@ def test_commit_messages_are_prose(tmp_path):
         git = ["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@example.org", "-c", "commit.gpgsign=false"]
         subprocess.run(git[:3] + ["init", "-q"], check=True)
         subprocess.run(git + ["commit", "-q", "--allow-empty"] + [a for p in paragraphs for a in ("-m", p)], check=True)
-        r = subprocess.run([sys.executable, "-I", str(repo / "scripts" / "prose_check.py"), "--commits", "HEAD"],
+        r = subprocess.run([sys.executable, "-I", "-B", str(repo / "scripts" / "prose_check.py"), "--commits", "HEAD"],
                            capture_output=True, text=True)
         assert r.returncode == status, (paragraphs, r.stdout)
 

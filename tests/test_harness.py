@@ -3,7 +3,10 @@ tail calls and its classification of every kind of branch, also calls through an
 the classification of the whole text after an instruction that Capstone cannot decode, the
 D1 and D2 consistency rule, the output check of input, output and in-out buffers, the error
 of a run that does not return, D1 and D3 using every run, the pairs of control and profile
-that the control self-tests run, the order in which `cell.run` merges D3 and judges a cell,
+that the control self-tests run, the clauses of the self-tests that no planted fault reaches,
+the functions that a cell reaches through calls and branches that leave it, the mapping
+symbols, the core models of Unicorn, the sorting of Memcheck errors by kind, a cell with
+faulting runs, the case cell over all its files, the order in which `cell.run` merges D3 and judges a cell,
 the fixed tool paths, the environment of the build, check and version runs, of the
 disassembler and of Valgrind, the variants that only the Tier A functions have, the command line of `scripts/ctm.py disasm` (the options it takes, the
 error of a failed build, a missing compiler or missing sources), the planted faults that
@@ -278,7 +281,8 @@ def test_a_cell_with_faulting_runs_is_a_d1_error(monkeypatch):
 def test_d1_uses_every_run(monkeypatch):
     # D1 gives each run its own inputs, checks the outputs of every run and compares the
     # trace of every run with that of run 0: a trace or an output that differs only in the
-    # last run makes a violation between run 0 and that run, or a wrong output of that run
+    # last run makes a violation between run 0 and that run, or a wrong output of that run,
+    # and a D2 candidate that only the last run executes counts as executed
     fn = BY_NAME["ct_eq"]
     code = bytes.fromhex("7047")
     image = build.Image(Path("t.elf"), [(0x10000, code, len(code))], {fn.name: build.Symbol(fn.name, 0x10000, 2, "STT_FUNC")},
@@ -295,6 +299,10 @@ def test_d1_uses_every_run(monkeypatch):
         return ["wrong return value"] if late_output and len(compared) == len(runs) else []
     monkeypatch.setattr(cell.emulate, "run", run)
     monkeypatch.setattr(cell, "_compare", compare)
+    # a stand-in candidate of D2 at the address that only the last run executes
+    analyse = cell.static.analyse_function
+    monkeypatch.setattr(cell.static, "analyse_function", lambda *a: dict(
+        analyse(*a), candidates=[{"addr": 0x10002, "insn": "b 0x10000", "kind": "cond_branch"}]))
     assert len(runs) > 4
     for late_trace, late_output in ((False, False), (True, False), (False, True)):
         seen.clear()
@@ -305,6 +313,7 @@ def test_d1_uses_every_run(monkeypatch):
         assert (record["d1_divergence"] or {}).get("run_pair") == ([0, len(runs) - 1] if late_trace else None)
         assert record["output_mismatches"] == ([f"run {len(runs) - 1}: wrong return value"] if late_output else [])
         assert (record["outputs_checked"], record["d1_runs"]) == (len(runs), len(runs))
+        assert record["d2_not_executed"] == ([] if late_trace else ["0x10002 b 0x10000 [cond_branch]"])
 
 
 def test_d3_runs_every_input_and_checks_every_output(monkeypatch, tmp_path):
@@ -350,6 +359,60 @@ def test_the_control_self_tests_run_each_control_on_its_profiles(monkeypatch):
     selftest._run_controls()
     assert len(pairs) == 25 and sorted(ran) == sorted(pairs)
     assert sorted(selftest._controls_for("x86_64")) == sorted(c for c, p in pairs if p == "x86_64")
+
+
+def test_calls_and_branches_that_leave_a_function_are_followed():
+    # f calls g, g calls h, and f leaves to k with a conditional branch, outside an IT block
+    # on Thumb. The calls of f are g and k, and f reaches g, h and k.
+    #   Thumb:  f: bl g / bne.w k / bx lr   g: bl h / bx lr   h: bx lr   k: bx lr
+    #   x86-64: f: call g / jne k / ret     g: call h / ret   h: ret     k: ret
+    for prof, code, addrs in (("m4", "00f003f840f00580704700f001f8704770477047", (0x10000, 0x1000a, 0x10010, 0x10012)),
+                              ("x86_64", "e8070000000f8508000000c3e801000000c3c3c3", (0x10000, 0x1000c, 0x10012, 0x10013))):
+        code = bytes.fromhex(code)
+        ends = list(addrs[1:]) + [0x10000 + len(code)]
+        symbols = {n: build.Symbol(n, a, e - a, "STT_FUNC") for n, a, e in zip("fghk", addrs, ends)}
+        image = build.Image(Path("t.elf"), [(0x10000, code, len(code))], symbols, 0x10000, code, [])
+        assert static.analyse_function(PROFILES[prof], image, "f")["calls"] == ["g", "k"], prof
+        assert static.reachable_functions(PROFILES[prof], image, "f") == {"g", "h", "k"}, prof
+
+
+def test_the_self_tests_of_unicorn_and_the_smoke_cells_can_fail(monkeypatch):
+    # it_normalisation_needed fails when the raw traces of the IT control do not differ,
+    # m0_model_runs_it when the Cortex-M0 model faults or returns a wrong result, and
+    # smoke_outputs when a smoke cell is invalid or inconsistent
+    from ctmcu import emulate, selftest
+    fn = BY_NAME["ctl_it_select"]
+    image = build.Image(Path("t.elf"), [(0x10000, b"\x70\x47", 2)], {fn.name: build.Symbol(fn.name, 0x10000, 2, "STT_FUNC")},
+                        0x10000, b"\x70\x47", [])
+    monkeypatch.setattr(selftest.cell, "build_cell", lambda spec, tmp: (image, {}))
+    calls = []
+
+    def run(profile, image, entry, args, buffers, it_blocks, collect_trace=True):
+        calls.append(1)
+        return 0, {}, [0x10000] * (len(calls) if differ else 1)
+    monkeypatch.setattr(selftest.emulate, "run", run)
+    for differ in (True, False):
+        calls.clear()
+        assert selftest.check_it_normalisation_needed()[0] == differ
+    monkeypatch.setattr(selftest.build, "assemble", lambda *a, **k: None)
+    monkeypatch.setattr(selftest.build, "link", lambda *a, **k: None)
+    monkeypatch.setattr(selftest.build, "read_image", lambda *a: image)
+    monkeypatch.setattr(selftest.static, "whole_text", lambda *a: ({}, {}))
+    want = [fn.reference(v)["ret"] for v in inputs.generate(fn)]
+
+    def m0_run(profile, image, entry, args, buffers, it_blocks, collect_trace=True):
+        calls.append(1)
+        if mode == "fault":
+            raise emulate.EmulationError("fault")
+        return want[len(calls) - 1] ^ (mode == "wrong"), {}, [0x10000]
+    monkeypatch.setattr(selftest.emulate, "run", m0_run)
+    for mode, ok in (("right", True), ("fault", False), ("wrong", False)):
+        calls.clear()
+        assert selftest.check_m0_model_runs_it()[0] == ok, mode
+    good = {"compiler": "c", "profile": "m4", "valid": True, "consistent": True}
+    for bad, ok in (({}, True), ({"valid": False}, False), ({"consistent": False}, False)):
+        monkeypatch.setattr(selftest, "_smoke_cells", lambda: [good, dict(good, **bad)])
+        assert selftest.check_smoke_outputs()[0] == ok, bad
 
 
 def test_a_case_cell_is_checked_over_all_its_files(monkeypatch, tmp_path):
@@ -864,6 +927,13 @@ def test_each_rule_of_the_invocation_check_can_fail():
             broken += [_with(good, abi, "ilp32f"), _with(good, "0", "8")]
         else:
             broken += [_with(good, "x86-64", "skylake")]
+        # an option that is missing from the line fails as a wrong value does
+        missing = ["-mrelocation-model", "-mframe-pointer=none"] + {
+            "arm": ["-target-cpu", "-target-abi", "-mfloat-abi"], "riscv": ["-target-abi", "-msmall-data-limit"],
+            "x86": ["-target-cpu"]}[p.arch]
+        for opt in missing:
+            i = good.index(opt)
+            broken.append(good[:i] + good[i + (1 if opt.startswith("-mframe-pointer") else 2):])
         for line in broken:
             assert not check(p, "-O2", (), line)[0], (name, line)
     p = PROFILES["x86_64"]

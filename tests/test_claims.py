@@ -32,6 +32,9 @@ def test_mistyped_markers_fail(tmp_path):
     assert _check(tmp_path, "<!-- c:key-->1<!--/c-->", {"key": 1})
     assert _check(tmp_path, "<!--C:key-->1<!--/c-->", {"key": 1})
     assert _check(tmp_path, "1<!--/c-->", {})
+    # each mistyped part alone, so that the rule of the other part cannot make it fail
+    for text in ("<!--C:key-->1", "<!-- c:key-->1", "1<!-- /c -->", "1<!--/C-->"):
+        assert _check(tmp_path, text, {"key": 1}), text
 
 
 def test_value_shown_as_code(tmp_path):
