@@ -73,7 +73,7 @@ def evaluate(expectations, index):
             d3 = Counter(r.get("d3") for r in cells)
             parts.append("D3 " + ", ".join(f"{word} in {count} of {n}" for word, count in sorted(d3.items())))
             ok = ok and d3.get(e["d3"], 0) == n
-        if e.get("d2_conditional_branch_present"):
+        if e.get("d2_conditional_branch_present") and cells:
             listed = [len(_cond_branches(r.get("d2_candidates", []))) for r in cells]
             unrun = [len(_cond_branches(r.get("d2_not_executed", []))) for r in cells]
             parts.append(f"D2 lists {min(listed)} to {max(listed)} conditional branches per cell, "
@@ -224,6 +224,10 @@ def fallback_cells(cases, name):
                                        for f in r.get("globalisel_fallback_functions") or []))
 
 
+# the -mllvm option that clang 15.0.6 adds to every compiler invocation by itself
+BENIGN_MLLVM = "-treat-scalable-fixed-error-as-warning"
+
+
 def log_values(records):
     """Facts that hold over the cells of all three logs: their number, the fewest and the
     most D1 runs of a cell, the harness versions that logged them, and the cells with an instruction set
@@ -231,10 +235,16 @@ def log_values(records):
     (of the first five failing runs) name a changed input buffer, those in which D2 left a
     code byte undecoded, the function under test or a function that it reaches fell back
     from GlobalISel, D2 lists a blx, or the flags hold -mcmse (the Armv8-M Security
-    Extension)."""
+    Extension), and the cells whose compiler invocation holds BENIGN_MLLVM after -mllvm, all
+    of them and those of a compiler other than clang 15.0.6."""
     def mnemonics(r):
         return [c.split()[1] for c in r.get("d2_candidates") or [] if len(c.split()) > 1]
+
+    def mllvm(r):
+        cc1 = r.get("cc1_codegen") or []
+        return [cc1[i + 1] for i, a in enumerate(cc1) if a == "-mllvm" and i + 1 < len(cc1)]
     runs = [r["d1_runs"] for r in records if r.get("d1_runs")]
+    benign = [r for r in records if BENIGN_MLLVM in mllvm(r)]
     return {
         "logs_cells": len(records),
         "runs_min": min(runs) if runs else "n/a",
@@ -247,6 +257,8 @@ def log_values(records):
         "logs_fallback_reached_cells": sum(1 for r in records if r.get("globalisel_fallback")),
         "logs_blx_cells": sum(1 for r in records if any(m.startswith("blx") for m in mnemonics(r))),
         "logs_cmse_cells": sum(1 for r in records if "-mcmse" in (r.get("flags") or [])),
+        "logs_benign_option_cells": len(benign),
+        "logs_benign_option_other_cells": sum(1 for r in benign if r.get("compiler") != "llvm-15.0.6"),
     }
 
 
@@ -536,16 +548,17 @@ def _markdown(rows, v, index, matrix, cases):
                 for code in (PRE, POST) for g in ([], ["-fglobal-isel"])]
         out.append(f"| `{lv}` | " + " | ".join(cols) + " |")
 
-    out += ["", "## Extension to the microcontroller profiles, before the fix", "",
-            "Each entry gives the optimisation levels at which D1 reports a violation.", "",
-            "| Profile | " + " | ".join(COMPILER_LABEL[c] for c in matrix["compilers"]) + " |",
-            "|---|" + "---|" * len(matrix["compilers"])]
-    for p in matrix["profiles"]:
-        cols = []
-        for c in matrix["compilers"]:
-            bad = [lv for lv in matrix["levels"] if (index.get(_key(PRE, p, c, [lv])) or {}).get("d1") == "violation"]
-            cols.append(" ".join(f"`{lv}`" for lv in bad) if bad else "none")
-        out.append(f"| {PROFILE_LABEL[p]} | " + " | ".join(cols) + " |")
+    for code, title in ((PRE, "before the fix"), (POST, "after the fix")):
+        out += ["", f"## Extension to the microcontroller profiles, {title}", "",
+                "Each entry gives the optimisation levels at which D1 reports a violation.", "",
+                "| Profile | " + " | ".join(COMPILER_LABEL[c] for c in matrix["compilers"]) + " |",
+                "|---|" + "---|" * len(matrix["compilers"])]
+        for p in matrix["profiles"]:
+            cols = []
+            for c in matrix["compilers"]:
+                bad = [lv for lv in matrix["levels"] if (index.get(_key(code, p, c, [lv])) or {}).get("d1") == "violation"]
+                cols.append(" ".join(f"`{lv}`" for lv in bad) if bad else "none")
+            out.append(f"| {PROFILE_LABEL[p]} | " + " | ".join(cols) + " |")
     out += ["", f"After the fix, D1 reports {v['rq1_postfix_violations']} violations in "
                 f"{v['rq1_postfix_cells']} cells over all targets.", "",
             f"The Tier A function `{MIRROR}`, which mirrors the pre-fix loop, gives the same D1 verdict as the "

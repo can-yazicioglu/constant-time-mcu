@@ -35,7 +35,7 @@ def test_citation_file_keys_are_not_prose(tmp_path):
 
 
 def test_reports_problems_in_every_kind_of_file_that_it_reads(tmp_path):
-    # comments of assembly (/* */, @ and #), C (// as well), shell scripts (also after code),
+    # comments of assembly (/* */, //, @ and #), C (// as well), shell scripts (also after code),
     # Makefiles, YAML (.yml and .yaml), TOML, .cfg and .gitignore files, C headers, linker
     # scripts and the lock file, the three comment keys of JSON, Python comments and the
     # docstrings of modules, classes and async functions, plain text and LICENSE, besides the
@@ -48,7 +48,7 @@ def test_reports_problems_in_every_kind_of_file_that_it_reads(tmp_path):
                           ("m.json", '{"note": "one; two"}\n'), ("n.json", '{"description": "one; two"}\n'),
                           ("o.sh", "echo a  # one; two\n"), ("LICENSE", "one; two\n"),
                           ("p.ld", "/* one; two */\nSECTIONS { . = 0x10000; }\n"), ("q.lock", "# one; two\npkg==1.0\n"),
-                          ("y.c", "int x; // one; two\n"), ("z.s", "    nop  # one; two\n"),
+                          ("y.c", "int x; // one; two\n"), ("z.s", "    nop  # one; two\n"), ("x.s", "    nop  // one; two\n"),
                           ("ka.py", 'class A:\n    """A class; one."""\n'), ("kb.py", 'async def f():\n    """Do it; now."""\n'),
                           (".gitignore", "# one; two\nbuild/\n"), ("t.yaml", "# one; two\nkey: value\n"),
                           ("u.toml", "# one; two\nkey = 1\n"), ("v.cfg", "# one; two\n[section]\n")):

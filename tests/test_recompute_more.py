@@ -61,6 +61,8 @@ def test_branch_presence():
     assert status(full(d1="clean", cands=["0x10 call 0x40 [call]"]), exp) == "differs"
     # every listed branch runs, like the pointer tests at the entry: not the case of S5
     assert status(full(d1="clean"), exp) == "differs"
+    # so do missing cells, also when every cell is missing
+    assert status(full(d1="clean", unrun=unrun)[1:], exp) == "differs" and status([], exp) == "differs"
     # one cell without an unexecuted branch is enough to differ
     mixed = full(d1="clean", unrun=unrun)
     mixed[2]["d2_not_executed"] = []
@@ -224,6 +226,41 @@ def test_rq3_share_that_the_barriers_remove(tmp_path):
     assert v["rq3_barrier_removed_pct"] == "50%"
 
 
+def test_rq3_largest_increase_and_its_function(tmp_path):
+    # the largest increase in code size and in executed instructions on a profile and the
+    # function of that cell: on the Cortex-M0+ f has the largest size and g the largest
+    # instruction count, neither in the last cell, and the Cortex-M4 has larger increases
+    a = "asm_barrier"
+    table = {("f", "m0plus", "-O1"): ({}, {a: {"code_size_object": 15, "insns_max": 22}}),
+             ("g", "m0plus", "-O1"): ({}, {a: {"code_size_object": 12, "insns_max": 31}}),
+             ("h", "m0plus", "-O1"): ({}, {a: {"code_size_object": 11, "insns_max": 21}}),
+             ("h", "m4", "-O1"): ({}, {a: {"code_size_object": 40, "insns_max": 80}})}
+    v = _rq3(tmp_path, ["f", "g", "h"], ["m0plus", "m4"], ["-O1"], [a], table)
+    keys = ("size_max", "size_max_function", "insns_max", "insns_max_function")
+    assert [v[f"rq3_{k}_{a}_m0plus"] for k in keys] == ["+50.0%", "f", "+55.0%", "g"]
+    assert [v[f"rq3_{k}_{a}_m4"] for k in keys] == ["+300.0%", "h", "+300.0%", "h"]
+
+
+def test_primer_values_come_from_the_one_cell_of_the_example():
+    # the primer quotes the plain cell of ct_sel_and_or with clang 23.1.7 at -O2 on each
+    # profile. Cells that differ from it in one field each come after it with values of
+    # their own, so that a condition left out takes their values
+    def cell(profile, n, **kw):
+        return dict({"function": "ct_sel_and_or", "compiler": "llvm-23.1.7", "level": "-O2", "variant": "plain",
+                     "profile": profile, "d1": "violation", "insns_min": n, "insns_max": n + 1,
+                     "d1_divergence": {"branch_addr": 0x10000 + n, "next_addrs": [0x20000 + n, 0x30000 + n]}}, **kw)
+    target = [cell("m0plus", 4), cell("m4", 5, d1="clean", insns_max=5, d1_divergence=None), cell("rv32imc", 6)]
+    others = []
+    for i, change in enumerate(({"function": "ct_sel_xor"}, {"compiler": "llvm-15.0.6"}, {"level": "-O3"},
+                                {"variant": "asm_barrier"}, {"extra": ["-fno-vectorize"]})):
+        others += [cell(p, 100 + 10 * i + j, **change) for j, p in enumerate(("m0plus", "m4", "rv32imc"))]
+    assert rm.primer_values(target + others) == {
+        "primer_d1_m0plus": "violation", "primer_branch_m0plus": "0x10004", "primer_next_m0plus": "0x20004 and 0x30004",
+        "primer_insns_m0plus": "4 or 5", "primer_d1_m4": "clean", "primer_insns_m4": "5",
+        "primer_d1_rv32imc": "violation", "primer_branch_rv32imc": "0x10006", "primer_next_rv32imc": "0x20006 and 0x30006",
+        "primer_insns_rv32imc": "6 or 7"}
+
+
 def groups(*kinds):
     """The cells of each kind 2**i times, i its place in the list, so that every set of kinds
     gives a count of its own: a key that reads another field than its own then gives another
@@ -233,11 +270,14 @@ def groups(*kinds):
 
 def test_facts_over_all_logs():
     plain = {"harness": "0.8.0", "isa_problems": [], "globalisel_fallback": False, "flags": ["-O2", "-mcpu=cortex-m33"],
-             "d2_candidates": ["0x10 bl 0x40 [call]", "0x14 bx r3 [indirect]"], "d1_runs": 30}
+             "d2_candidates": ["0x10 bl 0x40 [call]", "0x14 bx r3 [indirect]"], "d1_runs": 30,
+             "compiler": "llvm-17.0.6", "cc1_codegen": ["-cc1", "-mllvm", "-x"]}
+    benign = ["-cc1", "-mllvm", "-treat-scalable-fixed-error-as-warning"]
     assert rm.log_values([plain]) == {"logs_cells": 1, "runs_min": 30, "runs_max": 30, "logs_harness": "0.8.0",
                                       "logs_isa_problem_cells": 0, "logs_wrong_output_cells": 0,
                                       "logs_input_changed_cells": 0, "logs_undecoded_cells": 0,
-                                      "logs_fallback_reached_cells": 0, "logs_blx_cells": 0, "logs_cmse_cells": 0}
+                                      "logs_fallback_reached_cells": 0, "logs_blx_cells": 0, "logs_cmse_cells": 0,
+                                      "logs_benign_option_cells": 0, "logs_benign_option_other_cells": 0}
     records = groups(dict(plain, d1_runs=54),                                    # 1 cell
                      dict(plain, isa_problems=["g: D2 decoded 4 of 8 code bytes"]), # 2 cells
                      dict(plain, isa_problems=["mul is not in RV32IMC", "divu is not in RV32IMC"]),  # 4
@@ -248,11 +288,15 @@ def test_facts_over_all_logs():
                      dict(plain, d2_candidates=["0x10 blxne sb [cond_branch]"]),  # 128
                      dict(plain, globalisel_fallback=True),                       # 256
                      dict(plain, flags=["-O2", "-mcmse"]),                        # 512
-                     dict(plain, harness="0.7.0", d1_runs=27))                    # 1024
-    assert rm.log_values(records) == {"logs_cells": 2047, "runs_min": 27, "runs_max": 54, "logs_harness": "0.7.0, 0.8.0",
+                     dict(plain, harness="0.7.0", d1_runs=27),                    # 1024
+                     dict(plain, compiler="llvm-15.0.6", cc1_codegen=benign),     # 2048
+                     dict(plain, cc1_codegen=benign),                             # 4096, another compiler
+                     dict(plain, compiler="llvm-15.0.6", cc1_codegen=benign[::2]))  # 8192, not after -mllvm
+    assert rm.log_values(records) == {"logs_cells": 16383, "runs_min": 27, "runs_max": 54, "logs_harness": "0.7.0, 0.8.0",
                                       "logs_isa_problem_cells": 2 + 4, "logs_wrong_output_cells": 8 + 16 + 32,
                                       "logs_input_changed_cells": 8, "logs_undecoded_cells": 2,
-                                      "logs_fallback_reached_cells": 256, "logs_blx_cells": 128, "logs_cmse_cells": 512}
+                                      "logs_fallback_reached_cells": 256, "logs_blx_cells": 128, "logs_cmse_cells": 512,
+                                      "logs_benign_option_cells": 2048 + 4096, "logs_benign_option_other_cells": 4096}
 
 
 def test_fallback_cells_name_the_function():

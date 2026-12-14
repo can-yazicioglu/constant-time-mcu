@@ -75,3 +75,24 @@ def test_rq2_compilers_that_affect_the_most_and_the_fewest_functions():
     assert (v[f"rq2_most_{p0}"], v[f"rq2_fewest_{p0}"]) == (label[c[1]], label[c[0]])
     assert (v[f"rq2_most_{p1}"], v[f"rq2_fewest_{p1}"]) == (f"{label[c[0]]} and {label[c[1]]}",
                                                             f"{label[c[2]]} and {label[c[3]]}")
+
+
+def test_rq2_rows_follow_the_compiler_order_and_never_means_no_profile():
+    # a row gives the violating levels of a function on a profile per compiler, in the order
+    # of the tables, clang 15.0.6, 17.0.6, 18.1.3 and 23.1.7, written out here. A function
+    # counts as never branching only when no profile has a violating level, the Cortex-M4
+    # and the Cortex-M33 included
+    from collections import defaultdict
+    m = rc.MATRIX["rq2"]
+    order = ["llvm-15.0.6", "llvm-17.0.6", "ubuntu-clang-18.1.3", "llvm-23.1.7"]
+    assert sorted(m["compilers"]) == sorted(order)
+    f = m["functions"]
+    grid = defaultdict(int)
+    for i, comp in enumerate(order):
+        grid[(f[0], "m0plus", comp)] = i + 1
+    grid[(f[1], "m4", order[2])] = 1
+    grid[(f[2], "m33", order[0])] = 2
+    v = rc.claims_rq2({"cells": 0, "violations": 0, "invalid": [], "inconsistent": [], "grid": grid})
+    assert [v[f"rq2_row_{f[0]}_m0plus"], v[f"rq2_row_{f[1]}_m4"], v[f"rq2_row_{f[2]}_m33"]] == ["1 2 3 4", "0 0 1 0", "2 0 0 0"]
+    assert [v[f"rq2_any_{fn}"] for fn in f[:4]] == [1, 1, 1, 0]
+    assert (v["rq2_functions_never"], v["rq2_functions_some"]) == (len(f) - 3, 3)

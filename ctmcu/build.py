@@ -136,8 +136,11 @@ class Image:
 
 
 def mapping_kind(name):
-    """The kind of an Arm or AArch64 mapping symbol ($d, $t, $a or $x, also with a suffix
-    such as $d.1), or None for any other name."""
+    """The kind of a mapping symbol, or None for any other name: the Arm and AArch64 $d, $t,
+    $a and $x, also with a suffix such as $d.1, and the RISC-V $x that names the instruction
+    set, such as $xrv32i2p1_m2p0, which clang 23.1.7 writes at each function."""
+    if name.startswith("$xrv"):
+        return "x"
     return name[1] if name[:2] in ("$d", "$t", "$a", "$x") and (len(name) == 2 or name[2] == ".") else None
 
 

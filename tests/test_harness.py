@@ -2,7 +2,8 @@
 tail calls and its classification of every kind of branch, also calls through any register,
 the classification of the whole text after an instruction that Capstone cannot decode, the
 D1 and D2 consistency rule, the output check of input, output and in-out buffers, the error
-of a run that does not return, the order in which `cell.run` merges D3 and judges a cell,
+of a run that does not return, D1 and D3 using every run, the pairs of control and profile
+that the control self-tests run, the order in which `cell.run` merges D3 and judges a cell,
 the fixed tool paths, the environment of the build, check and version runs, of the
 disassembler and of Valgrind, the variants that only the Tier A functions have, the command line of `scripts/ctm.py disasm` (the options it takes, the
 error of a failed build, a missing compiler or missing sources), the planted faults that
@@ -274,6 +275,83 @@ def test_a_cell_with_faulting_runs_is_a_d1_error(monkeypatch):
         assert (record["d1"], bool(record["d1_errors"])) == (verdict, fault), fault
 
 
+def test_d1_uses_every_run(monkeypatch):
+    # D1 gives each run its own inputs, checks the outputs of every run and compares the
+    # trace of every run with that of run 0: a trace or an output that differs only in the
+    # last run makes a violation between run 0 and that run, or a wrong output of that run
+    fn = BY_NAME["ct_eq"]
+    code = bytes.fromhex("7047")
+    image = build.Image(Path("t.elf"), [(0x10000, code, len(code))], {fn.name: build.Symbol(fn.name, 0x10000, 2, "STT_FUNC")},
+                        0x10000, code, [])
+    runs = inputs.generate(fn)
+    seen, compared = [], []
+
+    def run(profile, image, entry, args, buffers, it_blocks, collect_trace=True):
+        seen.append(list(args))
+        return 0, {}, [0x10000, 0x10002] if late_trace and len(seen) == len(runs) else [0x10000]
+
+    def compare(fn_, expected, ret, outs, inputs_):
+        compared.append(1)
+        return ["wrong return value"] if late_output and len(compared) == len(runs) else []
+    monkeypatch.setattr(cell.emulate, "run", run)
+    monkeypatch.setattr(cell, "_compare", compare)
+    assert len(runs) > 4
+    for late_trace, late_output in ((False, False), (True, False), (False, True)):
+        seen.clear()
+        compared.clear()
+        record = cell.evaluate({"function": fn.name, "profile": "m4"}, image, {})
+        assert seen == [list(cell._args_and_buffers(fn, v)[0]) for v in runs]
+        assert record["d1"] == ("violation" if late_trace else "clean")
+        assert (record["d1_divergence"] or {}).get("run_pair") == ([0, len(runs) - 1] if late_trace else None)
+        assert record["output_mismatches"] == ([f"run {len(runs) - 1}: wrong return value"] if late_output else [])
+        assert (record["outputs_checked"], record["d1_runs"]) == (len(runs), len(runs))
+
+
+def test_d3_runs_every_input_and_checks_every_output(monkeypatch, tmp_path):
+    # the D3 driver holds the inputs of every run and loops over all of them, and an output
+    # that is missing or wrong only in the last runs counts as wrong
+    import types
+    from ctmcu import native
+    fn = BY_NAME["ct_eq"]
+    runs = inputs.generate(fn)
+    right = [f"ret {fn.reference(v)['ret'] & 0xFFFFFFFF}" for v in runs]
+
+    def run(cmd, **kw):
+        if cmd[0] == native.DRIVER_CC:
+            return types.SimpleNamespace(returncode=0, stdout="", stderr="")
+        return types.SimpleNamespace(returncode=0, stdout="\n".join(stdout) + "\n", stderr="")
+    monkeypatch.setattr(native.subprocess, "run", run)
+    monkeypatch.setattr(native, "valgrind_version", lambda: native._tool("memcheck")["version"])
+    monkeypatch.setattr(native, "_xml", lambda path: ([], ["--tool=memcheck", "-q", "--error-exitcode=99", "--xml=yes",
+                                                           f"--xml-file={path}"], False))
+    assert len(runs) > 4
+    for stdout, wrong in ((right, 0), (right[:-1] + ["ret 7"], 1), (right[:4], len(runs) - 4)):
+        r = native.run_d3(fn, [], tmp_path)
+        assert (r["d3"], r["d3_output_mismatches"], r["d3_runs"]) == ("clean", wrong, len(runs))
+    src = (tmp_path / f"d3_{fn.name}.c").read_text()
+    assert f"for (int k = 0; k < {len(runs)}; k++)" in src
+    for p in fn.params:
+        values = ", ".join(str(int(v[p.name])) for v in runs)
+        assert f"in_{p.name}[{len(runs)}] = {{{values}}};" in src
+
+
+def test_the_control_self_tests_run_each_control_on_its_profiles(monkeypatch):
+    # the pairs of control and profile, written out here rather than read from
+    # config/expected_controls.json: the three general controls on all six profiles, the two
+    # IT controls on the Cortex-M4 and the Cortex-M33, and the three x86-64 controls, which
+    # controls_d3 runs under Valgrind with the general ones
+    from ctmcu import selftest
+    general = ("ctl_secret_branch", "ctl_branchless_select", "ctl_public_branch")
+    pairs = [(c, p) for c in general for p in ("m0plus", "m4", "m33", "rv32imc", "rv64", "x86_64")]
+    pairs += [(c, p) for c in ("ctl_it_select", "ctl_it_return") for p in ("m4", "m33")]
+    pairs += [(c, "x86_64") for c in ("ctl_cmov_select", "ctl_secret_indirect_jump", "ctl_secret_load")]
+    ran = []
+    monkeypatch.setattr(selftest.cell, "run", lambda spec: ran.append((spec["function"], spec["profile"])) or {})
+    selftest._run_controls()
+    assert len(pairs) == 25 and sorted(ran) == sorted(pairs)
+    assert sorted(selftest._controls_for("x86_64")) == sorted(c for c, p in pairs if p == "x86_64")
+
+
 def test_a_case_cell_is_checked_over_all_its_files(monkeypatch, tmp_path):
     # the Kyber case compiles seven files, and its cell counts as checked only when the real
     # invocation of every one of them passes, with the problems of all of them: no file
@@ -295,9 +373,11 @@ def test_a_case_cell_is_checked_over_all_its_files(monkeypatch, tmp_path):
 
 
 def test_mapping_symbols_with_and_without_a_suffix():
-    # clang writes the Arm mapping symbols as $d or as $d.1 and so on, and both mark data
-    assert [build.mapping_kind(n) for n in ("$d", "$d.1", "$t", "$t.12", "$a", "$x.3")] == ["d", "d", "t", "t", "a", "x"]
-    assert [build.mapping_kind(n) for n in ("$data", "$dx", "d", "f", "$e")] == [None] * 5
+    # clang writes the Arm mapping symbols as $d or as $d.1 and so on, and both mark data.
+    # On RISC-V clang 23.1.7 writes $x with the instruction set, which marks code
+    names = ("$d", "$d.1", "$t", "$t.12", "$a", "$x.3", "$xrv32i2p1_m2p0_c2p0_zmmul1p0_zca1p0", "$xrv64i2p1_m2p0")
+    assert [build.mapping_kind(n) for n in names] == ["d", "d", "t", "t", "a", "x", "x", "x"]
+    assert [build.mapping_kind(n) for n in ("$data", "$dx", "d", "f", "$e", "$xyz")] == [None] * 6
 
 
 def test_the_control_self_tests_fail_on_the_clauses_that_no_planted_fault_reaches(monkeypatch):

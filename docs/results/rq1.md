@@ -79,6 +79,17 @@ Each entry gives the optimisation levels at which D1 reports a violation.
 | Cortex-M33 | none | none | none | none |
 | RV32IMC | `-O2` `-O3` | none | none | none |
 
+## Extension to the microcontroller profiles, after the fix
+
+Each entry gives the optimisation levels at which D1 reports a violation.
+
+| Profile | clang 15.0.6 | clang 17.0.6 | clang 18.1.3 (Ubuntu) | clang 23.1.7 |
+|---|---|---|---|---|
+| Cortex-M0+ | none | none | none | none |
+| Cortex-M4 | none | none | none | none |
+| Cortex-M33 | none | none | none | none |
+| RV32IMC | none | none | none | none |
+
 After the fix, D1 reports 0 violations in 126 cells over all targets.
 
 The Tier A function `ct_frommsg_bits`, which mirrors the pre-fix loop, gives the same D1 verdict as the real pre-fix code in 80 of 80 microcontroller cells.
