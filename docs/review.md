@@ -693,3 +693,7 @@ Round 28 read the statements and the code of a763956. It reported no wrong verdi
 
 No change of this round alters a cell: the harness version stays 0.10.0, as the stricter check of R28-7 gives the same result for every cell of the logs (all <!--c:logs_cells-->5636<!--/c--> cells), and the gates run every matrix again and compare every field with the logs. The self-tests are still 16, the planted faults 34, and the unit tests are now 225.
 
+## After round 28 (14 Dec 2026)
+
+A last check of the rules of this repository against its files, after the rounds, found five sentences of the README that claims.md did not state: that the compilers are the LLVM release binaries of three versions and the clang 18.1.3 of Ubuntu 24.04, that the system libraries of the D3 driver are not pinned, that D3 runs on x86-64 only, that D1 corrects the skipped IT-block instructions of Unicorn and D2 checks the ARMv6-M instruction set, and that docs/primer.md explains all three detectors. Rows 40, 42, 44, 45 and 56 now state them. Only claims.md and this record changed, and no cell, number or verdict.
+
