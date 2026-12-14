@@ -22,7 +22,7 @@ Commit before this run: f905691.
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 2, 2026-12-10 23:27 UTC, PASS
-Commit before this run: 7dcc2af.
+Commit before this run: 6b60ed9.
 
 - PASS `g2_matrix_complete_and_valid`: 1360 cells, invalid 0, recompute: recompute: PASS (48 values, 2 files)
 - PASS `g2_d1_d2_consistent`: inconsistent cells: 0
@@ -35,7 +35,7 @@ Commit before this run: 7dcc2af.
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 3, 2026-12-10 23:47 UTC, PASS
-Commit before this run: 9639360.
+Commit before this run: b285e2a.
 
 - PASS `g3_cases_complete_and_valid`: 252 of 252 cells, invalid or with wrong outputs: 0
 - PASS `g3_consistent_and_real_flags`: D1 and D2 inconsistent: 0, unexpected cc1 options: 0, ISA problems: 0, GlobalISel fallbacks: 0
@@ -55,7 +55,7 @@ Commit before this run: 9639360.
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 4, 2026-12-11 00:05 UTC, PASS
-Commit before this run: c569c84.
+Commit before this run: 7980a40.
 
 - PASS `g4_protections_complete_and_valid`: 3200 of 3200 cells, invalid, inconsistent or with unexpected flags: 0
 - PASS `g4_functions_are_the_breaking_ones`: RQ2 functions with a violation: 10, RQ3 functions: 10
@@ -112,7 +112,7 @@ Commit before this run: 5b69356.
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 0, 2026-12-11 01:54 UTC, PASS
-Commit before this run: d683889. The working tree matched that commit.
+Commit before this run: 78434b9. The working tree matched that commit.
 
 - PASS `g0_sources_marked`: 12 sources, unmarked: none
 - PASS `g0_background`: missing: none
@@ -122,7 +122,7 @@ Commit before this run: d683889. The working tree matched that commit.
 - PASS `g0_prose`: prose check: PASS (0 problems)
 
 ## Gate 1, 2026-12-11 01:56 UTC, PASS
-Commit before this run: d683889. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: 78434b9. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g1_selftest`: 12 checks, failing: none
 - PASS `g1_planted_faults`: 17 faults, each failing its predicted check: all caught
@@ -131,7 +131,7 @@ Commit before this run: d683889. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 2, 2026-12-11 01:58 UTC, PASS
-Commit before this run: d683889. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: 78434b9. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g2_matrix_complete_and_valid`: 1360 cells, invalid 0, recompute: recompute: PASS (339 values, 4 files)
 - PASS `g2_d1_d2_consistent`: inconsistent cells: 0
@@ -144,7 +144,7 @@ Commit before this run: d683889. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 3, 2026-12-11 02:01 UTC, PASS
-Commit before this run: d683889. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: 78434b9. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g3_cases_complete_and_valid`: 276 of 276 cells, invalid or with wrong outputs: 0
 - PASS `g3_consistent_and_real_flags`: D1 and D2 inconsistent: 0, unexpected cc1 options: 0, ISA problems: 0, function under test built by the GlobalISel fallback: 0, cells where only other functions fell back: 10
@@ -164,7 +164,7 @@ Commit before this run: d683889. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 4, 2026-12-11 02:11 UTC, PASS
-Commit before this run: d683889. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: 78434b9. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g4_protections_complete_and_valid`: 3200 of 3200 cells, invalid, inconsistent or with unexpected flags: 0
 - PASS `g4_functions_are_the_breaking_ones`: RQ2 functions with a violation: 10, RQ3 functions: 10
@@ -191,7 +191,7 @@ Commit before this run: d683889. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 6, 2026-12-11 02:12 UTC, PASS
-Commit before this run: d683889. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: 78434b9. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g6_docs_present`: missing: none
 - PASS `g6_readme_structure`: missing: none
@@ -205,7 +205,7 @@ Commit before this run: d683889. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 0, 2026-12-11 03:17 UTC, PASS
-Commit before this run: 328b0d9. The working tree matched that commit.
+Commit before this run: 447df2b. The working tree matched that commit.
 
 - PASS `g0_sources_marked`: 14 sources, unmarked: none
 - PASS `g0_background`: missing: none
@@ -215,7 +215,7 @@ Commit before this run: 328b0d9. The working tree matched that commit.
 - PASS `g0_prose`: prose check: PASS (0 problems)
 
 ## Gate 1, 2026-12-11 03:18 UTC, PASS
-Commit before this run: 328b0d9. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: 447df2b. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g1_selftest`: 13 checks, failing: none
 - PASS `g1_planted_faults`: 18 faults, each failing its predicted check: all caught
@@ -224,7 +224,7 @@ Commit before this run: 328b0d9. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 2, 2026-12-11 03:20 UTC, PASS
-Commit before this run: 328b0d9. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: 447df2b. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g2_matrix_complete_and_valid`: 1360 cells, invalid 0, from an older harness 0, recompute: recompute: PASS (463 values, 4 files)
 - PASS `g2_d1_d2_consistent`: inconsistent cells: 0
@@ -237,7 +237,7 @@ Commit before this run: 328b0d9. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 3, 2026-12-11 03:23 UTC, PASS
-Commit before this run: 328b0d9. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: 447df2b. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g3_cases_complete_and_valid`: 276 of 276 cells, invalid or with wrong outputs: 0, from an older harness: 0
 - PASS `g3_consistent_and_real_flags`: D1 and D2 inconsistent: 0, unexpected cc1 options: 0, ISA problems: 0, function under test built by the GlobalISel fallback: 0, cells where only other functions fell back: 10
@@ -257,7 +257,7 @@ Commit before this run: 328b0d9. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 4, 2026-12-11 03:34 UTC, PASS
-Commit before this run: 328b0d9. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: 447df2b. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g4_protections_complete_and_valid`: 4000 of 4000 cells, invalid, inconsistent or with unexpected flags: 0, from an older harness: 0
 - PASS `g4_functions_are_the_breaking_ones`: RQ2 functions with a violation: 10, RQ3 functions: 10
@@ -284,7 +284,7 @@ Commit before this run: 328b0d9. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 6, 2026-12-11 03:35 UTC, PASS
-Commit before this run: 328b0d9. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: 447df2b. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g6_docs_present`: missing: none
 - PASS `g6_readme_structure`: missing: none
@@ -298,7 +298,7 @@ Commit before this run: 328b0d9. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 0, 2026-12-11 03:41 UTC, PASS
-Commit before this run: c7cdb68. The working tree matched that commit.
+Commit before this run: 078a02d. The working tree matched that commit.
 
 - PASS `g0_sources_marked`: 14 sources, unmarked: none
 - PASS `g0_background`: missing: none
@@ -308,7 +308,7 @@ Commit before this run: c7cdb68. The working tree matched that commit.
 - PASS `g0_prose`: prose check: PASS (0 problems)
 
 ## Gate 0, 2026-12-11 03:42 UTC, PASS
-Commit before this run: 14f6b1a. The working tree matched that commit.
+Commit before this run: 3f63281. The working tree matched that commit.
 
 - PASS `g0_sources_marked`: 14 sources, unmarked: none
 - PASS `g0_background`: missing: none
@@ -318,7 +318,7 @@ Commit before this run: 14f6b1a. The working tree matched that commit.
 - PASS `g0_prose`: prose check: PASS (0 problems)
 
 ## Gate 0, 2026-12-11 04:22 UTC, PASS
-Commit before this run: 363888f. The working tree matched that commit.
+Commit before this run: f48da6e. The working tree matched that commit.
 
 - PASS `g0_sources_marked`: 15 sources, unmarked: none
 - PASS `g0_background`: missing: none
@@ -328,7 +328,7 @@ Commit before this run: 363888f. The working tree matched that commit.
 - PASS `g0_prose`: prose check: PASS (0 problems)
 
 ## Gate 1, 2026-12-11 04:23 UTC, PASS
-Commit before this run: 363888f. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: f48da6e. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g1_selftest`: 14 checks, failing: none
 - PASS `g1_planted_faults`: 19 faults, each failing its predicted check: all caught
@@ -337,7 +337,7 @@ Commit before this run: 363888f. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 2, 2026-12-11 04:25 UTC, PASS
-Commit before this run: 363888f. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: f48da6e. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g2_matrix_complete_and_valid`: 1360 cells, invalid 0, from an older harness 0, recompute: recompute: PASS (463 values, 4 files)
 - PASS `g2_d1_d2_consistent`: inconsistent cells: 0
@@ -350,7 +350,7 @@ Commit before this run: 363888f. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 3, 2026-12-11 04:29 UTC, PASS
-Commit before this run: 363888f. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: f48da6e. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g3_cases_complete_and_valid`: 276 of 276 cells, invalid or with wrong outputs: 0, from an older harness: 0
 - PASS `g3_consistent_and_real_flags`: D1 and D2 inconsistent: 0, unexpected cc1 options: 0, ISA problems: 0, function under test built by the GlobalISel fallback: 0, cells where only other functions fell back: 10
@@ -370,7 +370,7 @@ Commit before this run: 363888f. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 4, 2026-12-11 04:39 UTC, PASS
-Commit before this run: 363888f. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: f48da6e. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g4_protections_complete_and_valid`: 4000 of 4000 cells, invalid, inconsistent or with unexpected flags: 0, from an older harness: 0
 - PASS `g4_functions_are_the_breaking_ones`: RQ2 functions with a violation: 10, RQ3 functions: 10
@@ -397,7 +397,7 @@ Commit before this run: 363888f. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 6, 2026-12-11 04:40 UTC, PASS
-Commit before this run: 363888f. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: f48da6e. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g6_docs_present`: missing: none
 - PASS `g6_readme_structure`: missing: none
@@ -411,7 +411,7 @@ Commit before this run: 363888f. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 0, 2026-12-11 05:30 UTC, PASS
-Commit before this run: 9c90344. The working tree matched that commit.
+Commit before this run: d1d6ff0. The working tree matched that commit.
 
 - PASS `g0_sources_marked`: 16 sources, unmarked: none
 - PASS `g0_background`: missing: none
@@ -421,7 +421,7 @@ Commit before this run: 9c90344. The working tree matched that commit.
 - PASS `g0_prose`: prose check: PASS (0 problems)
 
 ## Gate 1, 2026-12-11 05:31 UTC, PASS
-Commit before this run: 9c90344. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: d1d6ff0. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g1_selftest`: 14 checks, failing: none
 - PASS `g1_planted_faults`: 20 faults, each failing its predicted check: all caught
@@ -430,7 +430,7 @@ Commit before this run: 9c90344. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 2, 2026-12-11 05:34 UTC, PASS
-Commit before this run: 9c90344. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: d1d6ff0. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g2_matrix_complete_and_valid`: 1360 cells, invalid 0, from an older harness 0, recompute: recompute: PASS (466 values, 4 files)
 - PASS `g2_d1_d2_consistent`: inconsistent cells: 0
@@ -443,7 +443,7 @@ Commit before this run: 9c90344. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 3, 2026-12-11 05:37 UTC, PASS
-Commit before this run: 9c90344. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: d1d6ff0. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g3_cases_complete_and_valid`: 276 of 276 cells, invalid or with wrong outputs: 0, from an older harness: 0
 - PASS `g3_consistent_and_real_flags`: D1 and D2 inconsistent: 0, unexpected cc1 options: 0, ISA problems: 0, function under test built by the GlobalISel fallback: 0, cells where only other functions fell back: 10
@@ -463,7 +463,7 @@ Commit before this run: 9c90344. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 4, 2026-12-11 05:48 UTC, PASS
-Commit before this run: 9c90344. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: d1d6ff0. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g4_protections_complete_and_valid`: 4000 of 4000 cells, invalid, inconsistent or with unexpected flags: 0, from an older harness: 0
 - PASS `g4_functions_are_the_breaking_ones`: RQ2 functions with a violation: 10, RQ3 functions: 10
@@ -490,7 +490,7 @@ Commit before this run: 9c90344. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 6, 2026-12-11 05:49 UTC, FAIL
-Commit before this run: 9c90344. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: d1d6ff0. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g6_docs_present`: missing: none
 - PASS `g6_readme_structure`: missing: none
@@ -504,7 +504,7 @@ Commit before this run: 9c90344. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 6, 2026-12-11 05:51 UTC, PASS
-Commit before this run: 7bb3976. The working tree matched that commit.
+Commit before this run: 15f2900. The working tree matched that commit.
 
 - PASS `g6_docs_present`: missing: none
 - PASS `g6_readme_structure`: missing: none
@@ -518,7 +518,7 @@ Commit before this run: 7bb3976. The working tree matched that commit.
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 6, 2026-12-11 05:52 UTC, PASS
-Commit before this run: 2122f68. The working tree matched that commit.
+Commit before this run: 8d3782d. The working tree matched that commit.
 
 - PASS `g6_docs_present`: missing: none
 - PASS `g6_readme_structure`: missing: none
@@ -532,7 +532,7 @@ Commit before this run: 2122f68. The working tree matched that commit.
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 0, 2026-12-11 06:34 UTC, PASS
-Commit before this run: 204933f. The working tree matched that commit.
+Commit before this run: 60f8053. The working tree matched that commit.
 
 - PASS `g0_sources_marked`: 16 sources, unmarked: none
 - PASS `g0_background`: missing: none
@@ -542,7 +542,7 @@ Commit before this run: 204933f. The working tree matched that commit.
 - PASS `g0_prose`: prose check: PASS (0 problems)
 
 ## Gate 1, 2026-12-11 06:35 UTC, PASS
-Commit before this run: 204933f. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: 60f8053. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g1_selftest`: 16 of 16 checks, failing: none
 - PASS `g1_planted_faults`: 22 faults, each failing its predicted check: all caught
@@ -551,7 +551,7 @@ Commit before this run: 204933f. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 2, 2026-12-11 06:38 UTC, PASS
-Commit before this run: 204933f. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: 60f8053. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g2_matrix_complete_and_valid`: 1360 cells, invalid 0, from an older harness 0, recompute: recompute: PASS (469 values, 4 files)
 - PASS `g2_d1_d2_consistent`: inconsistent cells: 0
@@ -564,7 +564,7 @@ Commit before this run: 204933f. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 3, 2026-12-11 06:42 UTC, PASS
-Commit before this run: 204933f. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: 60f8053. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g3_cases_complete_and_valid`: 276 of 276 cells, invalid or with wrong outputs: 0, from an older harness: 0
 - PASS `g3_consistent_and_real_flags`: D1 and D2 inconsistent: 0, unexpected cc1 options: 0, ISA problems: 0, function under test built by the GlobalISel fallback: 0, cells where only other functions fell back: 10
@@ -584,7 +584,7 @@ Commit before this run: 204933f. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 4, 2026-12-11 06:54 UTC, PASS
-Commit before this run: 204933f. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: 60f8053. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g4_protections_complete_and_valid`: 4000 of 4000 cells, invalid, inconsistent or with unexpected flags: 0, from an older harness: 0
 - PASS `g4_functions_are_the_breaking_ones`: RQ2 functions with a violation: 10, RQ3 functions: 10
@@ -611,7 +611,7 @@ Commit before this run: 204933f. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 6, 2026-12-11 06:55 UTC, PASS
-Commit before this run: 204933f. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: 60f8053. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g6_docs_present`: missing: none
 - PASS `g6_readme_structure`: missing: none
@@ -625,7 +625,7 @@ Commit before this run: 204933f. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 0, 2026-12-11 07:37 UTC, PASS
-Commit before this run: dcfbc01. The working tree matched that commit.
+Commit before this run: b6666a2. The working tree matched that commit.
 
 - PASS `g0_sources_marked`: 16 sources, unmarked: none
 - PASS `g0_background`: missing: none
@@ -635,7 +635,7 @@ Commit before this run: dcfbc01. The working tree matched that commit.
 - PASS `g0_prose`: prose check: PASS (0 problems)
 
 ## Gate 1, 2026-12-11 07:39 UTC, PASS
-Commit before this run: dcfbc01. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: b6666a2. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g1_selftest`: 16 of 16 checks, failing: none
 - PASS `g1_planted_faults`: 24 faults, each failing its predicted check: all caught
@@ -644,7 +644,7 @@ Commit before this run: dcfbc01. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 2, 2026-12-11 07:41 UTC, PASS
-Commit before this run: dcfbc01. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: b6666a2. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g2_matrix_complete_and_valid`: 1360 cells, invalid 0, from an older harness 0, recompute: recompute: PASS (469 values, 4 files)
 - PASS `g2_d1_d2_consistent`: inconsistent cells: 0
@@ -657,7 +657,7 @@ Commit before this run: dcfbc01. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 3, 2026-12-11 07:45 UTC, PASS
-Commit before this run: dcfbc01. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: b6666a2. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g3_cases_complete_and_valid`: 276 of 276 cells, invalid or with wrong outputs: 0, from an older harness: 0
 - PASS `g3_consistent_and_real_flags`: D1 and D2 inconsistent: 0, unexpected cc1 options: 0, ISA problems: 0, function under test built by the GlobalISel fallback: 0, cells where only other functions fell back: 10
@@ -677,7 +677,7 @@ Commit before this run: dcfbc01. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 4, 2026-12-11 07:56 UTC, PASS
-Commit before this run: dcfbc01. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: b6666a2. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g4_protections_complete_and_valid`: 4000 of 4000 cells, invalid, inconsistent or with unexpected flags: 0, from an older harness: 0
 - PASS `g4_functions_are_the_breaking_ones`: RQ2 functions with a violation: 10, RQ3 functions: 10
@@ -704,7 +704,7 @@ Commit before this run: dcfbc01. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 6, 2026-12-11 07:58 UTC, PASS
-Commit before this run: dcfbc01. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: b6666a2. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g6_docs_present`: missing: none
 - PASS `g6_readme_structure`: missing: none
@@ -718,7 +718,7 @@ Commit before this run: dcfbc01. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 0, 2026-12-11 08:47 UTC, PASS
-Commit before this run: 7ae65a2. The working tree matched that commit.
+Commit before this run: b27bfd8. The working tree matched that commit.
 
 - PASS `g0_sources_marked`: 17 sources, unmarked: none
 - PASS `g0_background`: missing: none
@@ -728,7 +728,7 @@ Commit before this run: 7ae65a2. The working tree matched that commit.
 - PASS `g0_prose`: prose check: PASS (0 problems)
 
 ## Gate 1, 2026-12-11 08:49 UTC, PASS
-Commit before this run: 7ae65a2. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: b27bfd8. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g1_selftest`: 16 of 16 checks, failing: none
 - PASS `g1_planted_faults`: 27 faults, each failing its predicted check: all caught
@@ -737,7 +737,7 @@ Commit before this run: 7ae65a2. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 2, 2026-12-11 08:51 UTC, PASS
-Commit before this run: 7ae65a2. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: b27bfd8. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g2_matrix_complete_and_valid`: 1360 cells, invalid 0, from an older harness 0, recompute: recompute: PASS (481 values, 4 files)
 - PASS `g2_d1_d2_consistent`: inconsistent cells: 0
@@ -750,7 +750,7 @@ Commit before this run: 7ae65a2. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 3, 2026-12-11 08:56 UTC, PASS
-Commit before this run: 7ae65a2. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: b27bfd8. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g3_cases_complete_and_valid`: 276 of 276 cells, invalid or with wrong outputs: 0, from an older harness: 0
 - PASS `g3_consistent_and_real_flags`: D1 and D2 inconsistent: 0, unexpected cc1 options: 0, ISA problems: 0, function under test or a function it reaches through calls built by the GlobalISel fallback: 0, cells where only other functions fell back: 10
@@ -770,7 +770,7 @@ Commit before this run: 7ae65a2. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 4, 2026-12-11 09:10 UTC, PASS
-Commit before this run: 7ae65a2. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: b27bfd8. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g4_protections_complete_and_valid`: 4000 of 4000 cells, invalid, inconsistent or with unexpected flags: 0, from an older harness: 0
 - PASS `g4_functions_are_the_breaking_ones`: RQ2 functions with a violation: 10, RQ3 functions: 10
@@ -797,7 +797,7 @@ Commit before this run: 7ae65a2. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 6, 2026-12-11 09:11 UTC, PASS
-Commit before this run: 7ae65a2. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: b27bfd8. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g6_docs_present`: missing: none
 - PASS `g6_readme_structure`: missing: none
@@ -811,7 +811,7 @@ Commit before this run: 7ae65a2. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 0, 2026-12-11 09:14 UTC, PASS
-Commit before this run: 864583b. The working tree matched that commit.
+Commit before this run: 6991756. The working tree matched that commit.
 
 - PASS `g0_sources_marked`: 17 sources, unmarked: none
 - PASS `g0_background`: missing: none
@@ -821,7 +821,7 @@ Commit before this run: 864583b. The working tree matched that commit.
 - PASS `g0_prose`: prose check: PASS (0 problems)
 
 ## Gate 1, 2026-12-11 09:16 UTC, PASS
-Commit before this run: 864583b. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: 6991756. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g1_selftest`: 16 of 16 checks, failing: none
 - PASS `g1_planted_faults`: 28 faults, each failing its predicted check: all caught
@@ -830,7 +830,7 @@ Commit before this run: 864583b. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 2, 2026-12-11 09:18 UTC, PASS
-Commit before this run: 864583b. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: 6991756. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g2_matrix_complete_and_valid`: 1360 cells, invalid 0, from an older harness 0, recompute: recompute: PASS (481 values, 4 files)
 - PASS `g2_d1_d2_consistent`: inconsistent cells: 0
@@ -843,7 +843,7 @@ Commit before this run: 864583b. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 3, 2026-12-11 09:23 UTC, PASS
-Commit before this run: 864583b. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: 6991756. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g3_cases_complete_and_valid`: 276 of 276 cells, invalid or with wrong outputs: 0, from an older harness: 0
 - PASS `g3_consistent_and_real_flags`: D1 and D2 inconsistent: 0, unexpected cc1 options: 0, ISA problems: 0, function under test or a function it reaches through calls built by the GlobalISel fallback: 0, cells where only other functions fell back: 10
@@ -863,7 +863,7 @@ Commit before this run: 864583b. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 4, 2026-12-11 09:36 UTC, PASS
-Commit before this run: 864583b. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: 6991756. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g4_protections_complete_and_valid`: 4000 of 4000 cells, invalid, inconsistent or with unexpected flags: 0, from an older harness: 0
 - PASS `g4_functions_are_the_breaking_ones`: RQ2 functions with a violation: 10, RQ3 functions: 10
@@ -890,7 +890,7 @@ Commit before this run: 864583b. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 6, 2026-12-11 09:37 UTC, PASS
-Commit before this run: 864583b. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: 6991756. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g6_docs_present`: missing: none
 - PASS `g6_readme_structure`: missing: none
@@ -904,7 +904,7 @@ Commit before this run: 864583b. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 0, 2026-12-11 10:35 UTC, PASS
-Commit before this run: 6872b75. The working tree matched that commit.
+Commit before this run: 7c381c4. The working tree matched that commit.
 
 - PASS `g0_sources_marked`: 17 sources, unmarked: none
 - PASS `g0_background`: missing: none
@@ -914,7 +914,7 @@ Commit before this run: 6872b75. The working tree matched that commit.
 - PASS `g0_prose`: prose check: PASS (0 problems)
 
 ## Gate 1, 2026-12-11 10:37 UTC, PASS
-Commit before this run: 6872b75. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: 7c381c4. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g1_selftest`: 16 of 16 checks, failing: none
 - PASS `g1_planted_faults`: 29 faults, each failing its predicted check: all caught
@@ -923,7 +923,7 @@ Commit before this run: 6872b75. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 2, 2026-12-11 10:40 UTC, PASS
-Commit before this run: 6872b75. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: 7c381c4. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g2_matrix_complete_and_valid`: 1360 of 1360 cells, the cells of the matrix: True, invalid or with wrong D1 outputs 0, from an older harness 0, recompute: recompute: PASS (479 values, 4 files)
 - PASS `g2_d1_d2_consistent`: inconsistent cells: 0
@@ -936,7 +936,7 @@ Commit before this run: 6872b75. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 3, 2026-12-11 10:44 UTC, PASS
-Commit before this run: 6872b75. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: 7c381c4. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g3_cases_complete_and_valid`: 276 of 276 cells, the cells of the matrix: True, invalid or with wrong outputs: 0, from an older harness: 0
 - PASS `g3_consistent_and_real_flags`: D1 and D2 inconsistent: 0, unexpected cc1 options: 0, ISA problems: 0, function under test or a function it reaches through calls built by the GlobalISel fallback: 0, cells where only other functions fell back: 10
@@ -956,7 +956,7 @@ Commit before this run: 6872b75. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 4, 2026-12-11 10:58 UTC, PASS
-Commit before this run: 6872b75. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: 7c381c4. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g4_protections_complete_and_valid`: 4000 of 4000 cells, the cells of the matrix: True, invalid, inconsistent, with unexpected flags or wrong D1 outputs: 0, from an older harness: 0
 - PASS `g4_functions_are_the_breaking_ones`: RQ2 functions with a violation: 10, RQ3 functions: 10
@@ -983,7 +983,7 @@ Commit before this run: 6872b75. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 6, 2026-12-11 10:59 UTC, PASS
-Commit before this run: 6872b75. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: 7c381c4. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g6_docs_present`: missing: none
 - PASS `g6_readme_structure`: missing: none
@@ -997,7 +997,7 @@ Commit before this run: 6872b75. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 0, 2026-12-11 11:37 UTC, PASS
-Commit before this run: 5df46a6. The working tree matched that commit.
+Commit before this run: f1547ef. The working tree matched that commit.
 
 - PASS `g0_sources_marked`: 17 sources, unmarked: none
 - PASS `g0_background`: missing: none
@@ -1007,7 +1007,7 @@ Commit before this run: 5df46a6. The working tree matched that commit.
 - PASS `g0_prose`: prose check: PASS (0 problems)
 
 ## Gate 1, 2026-12-11 11:39 UTC, PASS
-Commit before this run: 5df46a6. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: f1547ef. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g1_selftest`: 16 of 16 checks, failing: none
 - PASS `g1_planted_faults`: 29 faults, each failing its predicted check: all caught
@@ -1016,7 +1016,7 @@ Commit before this run: 5df46a6. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 2, 2026-12-11 11:42 UTC, PASS
-Commit before this run: 5df46a6. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: f1547ef. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g2_matrix_complete_and_valid`: 1360 of 1360 cells, the cells of the matrix: True, invalid or with wrong D1 outputs 0, from an older harness 0, recompute: recompute: PASS (488 values, 4 files)
 - PASS `g2_d1_d2_consistent`: inconsistent cells: 0
@@ -1029,7 +1029,7 @@ Commit before this run: 5df46a6. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 3, 2026-12-11 11:46 UTC, PASS
-Commit before this run: 5df46a6. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: f1547ef. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g3_cases_complete_and_valid`: 276 of 276 cells, the cells of the matrix: True, invalid or with wrong outputs: 0, from an older harness: 0
 - PASS `g3_consistent_and_real_flags`: D1 and D2 inconsistent: 0, unexpected cc1 options: 0, ISA problems: 0, function under test or a function it reaches through calls built by the GlobalISel fallback: 0, cells where only other functions fell back: 10
@@ -1049,7 +1049,7 @@ Commit before this run: 5df46a6. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 4, 2026-12-11 11:59 UTC, PASS
-Commit before this run: 5df46a6. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: f1547ef. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g4_protections_complete_and_valid`: 4000 of 4000 cells, the cells of the matrix: True, invalid, inconsistent, with unexpected flags or wrong D1 outputs: 0, from an older harness: 0
 - PASS `g4_functions_are_the_breaking_ones`: RQ2 functions with a violation: 10, RQ3 functions: 10
@@ -1076,7 +1076,7 @@ Commit before this run: 5df46a6. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 6, 2026-12-11 12:00 UTC, PASS
-Commit before this run: 5df46a6. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: f1547ef. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g6_docs_present`: missing: none
 - PASS `g6_readme_structure`: missing: none
@@ -1090,7 +1090,7 @@ Commit before this run: 5df46a6. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 0, 2026-12-11 12:42 UTC, PASS
-Commit before this run: 2168d9a. The working tree matched that commit.
+Commit before this run: 2bdc32e. The working tree matched that commit.
 
 - PASS `g0_sources_marked`: 17 sources, unmarked: none
 - PASS `g0_background`: missing: none
@@ -1100,7 +1100,7 @@ Commit before this run: 2168d9a. The working tree matched that commit.
 - PASS `g0_prose`: prose check: PASS (0 problems)
 
 ## Gate 1, 2026-12-11 12:44 UTC, PASS
-Commit before this run: 2168d9a. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: 2bdc32e. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g1_selftest`: 16 of 16 checks, failing: none
 - PASS `g1_planted_faults`: 29 faults, each failing its predicted check: all caught
@@ -1109,7 +1109,7 @@ Commit before this run: 2168d9a. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 2, 2026-12-11 12:47 UTC, PASS
-Commit before this run: 2168d9a. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: 2bdc32e. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g2_matrix_complete_and_valid`: 1360 of 1360 cells, the cells of the matrix: True, invalid or with wrong D1 outputs 0, from an older harness 0, recompute: recompute: PASS (488 values, 4 files)
 - PASS `g2_d1_d2_consistent`: inconsistent cells: 0
@@ -1122,7 +1122,7 @@ Commit before this run: 2168d9a. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 3, 2026-12-11 12:52 UTC, PASS
-Commit before this run: 2168d9a. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: 2bdc32e. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g3_cases_complete_and_valid`: 276 of 276 cells, the cells of the matrix: True, invalid or with wrong outputs: 0, from an older harness: 0
 - PASS `g3_consistent_and_real_flags`: D1 and D2 inconsistent: 0, unexpected cc1 options: 0, ISA problems: 0, function under test or a function it reaches through calls built by the GlobalISel fallback: 0, cells where only other functions fell back: 10
@@ -1142,7 +1142,7 @@ Commit before this run: 2168d9a. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 4, 2026-12-11 13:06 UTC, PASS
-Commit before this run: 2168d9a. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: 2bdc32e. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g4_protections_complete_and_valid`: 4000 of 4000 cells, the cells of the matrix: True, invalid, inconsistent, with unexpected flags or wrong D1 outputs: 0, from an older harness: 0
 - PASS `g4_functions_are_the_breaking_ones`: RQ2 functions with a violation: 10, RQ3 functions: 10
@@ -1169,7 +1169,7 @@ Commit before this run: 2168d9a. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 6, 2026-12-11 13:07 UTC, PASS
-Commit before this run: 2168d9a. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: 2bdc32e. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g6_docs_present`: missing: none
 - PASS `g6_readme_structure`: missing: none
@@ -1183,7 +1183,7 @@ Commit before this run: 2168d9a. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 0, 2026-12-11 13:45 UTC, PASS
-Commit before this run: 44c5622. The working tree matched that commit.
+Commit before this run: dcbfc67. The working tree matched that commit.
 
 - PASS `g0_sources_marked`: 17 sources, unmarked: none
 - PASS `g0_background`: missing: none
@@ -1193,7 +1193,7 @@ Commit before this run: 44c5622. The working tree matched that commit.
 - PASS `g0_prose`: prose check: PASS (0 problems)
 
 ## Gate 1, 2026-12-11 13:47 UTC, PASS
-Commit before this run: 44c5622. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: dcbfc67. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g1_selftest`: 16 of 16 checks, failing: none
 - PASS `g1_planted_faults`: 29 faults, each failing its predicted check: all caught
@@ -1202,7 +1202,7 @@ Commit before this run: 44c5622. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 2, 2026-12-11 13:50 UTC, PASS
-Commit before this run: 44c5622. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: dcbfc67. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g2_matrix_complete_and_valid`: 1360 of 1360 cells, the cells of the matrix: True, invalid or with wrong D1 outputs 0, from an older harness 0, recompute: recompute: PASS (493 values, 4 files)
 - PASS `g2_d1_d2_consistent`: inconsistent cells: 0
@@ -1215,7 +1215,7 @@ Commit before this run: 44c5622. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 3, 2026-12-11 13:54 UTC, PASS
-Commit before this run: 44c5622. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: dcbfc67. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g3_cases_complete_and_valid`: 276 of 276 cells, the cells of the matrix: True, invalid or with wrong outputs: 0, from an older harness: 0
 - PASS `g3_consistent_and_real_flags`: D1 and D2 inconsistent: 0, unexpected cc1 options: 0, ISA problems: 0, function under test or a function it reaches through calls built by the GlobalISel fallback: 0, cells where only other functions fell back: 10
@@ -1235,7 +1235,7 @@ Commit before this run: 44c5622. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 0, 2026-12-12 14:34 UTC, PASS
-Commit before this run: 44c5622. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: dcbfc67. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g0_sources_marked`: 17 sources, unmarked: none
 - PASS `g0_background`: missing: none
@@ -1245,7 +1245,7 @@ Commit before this run: 44c5622. 1 file differs from that commit: docs/verificat
 - PASS `g0_prose`: prose check: PASS (0 problems)
 
 ## Gate 4, 2026-12-12 14:44 UTC, PASS
-Commit before this run: 44c5622. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: dcbfc67. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g4_protections_complete_and_valid`: 4000 of 4000 cells, the cells of the matrix: True, invalid, inconsistent, with unexpected flags or wrong D1 outputs: 0, from an older harness: 0
 - PASS `g4_functions_are_the_breaking_ones`: RQ2 functions with a violation: 10, RQ3 functions: 10
@@ -1272,7 +1272,7 @@ Commit before this run: 44c5622. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 6, 2026-12-12 14:45 UTC, PASS
-Commit before this run: 44c5622. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: dcbfc67. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g6_docs_present`: missing: none
 - PASS `g6_readme_structure`: missing: none
@@ -1286,7 +1286,7 @@ Commit before this run: 44c5622. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 0, 2026-12-12 15:24 UTC, PASS
-Commit before this run: 054aecf. The working tree matched that commit.
+Commit before this run: 9785500. The working tree matched that commit.
 
 - PASS `g0_sources_marked`: 17 sources, unmarked: none
 - PASS `g0_background`: missing: none
@@ -1296,7 +1296,7 @@ Commit before this run: 054aecf. The working tree matched that commit.
 - PASS `g0_prose`: prose check: PASS (0 problems)
 
 ## Gate 1, 2026-12-12 15:25 UTC, PASS
-Commit before this run: 054aecf. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: 9785500. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g1_selftest`: 16 of 16 checks, failing: none
 - PASS `g1_planted_faults`: 30 faults, each failing its predicted check: all caught
@@ -1305,7 +1305,7 @@ Commit before this run: 054aecf. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 2, 2026-12-12 15:28 UTC, PASS
-Commit before this run: 054aecf. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: 9785500. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g2_matrix_complete_and_valid`: 1360 of 1360 cells, the cells of the matrix: True, invalid or with wrong D1 outputs 0, from an older harness 0, recompute: recompute: PASS (500 values, 4 files)
 - PASS `g2_d1_d2_consistent`: inconsistent cells: 0
@@ -1318,7 +1318,7 @@ Commit before this run: 054aecf. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 3, 2026-12-12 15:32 UTC, PASS
-Commit before this run: 054aecf. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: 9785500. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g3_cases_complete_and_valid`: 276 of 276 cells, the cells of the matrix: True, invalid or with wrong outputs: 0, from an older harness: 0
 - PASS `g3_consistent_and_real_flags`: D1 and D2 inconsistent: 0, unexpected cc1 options: 0, ISA problems: 0, function under test or a function it reaches through calls built by the GlobalISel fallback: 0, cells where only other functions fell back: 10
@@ -1338,7 +1338,7 @@ Commit before this run: 054aecf. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 4, 2026-12-12 15:43 UTC, PASS
-Commit before this run: 054aecf. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: 9785500. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g4_protections_complete_and_valid`: 4000 of 4000 cells, the cells of the matrix: True, invalid, inconsistent, with unexpected flags or wrong D1 outputs: 0, from an older harness: 0
 - PASS `g4_functions_are_the_breaking_ones`: RQ2 functions with a violation: 10, RQ3 functions: 10
@@ -1365,7 +1365,7 @@ Commit before this run: 054aecf. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 6, 2026-12-12 15:44 UTC, PASS
-Commit before this run: 054aecf. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: 9785500. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g6_docs_present`: missing: none
 - PASS `g6_readme_structure`: missing: none
@@ -1379,7 +1379,7 @@ Commit before this run: 054aecf. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 0, 2026-12-12 16:25 UTC, PASS
-Commit before this run: cabe2f1. The working tree matched that commit.
+Commit before this run: f755b0b. The working tree matched that commit.
 
 - PASS `g0_sources_marked`: 17 sources, unmarked: none
 - PASS `g0_background`: missing: none
@@ -1389,7 +1389,7 @@ Commit before this run: cabe2f1. The working tree matched that commit.
 - PASS `g0_prose`: prose check: PASS (0 problems)
 
 ## Gate 1, 2026-12-12 16:27 UTC, PASS
-Commit before this run: cabe2f1. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: f755b0b. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g1_selftest`: 16 of 16 checks, failing: none
 - PASS `g1_planted_faults`: 30 faults, each failing its predicted check: all caught
@@ -1398,7 +1398,7 @@ Commit before this run: cabe2f1. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 2, 2026-12-12 16:29 UTC, PASS
-Commit before this run: cabe2f1. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: f755b0b. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g2_matrix_complete_and_valid`: 1360 of 1360 cells, the cells of the matrix: True, invalid or with wrong D1 outputs 0, from an older harness 0, recompute: recompute: PASS (503 values, 4 files)
 - PASS `g2_d1_d2_consistent`: inconsistent cells: 0
@@ -1411,7 +1411,7 @@ Commit before this run: cabe2f1. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 3, 2026-12-12 16:33 UTC, PASS
-Commit before this run: cabe2f1. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: f755b0b. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g3_cases_complete_and_valid`: 276 of 276 cells, the cells of the matrix: True, invalid or with wrong outputs: 0, from an older harness: 0
 - PASS `g3_consistent_and_real_flags`: D1 and D2 inconsistent: 0, unexpected cc1 options: 0, ISA problems: 0, function under test or a function it reaches through calls built by the GlobalISel fallback: 0, cells where only other functions fell back: 10
@@ -1431,7 +1431,7 @@ Commit before this run: cabe2f1. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 4, 2026-12-12 16:44 UTC, PASS
-Commit before this run: cabe2f1. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: f755b0b. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g4_protections_complete_and_valid`: 4000 of 4000 cells, the cells of the matrix: True, invalid, inconsistent, with unexpected flags or wrong D1 outputs: 0, from an older harness: 0
 - PASS `g4_functions_are_the_breaking_ones`: RQ2 functions with a violation: 10, RQ3 functions: 10
@@ -1458,7 +1458,7 @@ Commit before this run: cabe2f1. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 6, 2026-12-12 16:45 UTC, PASS
-Commit before this run: cabe2f1. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: f755b0b. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g6_docs_present`: missing: none
 - PASS `g6_readme_structure`: missing: none
@@ -1472,7 +1472,7 @@ Commit before this run: cabe2f1. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 0, 2026-12-12 17:19 UTC, PASS
-Commit before this run: 785e650. The working tree matched that commit.
+Commit before this run: d8874ed. The working tree matched that commit.
 
 - PASS `g0_sources_marked`: 17 sources, unmarked: none
 - PASS `g0_background`: missing: none
@@ -1482,7 +1482,7 @@ Commit before this run: 785e650. The working tree matched that commit.
 - PASS `g0_prose`: prose check: PASS (0 problems)
 
 ## Gate 1, 2026-12-12 17:20 UTC, PASS
-Commit before this run: 785e650. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: d8874ed. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g1_selftest`: 16 of 16 checks, failing: none
 - PASS `g1_planted_faults`: 31 faults, each failing its predicted check: all caught
@@ -1491,7 +1491,7 @@ Commit before this run: 785e650. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 2, 2026-12-12 17:22 UTC, PASS
-Commit before this run: 785e650. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: d8874ed. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g2_matrix_complete_and_valid`: 1360 of 1360 cells, the cells of the matrix: True, invalid or with wrong D1 outputs 0, from an older harness 0, recompute: recompute: PASS (503 values, 4 files)
 - PASS `g2_d1_d2_consistent`: inconsistent cells: 0
@@ -1504,7 +1504,7 @@ Commit before this run: 785e650. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 3, 2026-12-12 17:26 UTC, PASS
-Commit before this run: 785e650. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: d8874ed. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g3_cases_complete_and_valid`: 276 of 276 cells, the cells of the matrix: True, invalid or with wrong outputs: 0, from an older harness: 0
 - PASS `g3_consistent_and_real_flags`: D1 and D2 inconsistent: 0, unexpected cc1 options: 0, ISA problems: 0, function under test or a function it reaches through calls built by the GlobalISel fallback: 0, cells where only other functions fell back: 10
@@ -1524,7 +1524,7 @@ Commit before this run: 785e650. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 4, 2026-12-12 17:36 UTC, PASS
-Commit before this run: 785e650. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: d8874ed. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g4_protections_complete_and_valid`: 4000 of 4000 cells, the cells of the matrix: True, invalid, inconsistent, with unexpected flags or wrong D1 outputs: 0, from an older harness: 0
 - PASS `g4_functions_are_the_breaking_ones`: RQ2 functions with a violation: 10, RQ3 functions: 10
@@ -1551,7 +1551,7 @@ Commit before this run: 785e650. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 6, 2026-12-12 17:37 UTC, PASS
-Commit before this run: 785e650. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: d8874ed. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g6_docs_present`: missing: none
 - PASS `g6_readme_structure`: missing: none
@@ -1565,7 +1565,7 @@ Commit before this run: 785e650. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 0, 2026-12-12 18:03 UTC, PASS
-Commit before this run: 251e78f. The working tree matched that commit.
+Commit before this run: 53b44d0. The working tree matched that commit.
 
 - PASS `g0_sources_marked`: 18 sources, unmarked: none
 - PASS `g0_background`: missing: none
@@ -1575,7 +1575,7 @@ Commit before this run: 251e78f. The working tree matched that commit.
 - PASS `g0_prose`: prose check: PASS (0 problems)
 
 ## Gate 1, 2026-12-12 18:05 UTC, PASS
-Commit before this run: 251e78f. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: 53b44d0. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g1_selftest`: 16 of 16 checks, failing: none
 - PASS `g1_planted_faults`: 31 faults, each failing its predicted check: all caught
@@ -1584,7 +1584,7 @@ Commit before this run: 251e78f. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 2, 2026-12-12 18:07 UTC, PASS
-Commit before this run: 251e78f. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: 53b44d0. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g2_matrix_complete_and_valid`: 1360 of 1360 cells, the cells of the matrix: True, invalid or with wrong D1 outputs 0, from an older harness 0, recompute: recompute: PASS (504 values, 4 files)
 - PASS `g2_d1_d2_consistent`: inconsistent cells: 0
@@ -1597,7 +1597,7 @@ Commit before this run: 251e78f. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 3, 2026-12-12 18:11 UTC, PASS
-Commit before this run: 251e78f. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: 53b44d0. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g3_cases_complete_and_valid`: 276 of 276 cells, the cells of the matrix: True, invalid or with wrong outputs: 0, from an older harness: 0
 - PASS `g3_consistent_and_real_flags`: D1 and D2 inconsistent: 0, unexpected cc1 options: 0, ISA problems: 0, function under test or a function it reaches through calls built by the GlobalISel fallback: 0, cells where only other functions fell back: 10
@@ -1617,7 +1617,7 @@ Commit before this run: 251e78f. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 4, 2026-12-12 18:21 UTC, PASS
-Commit before this run: 251e78f. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: 53b44d0. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g4_protections_complete_and_valid`: 4000 of 4000 cells, the cells of the matrix: True, invalid, inconsistent, with unexpected flags or wrong D1 outputs: 0, from an older harness: 0
 - PASS `g4_functions_are_the_breaking_ones`: RQ2 functions with a violation: 10, RQ3 functions: 10
@@ -1644,7 +1644,7 @@ Commit before this run: 251e78f. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 6, 2026-12-12 18:22 UTC, PASS
-Commit before this run: 251e78f. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: 53b44d0. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g6_docs_present`: missing: none
 - PASS `g6_readme_structure`: missing: none
@@ -1658,7 +1658,7 @@ Commit before this run: 251e78f. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 0, 2026-12-12 19:02 UTC, PASS
-Commit before this run: b3f580e. The working tree matched that commit.
+Commit before this run: ccb7381. The working tree matched that commit.
 
 - PASS `g0_sources_marked`: 18 sources, unmarked: none
 - PASS `g0_background`: missing: none
@@ -1668,7 +1668,7 @@ Commit before this run: b3f580e. The working tree matched that commit.
 - PASS `g0_prose`: prose check: PASS (0 problems)
 
 ## Gate 1, 2026-12-12 19:04 UTC, PASS
-Commit before this run: b3f580e. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: ccb7381. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g1_selftest`: 16 of 16 checks, failing: none
 - PASS `g1_planted_faults`: 31 faults, each failing its predicted check: all caught
@@ -1677,7 +1677,7 @@ Commit before this run: b3f580e. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 2, 2026-12-12 19:07 UTC, PASS
-Commit before this run: b3f580e. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: ccb7381. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g2_matrix_complete_and_valid`: 1360 of 1360 cells, the cells of the matrix: True, invalid or with wrong D1 outputs 0, from an older harness 0, recompute: recompute: PASS (504 values, 4 files)
 - PASS `g2_d1_d2_consistent`: inconsistent cells: 0
@@ -1690,7 +1690,7 @@ Commit before this run: b3f580e. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 3, 2026-12-12 19:11 UTC, PASS
-Commit before this run: b3f580e. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: ccb7381. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g3_cases_complete_and_valid`: 276 of 276 cells, the cells of the matrix: True, invalid or with wrong outputs: 0, from an older harness: 0
 - PASS `g3_consistent_and_real_flags`: D1 and D2 inconsistent: 0, unexpected cc1 options: 0, ISA problems: 0, function under test or a function it reaches through calls built by the GlobalISel fallback: 0, cells where only other functions fell back: 10
@@ -1710,7 +1710,7 @@ Commit before this run: b3f580e. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 4, 2026-12-12 19:22 UTC, PASS
-Commit before this run: b3f580e. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: ccb7381. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g4_protections_complete_and_valid`: 4000 of 4000 cells, the cells of the matrix: True, invalid, inconsistent, with unexpected flags or wrong D1 outputs: 0, from an older harness: 0
 - PASS `g4_functions_are_the_breaking_ones`: RQ2 functions with a violation: 10, RQ3 functions: 10
@@ -1737,7 +1737,7 @@ Commit before this run: b3f580e. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 6, 2026-12-12 19:24 UTC, PASS
-Commit before this run: b3f580e. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: ccb7381. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g6_docs_present`: missing: none
 - PASS `g6_readme_structure`: missing: none
@@ -1751,7 +1751,7 @@ Commit before this run: b3f580e. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 0, 2026-12-12 20:12 UTC, PASS
-Commit before this run: 797c71b. The working tree matched that commit.
+Commit before this run: 1f8ecf9. The working tree matched that commit.
 
 - PASS `g0_sources_marked`: 18 sources, unmarked: none
 - PASS `g0_background`: missing: none
@@ -1761,7 +1761,7 @@ Commit before this run: 797c71b. The working tree matched that commit.
 - PASS `g0_prose`: prose check: PASS (0 problems)
 
 ## Gate 1, 2026-12-12 20:14 UTC, PASS
-Commit before this run: 797c71b. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: 1f8ecf9. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g1_selftest`: 16 of 16 checks, failing: none
 - PASS `g1_planted_faults`: 31 faults, each failing its predicted check: all caught
@@ -1770,7 +1770,7 @@ Commit before this run: 797c71b. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 2, 2026-12-12 20:16 UTC, PASS
-Commit before this run: 797c71b. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: 1f8ecf9. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g2_matrix_complete_and_valid`: 1360 of 1360 cells, the cells of the matrix: True, invalid or with wrong D1 outputs 0, from an older harness 0, recompute: recompute: PASS (505 values, 4 files)
 - PASS `g2_d1_d2_consistent`: inconsistent cells: 0
@@ -1783,7 +1783,7 @@ Commit before this run: 797c71b. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 3, 2026-12-12 20:21 UTC, PASS
-Commit before this run: 797c71b. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: 1f8ecf9. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g3_cases_complete_and_valid`: 276 of 276 cells, the cells of the matrix: True, invalid or with wrong outputs: 0, from an older harness: 0
 - PASS `g3_consistent_and_real_flags`: D1 and D2 inconsistent: 0, unexpected cc1 options: 0, ISA problems: 0, function under test or a function it reaches through calls built by the GlobalISel fallback: 0, cells where only other functions fell back: 10
@@ -1803,7 +1803,7 @@ Commit before this run: 797c71b. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 4, 2026-12-12 20:32 UTC, PASS
-Commit before this run: 797c71b. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: 1f8ecf9. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g4_protections_complete_and_valid`: 4000 of 4000 cells, the cells of the matrix: True, invalid, inconsistent, with unexpected flags or wrong D1 outputs: 0, from an older harness: 0
 - PASS `g4_functions_are_the_breaking_ones`: RQ2 functions with a violation: 10, RQ3 functions: 10
@@ -1830,7 +1830,7 @@ Commit before this run: 797c71b. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 6, 2026-12-12 20:34 UTC, PASS
-Commit before this run: 797c71b. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: 1f8ecf9. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g6_docs_present`: missing: none
 - PASS `g6_readme_structure`: missing: none
@@ -1844,7 +1844,7 @@ Commit before this run: 797c71b. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 0, 2026-12-12 21:22 UTC, PASS
-Commit before this run: d47b22c. The working tree matched that commit.
+Commit before this run: 7df76c2. The working tree matched that commit.
 
 - PASS `g0_sources_marked`: 18 sources, unmarked: none
 - PASS `g0_background`: missing: none
@@ -1854,7 +1854,7 @@ Commit before this run: d47b22c. The working tree matched that commit.
 - PASS `g0_prose`: prose check: PASS (0 problems)
 
 ## Gate 1, 2026-12-12 21:24 UTC, PASS
-Commit before this run: d47b22c. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: 7df76c2. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g1_selftest`: 16 of 16 checks, failing: none
 - PASS `g1_planted_faults`: 31 faults, each failing its predicted check: all caught
@@ -1863,7 +1863,7 @@ Commit before this run: d47b22c. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 2, 2026-12-12 21:27 UTC, PASS
-Commit before this run: d47b22c. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: 7df76c2. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g2_matrix_complete_and_valid`: 1360 of 1360 cells, the cells of the matrix: True, invalid or with wrong D1 outputs 0, from an older harness 0, recompute: recompute: PASS (505 values, 4 files)
 - PASS `g2_d1_d2_consistent`: inconsistent cells: 0
@@ -1876,7 +1876,7 @@ Commit before this run: d47b22c. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 3, 2026-12-12 21:31 UTC, PASS
-Commit before this run: d47b22c. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: 7df76c2. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g3_cases_complete_and_valid`: 276 of 276 cells, the cells of the matrix: True, invalid or with wrong outputs: 0, from an older harness: 0
 - PASS `g3_consistent_and_real_flags`: D1 and D2 inconsistent: 0, unexpected cc1 options: 0, ISA problems: 0, function under test or a function it reaches through calls built by the GlobalISel fallback: 0, cells where only other functions fell back: 10
@@ -1896,7 +1896,7 @@ Commit before this run: d47b22c. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 4, 2026-12-12 21:43 UTC, PASS
-Commit before this run: d47b22c. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: 7df76c2. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g4_protections_complete_and_valid`: 4000 of 4000 cells, the cells of the matrix: True, invalid, inconsistent, with unexpected flags or wrong D1 outputs: 0, from an older harness: 0
 - PASS `g4_functions_are_the_breaking_ones`: RQ2 functions with a violation: 10, RQ3 functions: 10
@@ -1923,7 +1923,7 @@ Commit before this run: d47b22c. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 6, 2026-12-12 21:45 UTC, PASS
-Commit before this run: d47b22c. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: 7df76c2. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g6_docs_present`: missing: none
 - PASS `g6_readme_structure`: missing: none
@@ -1937,7 +1937,7 @@ Commit before this run: d47b22c. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 0, 2026-12-12 22:43 UTC, PASS
-Commit before this run: 263ec4c. The working tree matched that commit.
+Commit before this run: 5301b9a. The working tree matched that commit.
 
 - PASS `g0_sources_marked`: 18 sources, unmarked: none
 - PASS `g0_background`: missing: none
@@ -1947,7 +1947,7 @@ Commit before this run: 263ec4c. The working tree matched that commit.
 - PASS `g0_prose`: prose check: PASS (0 problems)
 
 ## Gate 1, 2026-12-12 22:45 UTC, PASS
-Commit before this run: 263ec4c. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: 5301b9a. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g1_selftest`: 16 of 16 checks, failing: none
 - PASS `g1_planted_faults`: 31 faults, each failing its predicted check: all caught
@@ -1956,7 +1956,7 @@ Commit before this run: 263ec4c. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 2, 2026-12-12 22:47 UTC, PASS
-Commit before this run: 263ec4c. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: 5301b9a. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g2_matrix_complete_and_valid`: 1360 of 1360 cells, the cells of the matrix: True, invalid or with wrong D1 outputs 0, from an older harness 0, recompute: recompute: PASS (505 values, 4 files)
 - PASS `g2_d1_d2_consistent`: inconsistent cells: 0
@@ -1969,7 +1969,7 @@ Commit before this run: 263ec4c. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 3, 2026-12-12 22:52 UTC, PASS
-Commit before this run: 263ec4c. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: 5301b9a. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g3_cases_complete_and_valid`: 276 of 276 cells, the cells of the matrix: True, invalid or with wrong outputs: 0, from an older harness: 0
 - PASS `g3_consistent_and_real_flags`: D1 and D2 inconsistent: 0, unexpected cc1 options: 0, ISA problems: 0, function under test or a function it reaches through calls built by the GlobalISel fallback: 0, cells where only other functions fell back: 10
@@ -1989,7 +1989,7 @@ Commit before this run: 263ec4c. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 4, 2026-12-12 23:04 UTC, PASS
-Commit before this run: 263ec4c. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: 5301b9a. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g4_protections_complete_and_valid`: 4000 of 4000 cells, the cells of the matrix: True, invalid, inconsistent, with unexpected flags or wrong D1 outputs: 0, from an older harness: 0
 - PASS `g4_functions_are_the_breaking_ones`: RQ2 functions with a violation: 10, RQ3 functions: 10
@@ -2016,7 +2016,7 @@ Commit before this run: 263ec4c. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 6, 2026-12-12 23:06 UTC, PASS
-Commit before this run: 263ec4c. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: 5301b9a. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g6_docs_present`: missing: none
 - PASS `g6_readme_structure`: missing: none
@@ -2030,7 +2030,7 @@ Commit before this run: 263ec4c. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 0, 2026-12-12 23:46 UTC, PASS
-Commit before this run: e510aa8. The working tree matched that commit.
+Commit before this run: fafd0af. The working tree matched that commit.
 
 - PASS `g0_sources_marked`: 18 sources, unmarked: none
 - PASS `g0_background`: missing: none
@@ -2040,7 +2040,7 @@ Commit before this run: e510aa8. The working tree matched that commit.
 - PASS `g0_prose`: prose check: PASS (0 problems)
 
 ## Gate 1, 2026-12-12 23:48 UTC, PASS
-Commit before this run: e510aa8. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: fafd0af. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g1_selftest`: 16 of 16 checks, failing: none
 - PASS `g1_planted_faults`: 31 faults, each failing its predicted check: all caught
@@ -2049,7 +2049,7 @@ Commit before this run: e510aa8. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 2, 2026-12-12 23:51 UTC, PASS
-Commit before this run: e510aa8. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: fafd0af. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g2_matrix_complete_and_valid`: 1360 of 1360 cells, the cells of the matrix: True, invalid or with wrong D1 outputs 0, from an older harness 0, recompute: recompute: PASS (505 values, 4 files)
 - PASS `g2_d1_d2_consistent`: inconsistent cells: 0
@@ -2062,7 +2062,7 @@ Commit before this run: e510aa8. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 3, 2026-12-12 23:55 UTC, PASS
-Commit before this run: e510aa8. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: fafd0af. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g3_cases_complete_and_valid`: 276 of 276 cells, the cells of the matrix: True, invalid or with wrong outputs: 0, from an older harness: 0
 - PASS `g3_consistent_and_real_flags`: D1 and D2 inconsistent: 0, unexpected cc1 options: 0, ISA problems: 0, function under test or a function it reaches through calls built by the GlobalISel fallback: 0, cells where only other functions fell back: 10
@@ -2082,7 +2082,7 @@ Commit before this run: e510aa8. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 4, 2026-12-13 00:10 UTC, PASS
-Commit before this run: e510aa8. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: fafd0af. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g4_protections_complete_and_valid`: 4000 of 4000 cells, the cells of the matrix: True, invalid, inconsistent, with unexpected flags or wrong D1 outputs: 0, from an older harness: 0
 - PASS `g4_functions_are_the_breaking_ones`: RQ2 functions with a violation: 10, RQ3 functions: 10
@@ -2109,7 +2109,7 @@ Commit before this run: e510aa8. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 6, 2026-12-13 00:11 UTC, PASS
-Commit before this run: e510aa8. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: fafd0af. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g6_docs_present`: missing: none
 - PASS `g6_readme_structure`: missing: none
@@ -2123,7 +2123,7 @@ Commit before this run: e510aa8. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 0, 2026-12-13 00:58 UTC, PASS
-Commit before this run: 8231f6b. The working tree matched that commit.
+Commit before this run: e3dfa24. The working tree matched that commit.
 
 - PASS `g0_sources_marked`: 18 sources, unmarked: none
 - PASS `g0_background`: missing: none
@@ -2133,7 +2133,7 @@ Commit before this run: 8231f6b. The working tree matched that commit.
 - PASS `g0_prose`: prose check: PASS (0 problems)
 
 ## Gate 1, 2026-12-13 01:00 UTC, PASS
-Commit before this run: 8231f6b. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: e3dfa24. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g1_selftest`: 16 of 16 checks, failing: none
 - PASS `g1_planted_faults`: 31 faults, each failing its predicted check: all caught
@@ -2142,7 +2142,7 @@ Commit before this run: 8231f6b. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 2, 2026-12-13 01:03 UTC, PASS
-Commit before this run: 8231f6b. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: e3dfa24. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g2_matrix_complete_and_valid`: 1360 of 1360 cells, the cells of the matrix: True, invalid or with wrong D1 outputs 0, from an older harness 0, recompute: recompute: PASS (505 values, 4 files)
 - PASS `g2_d1_d2_consistent`: inconsistent cells: 0
@@ -2155,7 +2155,7 @@ Commit before this run: 8231f6b. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 3, 2026-12-13 01:07 UTC, PASS
-Commit before this run: 8231f6b. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: e3dfa24. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g3_cases_complete_and_valid`: 276 of 276 cells, the cells of the matrix: True, invalid or with wrong outputs: 0, from an older harness: 0
 - PASS `g3_consistent_and_real_flags`: D1 and D2 inconsistent: 0, unexpected cc1 options: 0, ISA problems: 0, function under test or a function it reaches through calls built by the GlobalISel fallback: 0, cells where only other functions fell back: 10
@@ -2175,7 +2175,7 @@ Commit before this run: 8231f6b. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 4, 2026-12-13 01:19 UTC, PASS
-Commit before this run: 8231f6b. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: e3dfa24. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g4_protections_complete_and_valid`: 4000 of 4000 cells, the cells of the matrix: True, invalid, inconsistent, with unexpected flags or wrong D1 outputs: 0, from an older harness: 0
 - PASS `g4_functions_are_the_breaking_ones`: RQ2 functions with a violation: 10, RQ3 functions: 10
@@ -2202,7 +2202,7 @@ Commit before this run: 8231f6b. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 6, 2026-12-13 01:20 UTC, PASS
-Commit before this run: 8231f6b. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: e3dfa24. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g6_docs_present`: missing: none
 - PASS `g6_readme_structure`: missing: none
@@ -2216,7 +2216,7 @@ Commit before this run: 8231f6b. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 0, 2026-12-14 01:29 UTC, PASS
-Commit before this run: 29f9999. The working tree matched that commit.
+Commit before this run: dc267ec. The working tree matched that commit.
 
 - PASS `g0_sources_marked`: 18 sources, unmarked: none
 - PASS `g0_background`: missing: none
@@ -2226,7 +2226,7 @@ Commit before this run: 29f9999. The working tree matched that commit.
 - PASS `g0_prose`: prose check: PASS (0 problems)
 
 ## Gate 1, 2026-12-14 01:31 UTC, PASS
-Commit before this run: 29f9999. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: dc267ec. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g1_selftest`: 16 of 16 checks, failing: none
 - PASS `g1_planted_faults`: 31 faults, each failing its predicted check: all caught
@@ -2235,7 +2235,7 @@ Commit before this run: 29f9999. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 2, 2026-12-14 01:34 UTC, PASS
-Commit before this run: 29f9999. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: dc267ec. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g2_matrix_complete_and_valid`: 1360 of 1360 cells, the cells of the matrix: True, invalid or with wrong D1 outputs 0, from an older harness 0, recompute: recompute: PASS (506 values, 4 files)
 - PASS `g2_d1_d2_consistent`: inconsistent cells: 0
@@ -2248,7 +2248,7 @@ Commit before this run: 29f9999. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 3, 2026-12-14 01:39 UTC, PASS
-Commit before this run: 29f9999. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: dc267ec. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g3_cases_complete_and_valid`: 276 of 276 cells, the cells of the matrix: True, invalid or with wrong outputs: 0, from an older harness: 0
 - PASS `g3_consistent_and_real_flags`: D1 and D2 inconsistent: 0, unexpected cc1 options: 0, ISA problems: 0, function under test or a function it reaches through calls built by the GlobalISel fallback: 0, cells where only other functions fell back: 10
@@ -2268,7 +2268,7 @@ Commit before this run: 29f9999. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 4, 2026-12-14 01:54 UTC, PASS
-Commit before this run: 29f9999. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: dc267ec. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g4_protections_complete_and_valid`: 4000 of 4000 cells, the cells of the matrix: True, invalid, inconsistent, with unexpected flags or wrong D1 outputs: 0, from an older harness: 0
 - PASS `g4_functions_are_the_breaking_ones`: RQ2 functions with a violation: 10, RQ3 functions: 10
@@ -2295,7 +2295,7 @@ Commit before this run: 29f9999. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 6, 2026-12-14 01:55 UTC, PASS
-Commit before this run: 29f9999. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: dc267ec. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g6_docs_present`: missing: none
 - PASS `g6_readme_structure`: missing: none
@@ -2309,7 +2309,7 @@ Commit before this run: 29f9999. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 0, 2026-12-14 02:31 UTC, PASS
-Commit before this run: 5206d48. The working tree matched that commit.
+Commit before this run: 54fe21d. The working tree matched that commit.
 
 - PASS `g0_sources_marked`: 18 sources, unmarked: none
 - PASS `g0_background`: missing: none
@@ -2319,7 +2319,7 @@ Commit before this run: 5206d48. The working tree matched that commit.
 - PASS `g0_prose`: prose check: PASS (0 problems)
 
 ## Gate 1, 2026-12-14 02:33 UTC, PASS
-Commit before this run: 5206d48. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: 54fe21d. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g1_selftest`: 16 of 16 checks, failing: none
 - PASS `g1_planted_faults`: 31 faults, each failing its predicted check: all caught
@@ -2328,7 +2328,7 @@ Commit before this run: 5206d48. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 2, 2026-12-14 02:36 UTC, PASS
-Commit before this run: 5206d48. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: 54fe21d. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g2_matrix_complete_and_valid`: 1360 of 1360 cells, the cells of the matrix: True, invalid or with wrong D1 outputs 0, from an older harness 0, recompute: recompute: PASS (508 values, 4 files)
 - PASS `g2_d1_d2_consistent`: inconsistent cells: 0
@@ -2341,7 +2341,7 @@ Commit before this run: 5206d48. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 3, 2026-12-14 02:41 UTC, PASS
-Commit before this run: 5206d48. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: 54fe21d. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g3_cases_complete_and_valid`: 276 of 276 cells, the cells of the matrix: True, invalid or with wrong outputs: 0, from an older harness: 0
 - PASS `g3_consistent_and_real_flags`: D1 and D2 inconsistent: 0, unexpected cc1 options: 0, ISA problems: 0, function under test or a function it reaches through calls built by the GlobalISel fallback: 0, cells where only other functions fell back: 10
@@ -2361,7 +2361,7 @@ Commit before this run: 5206d48. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 4, 2026-12-14 02:56 UTC, PASS
-Commit before this run: 5206d48. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: 54fe21d. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g4_protections_complete_and_valid`: 4000 of 4000 cells, the cells of the matrix: True, invalid, inconsistent, with unexpected flags or wrong D1 outputs: 0, from an older harness: 0
 - PASS `g4_functions_are_the_breaking_ones`: RQ2 functions with a violation: 10, RQ3 functions: 10
@@ -2388,7 +2388,7 @@ Commit before this run: 5206d48. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 6, 2026-12-14 02:58 UTC, PASS
-Commit before this run: 5206d48. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: 54fe21d. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g6_docs_present`: missing: none
 - PASS `g6_readme_structure`: missing: none
@@ -2402,7 +2402,7 @@ Commit before this run: 5206d48. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 0, 2026-12-14 03:13 UTC, PASS
-Commit before this run: eb77a4f. The working tree matched that commit.
+Commit before this run: a703790. The working tree matched that commit.
 
 - PASS `g0_sources_marked`: 18 sources, unmarked: none
 - PASS `g0_background`: missing: none
@@ -2412,7 +2412,7 @@ Commit before this run: eb77a4f. The working tree matched that commit.
 - PASS `g0_prose`: prose check: PASS (0 problems)
 
 ## Gate 1, 2026-12-14 03:16 UTC, PASS
-Commit before this run: eb77a4f. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: a703790. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g1_selftest`: 16 of 16 checks, failing: none
 - PASS `g1_planted_faults`: 31 faults, each failing its predicted check: all caught
@@ -2421,7 +2421,7 @@ Commit before this run: eb77a4f. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 2, 2026-12-14 03:18 UTC, PASS
-Commit before this run: eb77a4f. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: a703790. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g2_matrix_complete_and_valid`: 1360 of 1360 cells, the cells of the matrix: True, invalid or with wrong D1 outputs 0, from an older harness 0, recompute: recompute: PASS (508 values, 4 files)
 - PASS `g2_d1_d2_consistent`: inconsistent cells: 0
@@ -2434,7 +2434,7 @@ Commit before this run: eb77a4f. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 3, 2026-12-14 03:24 UTC, PASS
-Commit before this run: eb77a4f. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: a703790. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g3_cases_complete_and_valid`: 276 of 276 cells, the cells of the matrix: True, invalid or with wrong outputs: 0, from an older harness: 0
 - PASS `g3_consistent_and_real_flags`: D1 and D2 inconsistent: 0, unexpected cc1 options: 0, ISA problems: 0, function under test or a function it reaches through calls built by the GlobalISel fallback: 0, cells where only other functions fell back: 10
@@ -2454,7 +2454,7 @@ Commit before this run: eb77a4f. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 4, 2026-12-14 03:41 UTC, PASS
-Commit before this run: eb77a4f. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: a703790. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g4_protections_complete_and_valid`: 4000 of 4000 cells, the cells of the matrix: True, invalid, inconsistent, with unexpected flags or wrong D1 outputs: 0, from an older harness: 0
 - PASS `g4_functions_are_the_breaking_ones`: RQ2 functions with a violation: 10, RQ3 functions: 10
@@ -2481,7 +2481,7 @@ Commit before this run: eb77a4f. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 6, 2026-12-14 03:42 UTC, PASS
-Commit before this run: eb77a4f. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: a703790. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g6_docs_present`: missing: none
 - PASS `g6_readme_structure`: missing: none
@@ -2495,7 +2495,7 @@ Commit before this run: eb77a4f. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 0, 2026-12-14 04:02 UTC, PASS
-Commit before this run: f308c2e. The working tree matched that commit.
+Commit before this run: 3474193. The working tree matched that commit.
 
 - PASS `g0_sources_marked`: 18 sources, unmarked: none
 - PASS `g0_background`: missing: none
@@ -2505,7 +2505,7 @@ Commit before this run: f308c2e. The working tree matched that commit.
 - PASS `g0_prose`: prose check: PASS (0 problems)
 
 ## Gate 1, 2026-12-14 04:04 UTC, PASS
-Commit before this run: f308c2e. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: 3474193. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g1_selftest`: 16 of 16 checks, failing: none
 - PASS `g1_planted_faults`: 31 faults, each failing its predicted check: all caught
@@ -2514,7 +2514,7 @@ Commit before this run: f308c2e. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 2, 2026-12-14 04:07 UTC, PASS
-Commit before this run: f308c2e. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: 3474193. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g2_matrix_complete_and_valid`: 1360 of 1360 cells, the cells of the matrix: True, invalid or with wrong D1 outputs 0, from an older harness 0, recompute: recompute: PASS (508 values, 4 files)
 - PASS `g2_d1_d2_consistent`: inconsistent cells: 0
@@ -2527,7 +2527,7 @@ Commit before this run: f308c2e. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 3, 2026-12-14 04:12 UTC, PASS
-Commit before this run: f308c2e. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: 3474193. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g3_cases_complete_and_valid`: 276 of 276 cells, the cells of the matrix: True, invalid or with wrong outputs: 0, from an older harness: 0
 - PASS `g3_consistent_and_real_flags`: D1 and D2 inconsistent: 0, unexpected cc1 options: 0, ISA problems: 0, function under test or a function it reaches through calls built by the GlobalISel fallback: 0, cells where only other functions fell back: 10
@@ -2547,7 +2547,7 @@ Commit before this run: f308c2e. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 4, 2026-12-14 04:31 UTC, PASS
-Commit before this run: f308c2e. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: 3474193. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g4_protections_complete_and_valid`: 4000 of 4000 cells, the cells of the matrix: True, invalid, inconsistent, with unexpected flags or wrong D1 outputs: 0, from an older harness: 0
 - PASS `g4_functions_are_the_breaking_ones`: RQ2 functions with a violation: 10, RQ3 functions: 10
@@ -2574,7 +2574,7 @@ Commit before this run: f308c2e. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 6, 2026-12-14 04:33 UTC, PASS
-Commit before this run: f308c2e. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: 3474193. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g6_docs_present`: missing: none
 - PASS `g6_readme_structure`: missing: none
@@ -2588,7 +2588,7 @@ Commit before this run: f308c2e. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 0, 2026-12-14 17:51 UTC, PASS
-Commit before this run: 16f4707. The working tree matched that commit.
+Commit before this run: 1d2684a. The working tree matched that commit.
 
 - PASS `g0_sources_marked`: 18 sources, unmarked: none
 - PASS `g0_background`: missing: none
@@ -2598,7 +2598,7 @@ Commit before this run: 16f4707. The working tree matched that commit.
 - PASS `g0_prose`: prose check: PASS (0 problems)
 
 ## Gate 1, 2026-12-14 17:53 UTC, PASS
-Commit before this run: 16f4707. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: 1d2684a. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g1_selftest`: 16 of 16 checks, failing: none
 - PASS `g1_planted_faults`: 31 faults, each failing its predicted check: all caught
@@ -2607,7 +2607,7 @@ Commit before this run: 16f4707. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 2, 2026-12-14 17:56 UTC, PASS
-Commit before this run: 16f4707. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: 1d2684a. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g2_matrix_complete_and_valid`: 1360 of 1360 cells, the cells of the matrix: True, invalid or with wrong D1 outputs 0, from an older harness 0, recompute: recompute: PASS (509 values, 4 files)
 - PASS `g2_d1_d2_consistent`: inconsistent cells: 0
@@ -2620,7 +2620,7 @@ Commit before this run: 16f4707. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 3, 2026-12-14 18:02 UTC, PASS
-Commit before this run: 16f4707. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: 1d2684a. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g3_cases_complete_and_valid`: 276 of 276 cells, the cells of the matrix: True, invalid or with wrong outputs: 0, from an older harness: 0
 - PASS `g3_consistent_and_real_flags`: D1 and D2 inconsistent: 0, unexpected cc1 options: 0, ISA problems: 0, function under test or a function it reaches through calls built by the GlobalISel fallback: 0, cells where only other functions fell back: 10
@@ -2640,7 +2640,7 @@ Commit before this run: 16f4707. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 4, 2026-12-14 18:16 UTC, PASS
-Commit before this run: 16f4707. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: 1d2684a. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g4_protections_complete_and_valid`: 4000 of 4000 cells, the cells of the matrix: True, invalid, inconsistent, with unexpected flags or wrong D1 outputs: 0, from an older harness: 0
 - PASS `g4_functions_are_the_breaking_ones`: RQ2 functions with a violation: 10, RQ3 functions: 10
@@ -2667,7 +2667,7 @@ Commit before this run: 16f4707. 1 file differs from that commit: docs/verificat
 - PASS `g1_prose`: prose check: PASS (0 problems)
 
 ## Gate 6, 2026-12-14 18:18 UTC, PASS
-Commit before this run: 16f4707. 1 file differs from that commit: docs/verification-log.md.
+Commit before this run: 1d2684a. 1 file differs from that commit: docs/verification-log.md.
 
 - PASS `g6_docs_present`: missing: none
 - PASS `g6_readme_structure`: missing: none
@@ -2679,3 +2679,7 @@ Commit before this run: 16f4707. 1 file differs from that commit: docs/verificat
 - PASS `g1_unit_tests`: 213 passed in 9.46s
 - PASS `g1_lint`: All checks passed!
 - PASS `g1_prose`: prose check: PASS (0 problems)
+
+## Publication, 2026-12-14 19:01 UTC
+
+The history of this repository was rewritten for publication (R3-12). Every commit holds the final forms of `corpus/tierA/a12_cmovznz_u64.c`, `corpus/tierA/a15_minmax.c` and the reference `ref_a15` in `ctmcu/functions.py`, two commits that only made these changes were dropped, two commit messages were reworded, and every commit was signed again. Every commit hash that this repository names, in the files and in the commit messages, was mapped to the rewritten commit. The trees of the rewritten commits differ from those that the gate entries above ran on only in these three files, whose earlier forms gave the same object code (R1-2, R3-11) and passed the same output checks (R4-2). Apart from this log, the tree of the commit before this entry is that of the commit that the last gate entries name.
