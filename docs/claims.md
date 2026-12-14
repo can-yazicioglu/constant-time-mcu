@@ -1,6 +1,6 @@
 # Claims
 
-One row per factual statement or number in [README.md](../README.md), with what backs it. Every number that comes from a cell log carries a marker in the source of the page, a pair of HTML comments around the value that names its key. `make check` recomputes each such value from `results/*.jsonl` with `scripts/recompute.py` and `scripts/recompute_more.py` and fails if the shown value differs or a marker is malformed. The same holds for the markers in every page of `docs/`, this table included. The "Backed by" column names the keys of the markers.
+One row per factual statement or number in [README.md](../README.md), with what backs it, apart from the repository layout, which the folders show, and the list of references, which [sources.md](sources.md) gives in full. Every number that comes from a cell log carries a marker in the source of the page, a pair of HTML comments around the value that names its key. `make check` recomputes each such value from `results/*.jsonl` with `scripts/recompute.py` and `scripts/recompute_more.py` and fails if the shown value differs or a marker is malformed. The same holds for the markers in every page of `docs/`, this table included. The "Backed by" column names the keys of the markers.
 
 ## Opening and main result
 
@@ -15,7 +15,7 @@ One row per factual statement or number in [README.md](../README.md), with what 
 | 7 | ARMv6-M has no IT instruction. RV32IMC has no conditional move. | S7 (section 3.3). S10 (Zicond chapter, introduction of the 20240411 version) |
 | 8 | Where the Cortex-M0+ branches, the Cortex-M4 and Cortex-M33 cells do not branch (<!--c:rq2_violations_m4-->0<!--/c--> and <!--c:rq2_violations_m33-->0<!--/c--> violations), and their code contains IT-block instructions (<!--c:rq2_it_where_m0plus_branches_m4-->128<!--/c--> and <!--c:rq2_it_where_m0plus_branches_m33-->128<!--/c--> cells). | Keys `rq2_it_where_m0plus_branches_m4`, `rq2_it_where_m0plus_branches_m33` (field `d2_predicated`), `rq2_violations_m4`, `rq2_violations_m33` |
 | 9 | <!--c:rq2_most_m0plus-->clang 23.1.7<!--/c--> affects the most functions on the Cortex-M0+ and <!--c:rq2_fewest_m0plus-->clang 15.0.6 and clang 17.0.6<!--/c--> the fewest, <!--c:rq2_most_rv32imc-->clang 15.0.6<!--/c--> the most on RV32IMC. | Keys `rq2_most_*`, `rq2_fewest_*`, `rq2_functions_m0plus_*`, `rq2_functions_rv32imc_llvm-15.0.6` |
-| 10 | <!--c:rq2_functions_never-->7<!--/c--> of <!--c:rq2_functions-->17<!--/c--> functions never branch. | Keys `rq2_functions_never`, `rq2_functions`, unit test `test_rq2_rows_follow_the_compiler_order_and_never_means_no_profile` |
+| 10 | <!--c:rq2_functions_never-->7<!--/c--> of <!--c:rq2_functions-->17<!--/c--> functions never branch. What docs/results/rq2.md gives. | Keys `rq2_functions_never`, `rq2_functions`, unit test `test_rq2_rows_follow_the_compiler_order_and_never_means_no_profile`, `table_md` in `scripts/recompute.py` |
 
 ## Quick start
 
@@ -78,3 +78,6 @@ One row per factual statement or number in [README.md](../README.md), with what 
 | 50 | The corpus is small and was written for this study. Functions compiled unchanged from library releases, GCC and further profiles (RV32 with Zicond, AArch64) were not done. | `corpus/tierA/` (the corpus functions, each with the library code or paper section that it mirrors), `config/matrix.json` (compilers and profiles of the matrices) |
 | 51 | The clang 18.1.3 of Ubuntu may carry distribution patches. | `config/toolchains.json` (`ubuntu-clang-18.1.3`, the clang-18 package of Ubuntu 24.04) |
 | 52 | Questions this repository is unsure about are listed at the end of the background notes. | `docs/background.md` |
+| 53 | `make check` also runs the prose check, which takes the list of files from git. | `Makefile` (`check`), `scripts/prose_check.py` (`tracked_files`) |
+| 54 | Every cell of RQ1 is in docs/results/rq1.md. | `scripts/recompute_more.py` (the tables of the page: x86-64 before and after the fix, RV64, and the microcontroller profiles before and after the fix), gate check `g3_cases_complete_and_valid` |
+| 55 | Of the barrier cells that keep a violation, only the two cases of rows 34 and 35 were inspected in the disassembly. | Rows 34 and 35 |

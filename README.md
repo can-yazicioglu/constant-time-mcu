@@ -20,7 +20,7 @@ The heat map shows, for clang 23.1.7, at how many of the five levels (`-O1`, `-O
 - On the Cortex-M4 and the Cortex-M33, no cell branches on the secret: <!--c:rq2_violations_m4-->0<!--/c--> and <!--c:rq2_violations_m33-->0<!--/c--> of <!--c:rq2_cells_per_profile-->340<!--/c--> cells.
 - On the Cortex-M0+ (ARMv6-M, no IT instruction) <!--c:rq2_violations_m0plus-->128<!--/c--> of <!--c:rq2_cells_per_profile-->340<!--/c--> cells branch on the secret, on RV32IMC (no conditional move) <!--c:rq2_violations_rv32imc-->82<!--/c--> of <!--c:rq2_cells_per_profile-->340<!--/c-->. For every Cortex-M0+ cell that branches, the cell of the same function, compiler and level on the Cortex-M4 and on the Cortex-M33 does not branch, and its code contains IT-block instructions (<!--c:rq2_it_where_m0plus_branches_m4-->128<!--/c--> and <!--c:rq2_it_where_m0plus_branches_m33-->128<!--/c--> cells).
 - On the Cortex-M0+, <!--c:rq2_most_m0plus-->clang 23.1.7<!--/c--> affects the most functions (<!--c:rq2_functions_m0plus_llvm-23.1.7-->9<!--/c-->), and <!--c:rq2_fewest_m0plus-->clang 15.0.6 and clang 17.0.6<!--/c--> the fewest (<!--c:rq2_functions_m0plus_llvm-15.0.6-->6<!--/c--> each). On RV32IMC, <!--c:rq2_most_rv32imc-->clang 15.0.6<!--/c--> affects the most (<!--c:rq2_functions_rv32imc_llvm-15.0.6-->9<!--/c-->).
-- <!--c:rq2_functions_never-->7<!--/c--> of the <!--c:rq2_functions-->17<!--/c--> functions never branch in any cell. The counts per function, profile, compiler and level are in [docs/results/rq2.md](docs/results/rq2.md).
+- <!--c:rq2_functions_never-->7<!--/c--> of the <!--c:rq2_functions-->17<!--/c--> functions never branch in any cell. [docs/results/rq2.md](docs/results/rq2.md) gives, per function, profile and compiler, the number of violating levels, and per profile and level the number of violating cells.
 
 [docs/primer.md](docs/primer.md) walks through one function on three profiles, with its disassembly.
 
@@ -30,7 +30,7 @@ The heat map shows, for clang 23.1.7, at how many of the five levels (`-O1`, `-O
 make check
 ```
 
-This recomputes every table, the heat map and every marked number on this page and in `docs/` from the committed cell logs in `results/`, using the Python standard library only, and fails if anything differs. It also runs the prose check, which takes the list of files from git. To rebuild and rerun every cell, see [Reproduce everything](#reproduce-everything).
+This recomputes every table of results, the heat map and every marked number on this page and in `docs/` from the committed cell logs in `results/`, using the Python standard library only, and fails if anything differs. It also runs the prose check, which takes the list of files from git. To rebuild and rerun every cell, see [Reproduce everything](#reproduce-everything).
 
 ## Replication: the Clangover case (RQ1)
 

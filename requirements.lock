@@ -1,4 +1,4 @@
-# Pinned Python packages for building and running the matrix (Linux x86-64, CPython 3.12 or newer).
+# Pinned Python packages for building and running the matrix (Linux x86-64, CPython 3.13, the version tested).
 # Each hash is the SHA-256 that PyPI publishes for the wheel, checked on 10 Dec 2026.
 # Install: python3 -m pip install --require-hashes --no-deps -r requirements.lock
 capstone==5.0.9 \
