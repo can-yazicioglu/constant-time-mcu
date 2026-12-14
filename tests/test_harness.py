@@ -5,7 +5,8 @@ D1 and D2 consistency rule, the output check of input, output and in-out buffers
 of a run that does not return, D1 and D3 using every run, the secrets that the D3 driver marks
 undefined, the pairs of control and profile
 that the control self-tests run and that each of their checks judges, the clauses of the self-tests that no planted fault reaches,
-the self-tests of Unicorn and of the smoke cells, which no planted fault makes fail,
+the self-tests of Unicorn and of the smoke cells, which no planted fault makes fail, the
+sixteen smoke cells that each smoke self-test judges,
 the functions that a cell reaches through calls and branches that leave it, the instruction
 set and GlobalISel rules over every one of them, the exit status of D3, the mapping
 symbols, the core models of Unicorn, the sorting of Memcheck errors by kind, a cell with
@@ -13,7 +14,7 @@ faulting runs, the case cell over all its files, the order in which `cell.run` m
 the fixed tool paths, the environment of the build, check and version runs, of the
 disassembler and of Valgrind, the variants that only the Tier A functions have, the command line of `scripts/ctm.py disasm` (the options it takes, the
 error of a failed build, a missing compiler or missing sources), the planted faults that
-gate 1 must name and the sign, its own, that a caught recompute fault must print, the GlobalISel fallback reader, the target feature check, each rule of the check of the real invocation, the pin
+gate 1 must name and the sign, its own, that a caught recompute fault must print, the GlobalISel fallback reader, the target feature check, each rule of the check of the real invocation, also against an option given twice, the pin
 check, the instruction set checks, each clause of the validity rule and the input
 enumeration with its limit for small secret domains.
 
@@ -379,6 +380,33 @@ def test_the_control_self_tests_run_each_control_on_its_profiles(monkeypatch):
     selftest._run_controls()
     assert len(pairs) == 25 and sorted(ran) == sorted(pairs)
     assert sorted(selftest._controls_for("x86_64")) == sorted(c for c, p in pairs if p == "x86_64")
+
+
+def test_the_smoke_self_tests_judge_every_smoke_cell(monkeypatch):
+    # the smoke cells are the plain cell of ct_sel_and_or at -O1 of every compiler on the four
+    # microcontroller profiles, written out here, and smoke_flags and smoke_outputs fail on a
+    # cell that is wrong alone, whichever of the sixteen it is
+    from ctmcu import selftest
+    comps = ("llvm-15.0.6", "llvm-17.0.6", "ubuntu-clang-18.1.3", "llvm-23.1.7")
+    profs = ("m0plus", "m4", "m33", "rv32imc")
+    ran = []
+    monkeypatch.setattr(selftest.cell, "run", lambda spec: ran.append(spec) or {})
+    selftest._smoke_cells()
+    assert sorted((s["compiler"], s["profile"]) for s in ran) == sorted((c, p) for c in comps for p in profs)
+    assert {(s["function"], s["level"], s["variant"]) for s in ran} == {("ct_sel_and_or", "-O1", "plain")}
+    good = [{"compiler": c, "profile": p, "cc1_checked": True, "cc1_problems": [], "valid": True, "consistent": True}
+            for c in comps for p in profs]
+    # the two builds of smoke_flags with and without CPATH give the same object
+    monkeypatch.setattr(selftest.cell, "run", lambda spec: {"object_sha256": "x"})
+    monkeypatch.setattr(selftest, "_smoke_cells", lambda: good)
+    assert selftest.check_smoke_flags()[0] and selftest.check_smoke_outputs()[0]
+    for i in range(len(good)):
+        for check, change in ((selftest.check_smoke_flags, {"cc1_checked": False, "cc1_problems": ["-O0"]}),
+                              (selftest.check_smoke_outputs, {"valid": False}),
+                              (selftest.check_smoke_outputs, {"consistent": False})):
+            cells = good[:i] + [dict(good[i], **change)] + good[i + 1:]
+            monkeypatch.setattr(selftest, "_smoke_cells", lambda cells=cells: cells)
+            assert not check()[0], (i, change)
 
 
 def test_each_control_self_test_judges_every_pair(monkeypatch):
@@ -1077,6 +1105,13 @@ def test_each_rule_of_the_invocation_check_can_fail():
         for opt in missing:
             i = good.index(opt)
             broken.append(good[:i] + good[i + (1 if opt.startswith("-mframe-pointer") else 2):])
+        # an option given a second time, with another value or the same one, fails too, as cc1
+        # takes the last of repeated options
+        again = [["-mrelocation-model", "pic"], ["-mframe-pointer=all"], ["-mrelocation-model", "static"]] + {
+            "arm": [["-target-cpu", "cortex-m7"], ["-target-abi", "apcs-gnu"], ["-mfloat-abi", "hard"]],
+            "riscv": [["-target-abi", "ilp32f"], ["-msmall-data-limit", "8"]],
+            "x86": [["-target-cpu", "skylake"]]}[p.arch]
+        broken += [good + a for a in again]
         for line in broken:
             assert not check(p, "-O2", (), line)[0], (name, line)
     p = PROFILES["x86_64"]

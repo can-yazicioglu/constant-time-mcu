@@ -1,6 +1,7 @@
-"""Rules of the matrix runs that no cell shows: the RQ1 results leave private/ only when every
-post-fix cell is clean in D1 and not flagged by D3, also as `scripts/ctm.py matrix` runs
-them, `make matrix` runs again the cells that another harness version logged and keeps only
+"""Rules of the matrix runs that no cell shows: the RQ1 results leave private/ only after a
+finished run without `--out` in which every post-fix cell is clean in D1 and not flagged by
+D3, also as `scripts/ctm.py matrix` runs them, `make matrix` runs again the cells that
+another harness version logged and keeps only
 the cells that the matrix specifies, and two runs are compared in every field, with the
 exit status that the gates read."""
 import importlib.util

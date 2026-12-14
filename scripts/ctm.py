@@ -8,7 +8,7 @@ Usage:
   .venv/bin/python -I scripts/ctm.py disasm FUNCTION PROFILE COMPILER LEVEL [VARIANT] [--code CODE] [--extra FLAG ...]
 
 rq2 results go to results/cells.jsonl, rq3 results to results/protections.jsonl. rq1 results go to private/cases.jsonl first and
-are copied to results/ only if every cell of the post-fix library code is clean in D1 and not flagged by D3.
+are copied to results/ only if no cell is missing and every cell of the post-fix library code is clean in D1 and not flagged by D3.
 With --out, rq1 results stay in the given file and nothing is copied.
 """
 import sys

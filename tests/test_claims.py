@@ -1,5 +1,6 @@
 """Tests of scripts/recompute.py: the marker check, the counts of the RQ2 cells, the tables of
-the RQ2 page, the heat map and the check that make check runs."""
+the RQ2 page and the whole page of a small matrix (tests/golden/rq2.txt), its section on IT
+blocks, every cell of the heat map and the check that make check runs."""
 import importlib.util
 from pathlib import Path
 
@@ -185,6 +186,42 @@ def test_the_heat_map_shows_the_compiler_that_its_title_and_the_readme_name():
     assert len(image) == 1 and values["rq2_heatmap_compiler"] in image[0]
 
 
+def test_the_heat_map_draws_each_count_in_its_cell():
+    # every cell of the heat map shows the count of its own function, profile and compiler:
+    # its title names them, its number and its colour give the count, and it stands in the
+    # column of its profile and the row of its function. The counts differ between the
+    # profiles of a function and between neighbouring functions
+    import re
+    from collections import defaultdict
+    m = rc.MATRIX["rq2"]
+    fns, profs, comps = m["functions"], m["profiles"], m["compilers"]
+    grid = defaultdict(int)
+    for i, f in enumerate(fns):
+        for j, p in enumerate(profs):
+            for k, c in enumerate(comps):
+                grid[(f, p, c)] = (i + j + k) % 6
+    label = {rc.PROFILE_LABEL[p]: p for p in profs}
+    cell = re.compile(r'<g><title>([^,<]+), ([^:<]+): (\d) of 5 levels</title><rect x="[\d.]+" y="[\d.]+" width="[\d.]+" '
+                      r'height="[\d.]+" rx="2" fill="(#[0-9a-f]+)"/><text x="([\d.]+)" y="([\d.]+)" '
+                      r'text-anchor="middle" fill="#[0-9a-f]+">(\d)</text></g>')
+    for comp in comps:
+        svg = rc.heatmap_svg({"grid": grid}, comp)
+        column = {name: x for x, name in re.findall(r'<text x="([\d.]+)" y="[\d.]+" text-anchor="middle" '
+                                                     r'fill="#1a1a1a">([^<]+)</text>', svg) if name in label}
+        row = {name: y for y, name in re.findall(r'<text x="[\d.]+" y="([\d.]+)" text-anchor="end" '
+                                                  r'fill="#1a1a1a">([^<]+)</text>', svg)}
+        assert sorted(column) == sorted(label) and sorted(row) == sorted(fns), comp
+        seen = []
+        for f, name, n, fill, x, y, shown in cell.findall(svg):
+            p = label[name]
+            want = grid[(f, p, comp)]
+            assert (int(n), int(shown)) == (want, want), (comp, f, p)
+            assert fill == (rc.ZERO_FILL if want == 0 else rc.RAMP[want - 1]), (comp, f, p)
+            assert (x, y) == (column[name], row[f]), (comp, f, p)
+            seen.append((f, p))
+        assert sorted(seen) == sorted((f, p) for f in fns for p in profs), comp
+
+
 def test_rq2_page_gives_levels_per_function_and_cells_per_level():
     # docs/results/rq2.md gives the functions with a violating level per profile and
     # compiler, the violating levels per function, profile and compiler, and the violating
@@ -212,3 +249,38 @@ def test_rq2_page_gives_levels_per_function_and_cells_per_level():
     for f in fs:
         row = " | ".join(" ".join(str(grid[(f, p, c)]) for c in cs) for p in ps)
         assert f"| `{f}` | {row} |" in levels.splitlines(), f
+
+
+def test_rq2_page_of_a_small_matrix(monkeypatch):
+    # the whole page for a matrix of two functions, profiles, compilers and levels, with
+    # stand-in counts in which neighbouring values differ, is the text in tests/golden/rq2.txt,
+    # which was checked by reading: the counts of the header, the functions per profile and
+    # compiler, the levels per function and the cells per level, each in its row and column
+    from collections import Counter
+    m = {"functions": ["ct_one", "ct_two"], "profiles": ["m0plus", "m4"], "compilers": ["llvm-15.0.6", "llvm-23.1.7"],
+         "levels": ["-O1", "-O2"]}
+    counts = {("ct_one", "m0plus"): (1, 2), ("ct_one", "m4"): (0, 3), ("ct_two", "m0plus"): (4, 0),
+              ("ct_two", "m4"): (5, 1)}
+    grid = Counter({(f, p, c): n for (f, p), ns in counts.items() for c, n in zip(m["compilers"], ns)})
+    by_level = Counter({("m0plus", "-O1"): 11, ("m0plus", "-O2"): 12, ("m4", "-O1"): 13, ("m4", "-O2"): 14})
+    s = {"cells": 1000, "violations": 37, "invalid": [0] * 3, "inconsistent": [0] * 5, "missing": [0] * 7,
+         "grid": grid, "by_level": by_level}
+    monkeypatch.setattr(rc, "MATRIX", {"rq2": m})
+    assert rc.table_md(s) == (ROOT / "tests" / "golden" / "rq2.txt").read_text()
+
+
+def test_rq2_page_ends_with_the_it_blocks_where_the_m0plus_branches(monkeypatch):
+    # make check appends to docs/results/rq2.md the IT-block cells of the Cortex-M4 and the
+    # Cortex-M33 where the Cortex-M0+ branches, each count from its own key
+    import sys
+    import types
+    stub = types.SimpleNamespace(outputs=lambda root: ({}, {"rq2_it_where_m0plus_branches_m4": 11,
+                                                             "rq2_it_where_m0plus_branches_m33": 12,
+                                                             "rq2_violations_m0plus": 13}))
+    monkeypatch.setitem(sys.modules, "recompute_more", stub)
+    _, files, _ = rc.outputs()
+    assert files[ROOT / "docs" / "results" / "rq2.md"].endswith(
+        "\n## IT blocks where the Cortex-M0+ branches\n\nOf the Cortex-M0+ cells with a violation, the number whose cell "
+        "for the same function, compiler and level uses IT-block instructions (field `d2_predicated`): Cortex-M4 11, "
+        "Cortex-M33 12, of 13.\n")
+

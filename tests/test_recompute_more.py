@@ -1,7 +1,8 @@
 """The recompute scripts must be able to fail: a wrong, missing or invalid cell gives
 "differs" in the RQ1 comparison, and each key counts what it names, also where the logs
 give all cells or none. The RQ1 page shows the verdict of every cell and the RQ3 page the
-cost of every variant on every profile."""
+cost of every variant on every profile, and the whole pages of small matrices are those in
+tests/golden/."""
 import importlib.util
 from pathlib import Path
 
@@ -711,3 +712,60 @@ def test_and_list():
     assert rm._and_list(["-O2"]) == "-O2"
     assert rm._and_list(["-O2", "-O3"]) == "-O2 and -O3"
     assert rm._and_list(["a", "b", "c"]) == "a, b and c"
+
+
+def test_rq3_page_of_a_small_matrix():
+    # the whole page for two functions, profiles and variants, with stand-in counts that
+    # differ for every variant of a function and profile and a value of its own for every
+    # key (shown as <key>), is the text in tests/golden/rq3.txt, which was checked by reading
+    from collections import Counter
+    m = {"functions": ["ct_one", "ct_two"], "profiles": ["m0plus", "m4"], "compilers": ["llvm-15.0.6"],
+         "levels": ["-O1", "-O2", "-O3"], "variants": ["asm_barrier", "flags_gm"]}
+    variants = ["plain"] + m["variants"]
+    viol = Counter({(v, f, p): (i + 2 * j + k + 1) % 4 for i, v in enumerate(variants)
+                    for j, f in enumerate(m["functions"]) for k, p in enumerate(m["profiles"])})
+    per_fn = {f: f"<barriers of {f}>" for f in m["functions"]}
+    page = rm._rq3_markdown(m, variants, viol, _Echo(), per_fn)
+    assert page == (ROOT / "tests" / "golden" / "rq3.txt").read_text()
+
+
+def test_rq1_page_of_a_small_matrix():
+    # the whole page for three expectations and the cells of two profiles, compilers and
+    # levels, one RV64 cell missing, with a value of its own for every key (shown as <key>)
+    # and verdicts that differ between neighbouring cells, is the text in
+    # tests/golden/rq1.txt, which was checked by reading
+    pre, post = rm.PRE, rm.POST
+    matrix = {"profiles": ["m0plus", "rv32imc"], "compilers": ["llvm-15.0.6", "llvm-23.1.7"], "levels": ["-O1", "-O2"]}
+    exps = [{"id": "E1", "code": pre, "profile": "x86_64", "compilers": ["llvm-15.0.6", "llvm-23.1.7"],
+             "flags": [["-O1"], ["-O2", "-fno-vectorize"]], "d1": "violation", "d3": "flagged", "source": "<source of E1>"},
+            {"id": "E2", "code": post, "profile": "rv64", "compilers": ["ubuntu-clang-18.1.3"], "flags": [["-O2"]],
+             "d1": "none", "d2_conditional_branch_present": True, "source": "<source of E2>"},
+            {"id": "E3", "code": pre, "profile": "m0plus", "compilers": ["llvm-23.1.7"], "flags": [["-O1"]],
+             "d1": "clean", "source": "<source of E3>"}]
+    rows = [{"id": e["id"], "expectation": e, "observed": f"<observed for {e['id']}>", "status": f"<status of {e['id']}>"}
+            for e in exps]
+    specs = []
+    for code, sets in ((pre, (["-O1"], ["-O2", "-fno-vectorize"])), (post, (["-O1"], ["-Os"]))):
+        specs += [(code, "x86_64", c, f) for f in sets for c in matrix["compilers"]]
+        specs += [(code, "rv64", "ubuntu-clang-18.1.3", [lv] + g) for lv in matrix["levels"]
+                  for g in ([], ["-fglobal-isel"])]
+        specs += [(code, p, c, [lv]) for p in matrix["profiles"] for c in matrix["compilers"] for lv in matrix["levels"]]
+    specs.remove((post, "rv64", "ubuntu-clang-18.1.3", ["-O2", "-fglobal-isel"]))
+    # the levels with a violation of each microcontroller entry, different for every code,
+    # profile and compiler, and the other cells clean or an error, which no entry lists
+    mcu = {(pre, "m0plus", "llvm-15.0.6"): ["-O1"], (pre, "m0plus", "llvm-23.1.7"): ["-O2"],
+           (pre, "rv32imc", "llvm-15.0.6"): ["-O1", "-O2"], (pre, "rv32imc", "llvm-23.1.7"): [],
+           (post, "m0plus", "llvm-15.0.6"): [], (post, "m0plus", "llvm-23.1.7"): ["-O1", "-O2"],
+           (post, "rv32imc", "llvm-15.0.6"): ["-O2"], (post, "rv32imc", "llvm-23.1.7"): ["-O1"]}
+    words = ("violation", "clean", "error", "violation", "clean")
+    cases = []
+    for i, (code, p, c, flags) in enumerate(specs):
+        r = {"code": code, "profile": p, "compiler": c, "level": flags[0], "extra": flags[1:], "d1": words[i % 5]}
+        if p == "x86_64":
+            r["d3"] = ("clean", "flagged")[i % 2]
+        if p in matrix["profiles"]:
+            r["d1"] = "violation" if flags[0] in mcu[(code, p, c)] else ("clean", "error")[i % 2]
+        cases.append(r)
+    page = rm._markdown(rows, _Echo(), rm._index(cases), matrix, cases)
+    assert page == (ROOT / "tests" / "golden" / "rq1.txt").read_text()
+

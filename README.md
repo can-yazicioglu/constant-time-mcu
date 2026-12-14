@@ -120,7 +120,7 @@ scripts/         command line, fetch scripts, gates, recompute scripts, prose ch
 config/          toolchains, sources, matrix, expected verdicts, linker script
 results/         one JSON line per cell: cells.jsonl (RQ2), cases.jsonl (RQ1), protections.jsonl (RQ3)
 docs/            primer, background, sources, results tables, heat map, claims, review, verification log
-tests/           unit tests of the references, the harness, the matrix runs, the recompute scripts, the gate checks, the prose check and the primer listing
+tests/           unit tests of the references, the harness, the matrix runs, the recompute scripts, the gate checks, the prose check and the primer listing, and in golden/ the expected pages of small matrices
 ```
 
 ## References

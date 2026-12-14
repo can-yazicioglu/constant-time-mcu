@@ -1,6 +1,9 @@
 """The Python references must match an independent, plain description of what each
 function computes. If a reference were wrong, the output check would compare the
-compiled code against the wrong values."""
+compiled code against the wrong values. The module also tests the inputs of D1 (the public
+values that stay fixed, the declared pairs, the bit flips, the redraw of a restricted secret
+and the structured extremes that come first) and the trace functions `normalise` and
+`first_divergence`."""
 import random
 
 import pytest

@@ -150,6 +150,14 @@ def enabled_features(cc1):
             if a == "-target-feature" and i + 1 < len(cc1) and cc1[i + 1].startswith("+")}
 
 
+def _single(cc1, opt):
+    """The value that follows `opt` in the cc1 line, or None when the line holds `opt` other
+    than exactly once (cc1 takes the last of repeated options, so a second one could change
+    what the first one says)."""
+    at = [i for i, a in enumerate(cc1) if a == opt]
+    return cc1[at[0] + 1] if len(at) == 1 and at[0] + 1 < len(cc1) else None
+
+
 def check_real_flags(profile, level, extra, cc1):
     """Compare the real cc1 line with the intended flags. Return (valid, problems).
 
@@ -159,9 +167,9 @@ def check_real_flags(profile, level, extra, cc1):
     levels = [a for a in cc1 if re.fullmatch(r"-O[0-3sz]?", a)]
     if levels != [level]:
         problems.append(f"optimisation level {levels} instead of {level}")
-    if "-mrelocation-model" not in cc1 or cc1[cc1.index("-mrelocation-model") + 1] != "static":
+    if _single(cc1, "-mrelocation-model") != "static":
         problems.append("relocation model is not static")
-    if "-mframe-pointer=none" not in cc1:
+    if [a for a in cc1 if a.startswith("-mframe-pointer=")] != ["-mframe-pointer=none"]:
         problems.append("frame pointer not omitted")
     for a in cc1:
         if a.startswith(FORBIDDEN_PREFIXES) or (a.startswith("-fcf-protection") and a != "-fcf-protection=none"):
@@ -189,15 +197,15 @@ def check_real_flags(profile, level, extra, cc1):
     if profile.arch == "arm":
         cpu = [f for f in profile.cpu_flags if f.startswith("-mcpu=")][0].split("=", 1)[1]
         for opt, val in (("-target-cpu", cpu), ("-target-abi", "aapcs"), ("-mfloat-abi", "soft")):
-            if opt not in cc1 or cc1[cc1.index(opt) + 1] != val:
+            if _single(cc1, opt) != val:
                 problems.append(f"{opt} is not {val}")
     elif profile.arch == "riscv":
         abi = [f for f in profile.cpu_flags if f.startswith("-mabi=")][0].split("=", 1)[1]
-        if "-target-abi" not in cc1 or cc1[cc1.index("-target-abi") + 1] != abi:
+        if _single(cc1, "-target-abi") != abi:
             problems.append(f"-target-abi is not {abi}")
-        if "-msmall-data-limit" not in cc1 or cc1[cc1.index("-msmall-data-limit") + 1] != "0":
+        if _single(cc1, "-msmall-data-limit") != "0":
             problems.append("small data limit is not 0")
     elif profile.arch == "x86":
-        if "-target-cpu" not in cc1 or cc1[cc1.index("-target-cpu") + 1] != "x86-64":
+        if _single(cc1, "-target-cpu") != "x86-64":
             problems.append("-target-cpu is not x86-64")
     return (not problems), problems
