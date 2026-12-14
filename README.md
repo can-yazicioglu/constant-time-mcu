@@ -107,7 +107,7 @@ make setup   # fetch the pinned LLVM releases (about 3.8 GB) and the library sou
 make gates   # run gates 0 to 4 and 6: controls, planted faults, every matrix twice, the recompute and claims checks
 ```
 
-The gates take about 25 minutes on two CPUs. `make matrix` runs the cells that are missing from the logs, runs again those that another harness version logged, and drops cells that the matrix no longer specifies. RQ2 and RQ3 write to `results/`. RQ1 writes to `private/cases.jsonl` first and copies the log to `results/` only when every post-fix cell is clean in D1 and not flagged by D3. Deleting a log (for RQ1 the one in `private/`) and running `make matrix` again rebuilds that matrix from scratch. Each cell records the version of the harness that ran it (`HARNESS_VERSION` in `ctmcu/__init__.py`), <!--c:logs_harness-->0.9.0<!--/c--> for every cell of the logs, which is not the version of the repository in CITATION.cff.
+The gates take about 25 minutes on two CPUs. `make matrix` runs the cells that are missing from the logs, runs again those that another harness version logged, and drops cells that the matrix no longer specifies. RQ2 and RQ3 write to `results/`. RQ1 writes to `private/cases.jsonl` first and copies the log to `results/` only when every post-fix cell is clean in D1 and not flagged by D3. Deleting a log (for RQ1 the one in `private/`) and running `make matrix` again rebuilds that matrix from scratch. Each cell records the version of the harness that ran it (`HARNESS_VERSION` in `ctmcu/__init__.py`), <!--c:logs_harness-->0.10.0<!--/c--> for every cell of the logs, which is not the version of the repository in CITATION.cff.
 
 ## Repository layout
 
