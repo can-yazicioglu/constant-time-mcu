@@ -234,7 +234,7 @@ def groups(*kinds):
 def test_facts_over_all_logs():
     plain = {"harness": "0.8.0", "isa_problems": [], "globalisel_fallback": False, "flags": ["-O2", "-mcpu=cortex-m33"],
              "d2_candidates": ["0x10 bl 0x40 [call]", "0x14 bx r3 [indirect]"], "d1_runs": 30}
-    assert rm.log_values([plain]) == {"runs_min": 30, "runs_max": 30, "logs_harness": "0.8.0",
+    assert rm.log_values([plain]) == {"logs_cells": 1, "runs_min": 30, "runs_max": 30, "logs_harness": "0.8.0",
                                       "logs_isa_problem_cells": 0, "logs_wrong_output_cells": 0,
                                       "logs_input_changed_cells": 0, "logs_undecoded_cells": 0,
                                       "logs_fallback_reached_cells": 0, "logs_blx_cells": 0, "logs_cmse_cells": 0}
@@ -249,7 +249,7 @@ def test_facts_over_all_logs():
                      dict(plain, globalisel_fallback=True),                       # 256
                      dict(plain, flags=["-O2", "-mcmse"]),                        # 512
                      dict(plain, harness="0.7.0", d1_runs=27))                    # 1024
-    assert rm.log_values(records) == {"runs_min": 27, "runs_max": 54, "logs_harness": "0.7.0, 0.8.0",
+    assert rm.log_values(records) == {"logs_cells": 2047, "runs_min": 27, "runs_max": 54, "logs_harness": "0.7.0, 0.8.0",
                                       "logs_isa_problem_cells": 2 + 4, "logs_wrong_output_cells": 8 + 16 + 32,
                                       "logs_input_changed_cells": 8, "logs_undecoded_cells": 2,
                                       "logs_fallback_reached_cells": 256, "logs_blx_cells": 128, "logs_cmse_cells": 512}
@@ -300,7 +300,8 @@ def test_rq3_helpers_of_the_barriers(tmp_path):
 
 
 def test_log_facts_cover_all_three_logs(monkeypatch):
-    # the facts over all logs are computed from every cell of the three logs of the repository,
+    # the facts over all logs are computed from every cell of the three logs of the
+    # repository, and so is the count of the cells of a function (cells_ct_minmax)
     seen, counted = [], []
     log_values, function_cells = rm.log_values, rm.function_cells
     monkeypatch.setattr(rm, "log_values", lambda records: seen.extend(records) or log_values(records))
@@ -308,7 +309,6 @@ def test_log_facts_cover_all_three_logs(monkeypatch):
     rm.outputs(ROOT)
     logs = [rm._load(ROOT / "results" / name) for name in ("cells.jsonl", "cases.jsonl", "protections.jsonl")]
     assert all(logs) and sorted(r["cell_id"] for r in seen) == sorted(r["cell_id"] for log in logs for r in log)
-    # and so is the count of the cells of a function (cells_ct_minmax)
     assert [sorted(r["cell_id"] for r in log) for log in counted[0]] == [sorted(r["cell_id"] for r in log) for log in logs]
 
 

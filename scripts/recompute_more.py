@@ -225,8 +225,8 @@ def fallback_cells(cases, name):
 
 
 def log_values(records):
-    """Facts that hold over the cells of all three logs: the fewest and the most D1 runs of
-    a cell, the harness versions that logged them, and the cells with an instruction set
+    """Facts that hold over the cells of all three logs: their number, the fewest and the
+    most D1 runs of a cell, the harness versions that logged them, and the cells with an instruction set
     problem, those with a wrong output in D1 or in D3, those whose recorded wrong outputs
     (of the first five failing runs) name a changed input buffer, those in which D2 left a
     code byte undecoded, the function under test or a function that it reaches fell back
@@ -236,6 +236,7 @@ def log_values(records):
         return [c.split()[1] for c in r.get("d2_candidates") or [] if len(c.split()) > 1]
     runs = [r["d1_runs"] for r in records if r.get("d1_runs")]
     return {
+        "logs_cells": len(records),
         "runs_min": min(runs) if runs else "n/a",
         "runs_max": max(runs) if runs else "n/a",
         "logs_harness": ", ".join(sorted({str(r.get("harness")) for r in records})),

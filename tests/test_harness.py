@@ -276,20 +276,22 @@ def test_a_cell_with_faulting_runs_is_a_d1_error(monkeypatch):
 
 def test_a_case_cell_is_checked_over_all_its_files(monkeypatch, tmp_path):
     # the Kyber case compiles seven files, and its cell counts as checked only when the real
-    # invocation of every one of them passes, with the problems of all of them
+    # invocation of every one of them passes, with the problems of all of them: no file
+    # fails, each file fails alone, and two files fail together
     def compile_c(compiler, prof, level, src, obj, **kw):
-        bad = src.name == "ntt.c"
-        return {"object_sha256": src.name, "cc1_checked": not bad, "cc1_problems": ["-O0"] if bad else [],
+        bad = src.name in failing
+        return {"object_sha256": src.name, "cc1_checked": not bad, "cc1_problems": [f"-O0 in {src.name}"] if bad else [],
                 "globalisel_fallback_functions": []}
     monkeypatch.setattr(cell.build, "compile_c", compile_c)
     monkeypatch.setattr(cell.build, "link", lambda *a, **k: None)
     monkeypatch.setattr(cell.build, "runtime_sha256", lambda *a: "r")
     monkeypatch.setattr(cell.build, "read_image", lambda *a: "image")
     monkeypatch.setattr(cell.build, "object_function_size", lambda *a: 4)
-    _, record = cell.build_cell({"function": "pqcrystals_kyber512_ref_poly_frommsg", "profile": "m4",
-                                 "compiler": "llvm-15.0.6", "level": "-O2", "code": "kyber-b628ba7"}, tmp_path)
-    assert (record["cc1_checked"], record["cc1_problems"]) == (False, ["-O0"])
-    assert record["objects_sha256"] == list(cell.KYBER_FILES)
+    for failing in [()] + [(name,) for name in cell.KYBER_FILES] + [("poly.c", "verify.c")]:
+        _, record = cell.build_cell({"function": "pqcrystals_kyber512_ref_poly_frommsg", "profile": "m4",
+                                     "compiler": "llvm-15.0.6", "level": "-O2", "code": "kyber-b628ba7"}, tmp_path)
+        assert (record["cc1_checked"], record["cc1_problems"]) == (not failing, sorted(f"-O0 in {n}" for n in failing))
+        assert record["objects_sha256"] == list(cell.KYBER_FILES)
 
 
 def test_mapping_symbols_with_and_without_a_suffix():
@@ -298,7 +300,7 @@ def test_mapping_symbols_with_and_without_a_suffix():
     assert [build.mapping_kind(n) for n in ("$data", "$dx", "d", "f", "$e")] == [None] * 5
 
 
-def test_the_control_self_tests_fail_on_each_of_their_clauses(monkeypatch):
+def test_the_control_self_tests_fail_on_the_clauses_that_no_planted_fault_reaches(monkeypatch):
     # controls_d2 fails on a control in which D1 and D2 disagree, also one without an
     # expected count of candidates, controls_d3 on too few value reports, and
     # controls_outputs on a function whose faulting runs do not make a D1 error
