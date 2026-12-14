@@ -1,4 +1,5 @@
-"""Tests of scripts/recompute.py: the marker check, the counts of the RQ2 cells, the tables of
+"""Tests of scripts/recompute.py: the marker check, the counts of the RQ2 cells, also per function,
+profile and compiler and per profile and level, the tables of
 the RQ2 page and the whole page of a small matrix (tests/golden/rq2.txt), its section on IT
 blocks, every cell of the heat map and the check that make check runs."""
 import importlib.util
@@ -56,6 +57,27 @@ def test_rq2_counts_invalid_and_inconsistent_cells_apart():
                 r(lv[3], variant="asm_barrier", consistent=False), r(lv[4], extra=["-x"], valid=False)])
     v = rc.claims_rq2(s)
     assert (s["cells"], s["violations"], v["rq2_invalid"], v["rq2_inconsistent"]) == (3, 1, 2, 2)
+
+
+def test_rq2_counts_violating_levels_per_function_and_cells_per_level():
+    # the grid counts the violating levels of each function, profile and compiler (the heat
+    # map and the rows), by_level the violating cells of each profile and level (the RQ2
+    # page). A clean cell and a cell that D1 could not run count in neither, a violation in
+    # an invalid cell counts, and a variant cell or a cell with extra flags is no RQ2 cell
+    m = rc.MATRIX["rq2"]
+    f, p, c, lv = m["functions"], m["profiles"], m["compilers"], m["levels"]
+
+    def r(fn, prof, comp, level, **kw):
+        return dict({"function": fn, "profile": prof, "compiler": comp, "level": level, "variant": "plain",
+                     "extra": [], "valid": True, "consistent": True, "d1": "clean"}, **kw)
+    s = rc.rq2([r(f[0], p[0], c[0], lv[0], d1="violation"), r(f[0], p[0], c[0], lv[1], d1="violation"),
+                r(f[0], p[0], c[0], lv[2]), r(f[1], p[0], c[1], lv[0], d1="violation"),
+                r(f[1], p[1], c[0], lv[3], d1="violation", valid=False), r(f[2], p[2], c[2], lv[4], d1="error"),
+                r(f[2], p[3], c[3], lv[4], d1="violation", variant="asm_barrier"),
+                r(f[3], p[3], c[3], lv[4], d1="violation", extra=["-fno-unroll-loops"])])
+    assert dict(s["grid"]) == {(f[0], p[0], c[0]): 2, (f[1], p[0], c[1]): 1, (f[1], p[1], c[0]): 1}
+    assert dict(s["by_level"]) == {(p[0], lv[0]): 2, (p[0], lv[1]): 1, (p[1], lv[3]): 1}
+    assert (s["cells"], s["violations"], len(s["invalid"])) == (6, 4, 1)
 
 
 def test_rq2_compilers_that_affect_the_most_and_the_fewest_functions():
@@ -120,11 +142,13 @@ def test_make_check_covers_the_four_generated_files_and_every_page(tmp_path, mon
 
 def test_make_check_fails_on_each_generated_file_and_each_page(tmp_path, monkeypatch, capsys):
     # main(["--check"]), which make check runs, compares every generated file with the one
-    # on disk and checks the markers of the README and of every page of docs/: each file that
-    # differs or is missing and each page with a wrong value fails the check alone and is
-    # named, and a missing cell fails it too. Without --check, main writes every file
+    # on disk and checks the markers of the README and of every page of docs/, here also pages
+    # whose names sort before and after those of the repository: each file that differs or is
+    # missing and each page with a wrong value fails the check alone and is named, and a
+    # missing cell fails it too. Without --check, main writes every file
     names = ["docs/figures/rq2_heatmap.svg", "docs/results/rq1.md", "docs/results/rq2.md", "docs/results/rq3.md"]
-    pages = ["README.md", "docs/background.md", "docs/claims.md"]
+    pages = ["README.md"] + [f"docs/{n}.md" for n in ("aaa", "background", "claims", "primer", "review", "sources",
+                                                      "zzz")]
     files = {tmp_path / n: f"{n}\n" for n in names}
     missing = []
     monkeypatch.setattr(rc, "ROOT", tmp_path)
@@ -188,9 +212,9 @@ def test_the_heat_map_shows_the_compiler_that_its_title_and_the_readme_name():
 
 def test_the_heat_map_draws_each_count_in_its_cell():
     # every cell of the heat map shows the count of its own function, profile and compiler:
-    # its title names them, its number and its colour give the count, and it stands in the
-    # column of its profile and the row of its function. The counts differ between the
-    # profiles of a function and between neighbouring functions
+    # its title names them, its number and its colour give the count, and its number and its
+    # coloured box stand in the column of its profile and the row of its function. The counts
+    # differ between the profiles of a function and between neighbouring functions
     import re
     from collections import defaultdict
     m = rc.MATRIX["rq2"]
@@ -201,8 +225,8 @@ def test_the_heat_map_draws_each_count_in_its_cell():
             for k, c in enumerate(comps):
                 grid[(f, p, c)] = (i + j + k) % 6
     label = {rc.PROFILE_LABEL[p]: p for p in profs}
-    cell = re.compile(r'<g><title>([^,<]+), ([^:<]+): (\d) of 5 levels</title><rect x="[\d.]+" y="[\d.]+" width="[\d.]+" '
-                      r'height="[\d.]+" rx="2" fill="(#[0-9a-f]+)"/><text x="([\d.]+)" y="([\d.]+)" '
+    cell = re.compile(r'<g><title>([^,<]+), ([^:<]+): (\d) of 5 levels</title><rect x="([\d.]+)" y="([\d.]+)" '
+                      r'width="([\d.]+)" height="([\d.]+)" rx="2" fill="(#[0-9a-f]+)"/><text x="([\d.]+)" y="([\d.]+)" '
                       r'text-anchor="middle" fill="#[0-9a-f]+">(\d)</text></g>')
     for comp in comps:
         svg = rc.heatmap_svg({"grid": grid}, comp)
@@ -212,12 +236,14 @@ def test_the_heat_map_draws_each_count_in_its_cell():
                                                   r'fill="#1a1a1a">([^<]+)</text>', svg)}
         assert sorted(column) == sorted(label) and sorted(row) == sorted(fns), comp
         seen = []
-        for f, name, n, fill, x, y, shown in cell.findall(svg):
+        for f, name, n, rx, ry, width, height, fill, x, y, shown in cell.findall(svg):
             p = label[name]
             want = grid[(f, p, comp)]
             assert (int(n), int(shown)) == (want, want), (comp, f, p)
             assert fill == (rc.ZERO_FILL if want == 0 else rc.RAMP[want - 1]), (comp, f, p)
             assert (x, y) == (column[name], row[f]), (comp, f, p)
+            # the coloured box is centred on the number, 4 pixels above its baseline
+            assert (float(rx) + float(width) / 2, float(ry) + float(height) / 2 + 4) == (float(x), float(y)), (comp, f, p)
             seen.append((f, p))
         assert sorted(seen) == sorted((f, p) for f in fns for p in profs), comp
 

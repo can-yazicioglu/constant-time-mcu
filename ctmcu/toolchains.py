@@ -1,7 +1,6 @@
 """Compilers, the flags every cell uses, and the check of the real compiler invocation."""
 import hashlib
 import json
-import re
 import shlex
 import subprocess
 from functools import lru_cache
@@ -145,9 +144,14 @@ def mllvm_options(cc1):
 
 
 def enabled_features(cc1):
-    """The target features that the cc1 line switches on ("-target-feature +name")."""
-    return {cc1[i + 1][1:] for i, a in enumerate(cc1)
-            if a == "-target-feature" and i + 1 < len(cc1) and cc1[i + 1].startswith("+")}
+    """The target features that the cc1 line switches on ("-target-feature +name"). A feature
+    that the line names more than once takes the sign of its last "-target-feature", as cc1
+    applies them in order, so "+name" followed by "-name" leaves it off."""
+    sign = {}
+    for i, a in enumerate(cc1):
+        if a == "-target-feature" and i + 1 < len(cc1) and cc1[i + 1][:1] in ("+", "-"):
+            sign[cc1[i + 1][1:]] = cc1[i + 1][0]
+    return {name for name, s in sign.items() if s == "+"}
 
 
 def _single(cc1, opt):
@@ -164,7 +168,7 @@ def check_real_flags(profile, level, extra, cc1):
     The rules are absolute, so a cell is checked on its own and not against other cells.
     """
     problems = []
-    levels = [a for a in cc1 if re.fullmatch(r"-O[0-3sz]?", a)]
+    levels = [a for a in cc1 if a.startswith("-O")]
     if levels != [level]:
         problems.append(f"optimisation level {levels} instead of {level}")
     if _single(cc1, "-mrelocation-model") != "static":
@@ -185,7 +189,8 @@ def check_real_flags(profile, level, extra, cc1):
             problems.append(f"missing -mllvm {m}")
     if "-fno-vectorize" in extra and "-vectorize-loops" in cc1:
         problems.append("loop vectorisation still on")
-    if "-fno-unroll-loops" in extra and "-fno-unroll-loops" not in cc1:
+    unroll = [a for a in cc1 if a in ("-funroll-loops", "-fno-unroll-loops")]
+    if "-fno-unroll-loops" in extra and unroll[-1:] != ["-fno-unroll-loops"]:
         problems.append("loop unrolling still on")
     enabled = enabled_features(cc1)
     missing = sorted(set(profile.features) - enabled)

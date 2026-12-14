@@ -178,8 +178,8 @@ The continuous integration workflow ([.github/workflows/ci.yml](../.github/workf
 
 Arm, ARM DDI 0484C, section 3.3 "Instruction set summary". https://developer.arm.com/documentation/ddi0484/c/Programmers-Model/Instruction-set-summary (served from support.arm.com).
 
-- Opened: 11 Dec 2026, live page in a browser, read again on the same day for the primer.
-- Taken: the ARMv6-M instruction set has the 16-bit Thumb instructions of ARMv7-M except CBZ, CBNZ and IT, plus six 32-bit instructions. A conditional branch takes 2 cycles when taken and 1 when not taken (Table 3.1 and its note e). LSLS and MOV take 1 cycle, BX 2 (Table 3.1), with zero wait states.
+- Opened: 11 Dec 2026, live page in a browser, read again on the same day for the primer and on 14 Dec 2026 for claims row 7 (R28-11).
+- Taken: the ARMv6-M instruction set has the 16-bit Thumb instructions of ARMv7-M except CBZ, CBNZ and IT, plus six 32-bit instructions. Table 3.1 lists one conditional instruction, the conditional branch `B<cc>`, and no conditional move or select. A conditional branch takes 2 cycles when taken and 1 when not taken (Table 3.1 and its note e). LSLS and MOV take 1 cycle, BX 2 (Table 3.1), with zero wait states.
 - Mark: **read in part** (section 3.3).
 
 ### S8. Arm Cortex-M4 Technical Reference Manual, r0p1

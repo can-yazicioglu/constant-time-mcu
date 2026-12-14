@@ -2,7 +2,8 @@
 "differs" in the RQ1 comparison, and each key counts what it names, also where the logs
 give all cells or none. The RQ1 page shows the verdict of every cell and the RQ3 page the
 cost of every variant on every profile, and the whole pages of small matrices are those in
-tests/golden/."""
+tests/golden/. The text of what the cells of an expectation show and the medians of the RQ3
+costs have tests of their own."""
 import importlib.util
 from pathlib import Path
 
@@ -87,6 +88,24 @@ def test_branch_counts_per_cell():
     row = rm.evaluate([exp], rm._index(cells))[0]
     assert row["d2_counts"] == {"listed_min": 3, "listed_max": 5, "unrun_min": 1, "unrun_max": 3}
     assert rm.evaluate([dict(EXP)], rm._index(full()))[0]["d2_counts"] == {}
+
+
+def test_observed_text_gives_the_words_of_each_detector_over_the_cells_present():
+    # the RQ1 page gives what the cells show: each word of D1 and of D3 with its count, over
+    # the cells present, and the smallest and largest numbers of listed and of never executed
+    # conditional branches. Every count differs here, so that no part can take another's
+    exp = dict(EXP, d2_conditional_branch_present=True)
+    branches = [f"0x{a:x} je 0x40 [cond_branch]" for a in range(0x10, 0x24, 4)]
+    cells = full()
+    for c, d1, d3, listed, unrun in zip(cells, ("violation", "clean", "violation", "violation"),
+                                        ("flagged", "clean", "clean", "flagged"), (4, 3, 5, 4), (2, 1, 3, 2)):
+        c.update(d1=d1, d3=d3, d2_candidates=branches[:listed], d2_not_executed=branches[:unrun])
+    row = rm.evaluate([exp], rm._index(cells))[0]
+    assert row["observed"] == ("D1 clean in 1 of 4, violation in 3 of 4, D3 clean in 2 of 4, flagged in 2 of 4, "
+                               "D2 lists 3 to 5 conditional branches per cell, "
+                               "1 to 3 of them never executed in the D1 runs")
+    assert rm.evaluate([dict(EXP)], rm._index(full()[1:]))[0]["observed"] == (
+        "D1 violation in 3 of 3, D3 flagged in 3 of 3")
 
 
 def test_no_expectation():
@@ -396,6 +415,25 @@ def test_rq3_largest_increase_and_its_function(tmp_path):
     keys = ("size_max", "size_max_function", "insns_max", "insns_max_function")
     assert [v[f"rq3_{k}_{a}_m0plus"] for k in keys] == ["+50.0%", "f", "+55.0%", "g"]
     assert [v[f"rq3_{k}_{a}_m4"] for k in keys] == ["+300.0%", "h", "+300.0%", "h"]
+
+
+def test_rq3_cost_is_the_median_over_the_cells_of_a_profile(tmp_path):
+    # the median of an even number of cells is the mean of the middle two and that of an odd
+    # number the middle one, both different here from the mean of all cells. A cell that
+    # lacks the variant counts in neither
+    a = "asm_barrier"
+
+    def cell(size, insns):
+        return {"code_size_object": size, "insns_max": insns}
+    plain = cell(100, 100)
+    table = {("f", "m0plus", "-O1"): (plain, {a: cell(110, 200)}), ("f", "m0plus", "-O2"): (plain, {a: cell(140, 115)}),
+             ("g", "m0plus", "-O1"): (plain, {a: cell(120, 105)}), ("g", "m0plus", "-O2"): (plain, {a: cell(180, 125)}),
+             ("f", "m4", "-O1"): (plain, {a: cell(110, 130)}), ("f", "m4", "-O2"): (plain, {a: cell(120, 110)}),
+             ("g", "m4", "-O1"): (plain, {a: cell(160, 170)}), ("g", "m4", "-O2"): (plain, {})}
+    v = _rq3(tmp_path, ["f", "g"], ["m0plus", "m4"], ["-O1", "-O2"], [a], table)
+    keys = ("size_median", "size_max", "insns_median", "insns_max")
+    assert [v[f"rq3_{k}_{a}_m0plus"] for k in keys] == ["+30.0%", "+80.0%", "+20.0%", "+100.0%"]
+    assert [v[f"rq3_{k}_{a}_m4"] for k in keys] == ["+20.0%", "+60.0%", "+30.0%", "+70.0%"]
 
 
 def test_primer_values_come_from_the_one_cell_of_the_example():

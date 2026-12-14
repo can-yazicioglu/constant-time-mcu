@@ -6,7 +6,7 @@ of a run that does not return, D1 and D3 using every run, the secrets that the D
 undefined, the pairs of control and profile
 that the control self-tests run and that each of their checks judges, the clauses of the self-tests that no planted fault reaches,
 the self-tests of Unicorn and of the smoke cells, which no planted fault makes fail, the
-sixteen smoke cells that each smoke self-test judges,
+sixteen smoke cells that each smoke self-test judges, the keys that the determinism self-test compares,
 the functions that a cell reaches through calls and branches that leave it, the instruction
 set and GlobalISel rules over every one of them, the exit status of D3, the mapping
 symbols, the core models of Unicorn, the sorting of Memcheck errors by kind, a cell with
@@ -14,7 +14,7 @@ faulting runs, the case cell over all its files, the order in which `cell.run` m
 the fixed tool paths, the environment of the build, check and version runs, of the
 disassembler and of Valgrind, the variants that only the Tier A functions have, the command line of `scripts/ctm.py disasm` (the options it takes, the
 error of a failed build, a missing compiler or missing sources), the planted faults that
-gate 1 must name and the sign, its own, that a caught recompute fault must print, the GlobalISel fallback reader, the target feature check, each rule of the check of the real invocation, also against an option given twice, the pin
+gate 1 must name and the sign, its own, that a caught recompute fault must print, the GlobalISel fallback reader, the target feature check, each rule of the check of the real invocation, also against an option given twice, a level of any spelling, the last sign of a target feature and the last unrolling option, the pin
 check, the instruction set checks, each clause of the validity rule and the input
 enumeration with its limit for small secret domains.
 
@@ -407,6 +407,22 @@ def test_the_smoke_self_tests_judge_every_smoke_cell(monkeypatch):
             cells = good[:i] + [dict(good[i], **change)] + good[i + 1:]
             monkeypatch.setattr(selftest, "_smoke_cells", lambda cells=cells: cells)
             assert not check()[0], (i, change)
+
+
+def test_the_determinism_self_test_compares_every_key_of_the_two_runs(monkeypatch):
+    # two builds and runs of the cell that differ in one compared key fail the self-test,
+    # which names that key, whichever key it is, and two equal ones pass
+    from ctmcu import selftest
+    keys = ("object_sha256", "d1", "d1_divergence", "insns_min", "insns_max", "d2_candidates")
+    first = {"object_sha256": "ab", "d1": "clean", "d1_divergence": None, "insns_min": 5, "insns_max": 6,
+             "d2_candidates": ["0x10 bne 0x20 [cond_branch]"]}
+    other = {"object_sha256": "cd", "d1": "violation", "d1_divergence": {"branch_addr": 16}, "insns_min": 4,
+             "insns_max": 7, "d2_candidates": []}
+    for key in (None,) + keys:
+        runs = iter([dict(first), dict(first, **({key: other[key]} if key else {}))])
+        monkeypatch.setattr(selftest.cell, "run", lambda spec, runs=runs: next(runs))
+        expected = (True, []) if key is None else (False, [f"{key} differs between two builds and runs"])
+        assert selftest.check_determinism() == expected, key
 
 
 def test_each_control_self_test_judges_every_pair(monkeypatch):
@@ -1112,14 +1128,29 @@ def test_each_rule_of_the_invocation_check_can_fail():
             "riscv": [["-target-abi", "ilp32f"], ["-msmall-data-limit", "8"]],
             "x86": [["-target-cpu", "skylake"]]}[p.arch]
         broken += [good + a for a in again]
+        # a level of any spelling counts, so -Og or -Ofast after the asked level fails as well
+        broken += [good + ["-Og"], good + ["-Ofast"]]
         for line in broken:
             assert not check(p, "-O2", (), line)[0], (name, line)
+        # cc1 takes the last sign of a target feature: a required feature that a later
+        # "-target-feature" turns off is missing, one turned off before it is turned on is not,
+        # and a feature that the profile does not allow passes when a later one turns it off
+        for f in p.features:
+            off = good + ["-target-feature", f"-{f}"]
+            assert check(p, "-O2", (), off)[1] == [f"target features missing: ['{f}']"], (name, f)
+            on_again = good[:2] + ["-target-feature", f"-{f}"] + good[2:]
+            assert check(p, "-O2", (), on_again) == (True, []), (name, f)
+        other = "zicond" if p.arch == "riscv" else "mve"
+        assert check(p, "-O2", (), good + ["-target-feature", f"+{other}", "-target-feature", f"-{other}"]) == (True, []), name
     p = PROFILES["x86_64"]
     good = _good_cc1(p)
     assert not check(p, "-O2", ("-mllvm -x86-cmov-converter=false",), good)[0]       # missing -mllvm
     assert not check(p, "-O2", ("-fno-vectorize",), good + ["-vectorize-loops"])[0]
     assert not check(p, "-O2", ("-fno-unroll-loops",), good)[0]
     assert check(p, "-O2", ("-fno-unroll-loops",), good + ["-fno-unroll-loops"]) == (True, [])
+    # cc1 takes the last of -funroll-loops and -fno-unroll-loops
+    assert not check(p, "-O2", ("-fno-unroll-loops",), good + ["-fno-unroll-loops", "-funroll-loops"])[0]
+    assert check(p, "-O2", ("-fno-unroll-loops",), good + ["-funroll-loops", "-fno-unroll-loops"]) == (True, [])
     # -fglobal-isel asks for both of its -mllvm options, a line that lacks either fails, and
     # neither passes when the cell does not ask for -fglobal-isel
     gis = good + ["-mllvm", "-global-isel=1", "-mllvm", "-global-isel-abort=2"]

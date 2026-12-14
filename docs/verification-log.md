@@ -1,6 +1,6 @@
 # Verification log
 
-One entry per run of `scripts/gate.sh`, appended by the script, and one entry for the publication on 14 Dec 2026. Entries are not edited afterwards, apart from the commit hashes that the publication mapped to the rewritten commits (R3-12) and one sentence of the entry of the publication, which round 27 narrowed (R27-9).
+One entry per run of `scripts/gate.sh`, appended by the script, and one entry for the publication on 14 Dec 2026. Entries are not edited afterwards, apart from the commit hashes that the publication mapped to the rewritten commits (R3-12) and two sentences of the entry of the publication, which rounds 27 and 28 made more exact (R27-9, R28-11).
 
 ## Gate 0, 2026-12-10 22:59 UTC, PASS
 Commit before this run: 5d080fb.
@@ -2682,7 +2682,7 @@ Commit before this run: 1d2684a. 1 file differs from that commit: docs/verificat
 
 ## Publication, 2026-12-14 19:01 UTC
 
-The history of this repository was rewritten for publication (R3-12). Every commit holds the final forms of `corpus/tierA/a12_cmovznz_u64.c`, `corpus/tierA/a15_minmax.c` and the reference `ref_a15` in `ctmcu/functions.py`, two commits that only made these changes were dropped, two commit messages were reworded, and every commit was signed again. Every hash of a commit of this repository that the files and the commit messages name was mapped to the rewritten commit, apart from da2734f and 5b69356 in the first two gate 6 entries, which name commits that the rewrite of R1-1 had already replaced. The trees of the rewritten commits differ from those that the gate entries above ran on only in these three files, whose earlier forms gave the same object code (R1-2, R3-11) and passed the same output checks (R4-2). Apart from this log, the tree of the commit before this entry is that of the commit that the last gate entries name.
+The history of this repository was rewritten for publication (R3-12). Every commit holds the final forms of `corpus/tierA/a12_cmovznz_u64.c`, `corpus/tierA/a15_minmax.c` and the reference `ref_a15` in `ctmcu/functions.py`, two commits that only made these changes were dropped, two commit messages were reworded, and every commit was signed again. Every hash of a commit of this repository that the files of the publication commit and the commit messages name was mapped to the rewritten commit, apart from da2734f and 5b69356 in the first two gate 6 entries, which name commits that the rewrite of R1-1 had already replaced. The trees of the rewritten commits differ from those that the gate entries above ran on only in these three files, whose earlier forms gave the same object code (R1-2, R3-11) and passed the same output checks (R4-2), and for the first two gate 6 entries also in `scripts/gate_checks.py` (R1-1). Apart from this log, the tree of the commit before this entry is that of the commit that the last gate entries name.
 
 ## Gate 0, 2026-12-14 19:41 UTC, PASS
 Commit before this run: a763956. The working tree matched that commit.

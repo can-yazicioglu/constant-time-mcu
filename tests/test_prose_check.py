@@ -80,24 +80,37 @@ def test_commit_messages_are_prose(tmp_path):
         assert r.returncode == status, (paragraphs, r.stdout)
 
 
+# every folder in which git tracks a file of this repository, at every depth
+FOLDERS = ("", ".github/workflows", "config", "config/ld", "controls", "corpus", "corpus/tierA", "ctmcu", "docs",
+           "docs/figures", "docs/results", "results", "runtime", "runtime/include", "scripts", "tests", "tests/golden")
+
+
+def test_the_folders_are_those_of_the_repository():
+    out = subprocess.run(["git", "-C", str(ROOT), "ls-files"], capture_output=True, text=True, check=True).stdout
+    assert sorted({p.rsplit("/", 1)[0] if "/" in p else "" for p in out.split("\n") if p}) == sorted(FOLDERS)
+
+
 def test_without_arguments_the_check_reads_the_files_that_git_tracks(tmp_path):
     # a problem in a file that git tracks fails the check, in a file of every kind that the
-    # check reads, the same problems in files that git does not track do not
+    # check reads and in every folder, the same problems in files that git does not track do not
     import shutil
     repo = tmp_path / "repo"
     (repo / "scripts").mkdir(parents=True)
     shutil.copy(ROOT / "scripts" / "prose_check.py", repo / "scripts")
-    for name, content in KINDS:
-        (repo / name).write_bytes(content.encode())
+    names = [str(Path(folder) / name) for folder in FOLDERS for name, _ in KINDS]
+    for folder in FOLDERS:
+        (repo / folder).mkdir(parents=True, exist_ok=True)
+        for name, content in KINDS:
+            (repo / folder / name).write_bytes(content.encode())
     git = ["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@example.org", "-c", "commit.gpgsign=false"]
     subprocess.run(git[:3] + ["init", "-q"], check=True)
     subprocess.run(git + ["add", "scripts/prose_check.py"], check=True)
     run = [sys.executable, "-I", "-B", str(repo / "scripts" / "prose_check.py")]
     assert subprocess.run(run, capture_output=True, text=True).returncode == 0
-    subprocess.run(git + ["add", "-f"] + [name for name, _ in KINDS], check=True)
+    subprocess.run(git + ["add", "-f"] + names, check=True)
     r = subprocess.run(run, capture_output=True, text=True)
     assert r.returncode == 1
-    for name, _ in KINDS:
+    for name in names:
         assert f"\n{name}:" in "\n" + r.stdout, name
 
 

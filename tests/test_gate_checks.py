@@ -288,26 +288,28 @@ def test_gate_0_hashes_every_pinned_archive_and_file(gates, monkeypatch, tmp_pat
 
 
 def test_gate_0_hashes_every_fetched_source(gates, monkeypatch, tmp_path):
+    # two sources of two files each and two barrier headers: a file that changed or is missing
+    # fails the check and is named, whichever it is, the last file of the last source included
     def sha(b):
         return hashlib.sha256(b).hexdigest()
+    data = {"k1/ref/a.c": b"a", "k1/ref/b.c": b"b", "k2/ref/a.c": b"c", "k2/ref/b.c": b"d", "b1": b"e", "b2": b"f"}
     (tmp_path / "config").mkdir()
     (tmp_path / "config" / "sources.json").write_text(json.dumps(
-        {"kyber": {"k1": {"files": {"ref/a.c": sha(b"a")}}},
-         "barriers": {"b1": {"url": "https://example.org/x/file.h", "sha256": sha(b"b")}}}))
-    a = tmp_path / "third_party" / "sources" / "k1" / "ref" / "a.c"
-    b = tmp_path / "third_party" / "sources" / "barriers" / "b1" / "file.h"
-    for path in (a, b):
-        path.parent.mkdir(parents=True)
+        {"kyber": {k: {"files": {f"ref/{n}": sha(data[f"{k}/ref/{n}"]) for n in ("a.c", "b.c")}} for k in ("k1", "k2")},
+         "barriers": {b: {"url": f"https://example.org/{b}/file.h", "sha256": sha(data[b])} for b in ("b1", "b2")}}))
+    sources = tmp_path / "third_party" / "sources"
+    paths = {name: sources / "barriers" / name / "file.h" if name in ("b1", "b2") else sources / name for name in data}
+    for name, path in paths.items():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data[name])
     monkeypatch.setattr(gates, "ROOT", tmp_path)
-    a.write_bytes(b"a")
-    b.write_bytes(b"b")
-    assert gates.g0_sources_pinned()[0]
-    for path, data in ((a, b"A"), (b, b"B")):
-        path.write_bytes(data)
-        assert not gates.g0_sources_pinned()[0], path
+    assert gates.g0_sources_pinned() == (True, "not matching: none")
+    for name, path in paths.items():
+        path.write_bytes(data[name].upper())
+        assert gates.g0_sources_pinned() == (False, f"not matching: ['{name}']"), name
         path.unlink()
-        assert not gates.g0_sources_pinned()[0], path
-        path.write_bytes(data.lower())
+        assert gates.g0_sources_pinned() == (False, f"not matching: ['{name}']"), name
+        path.write_bytes(data[name])
 
 
 @pytest.mark.parametrize("check, words", [("g0_prose", ["scripts/prose_check.py"]), ("g1_prose", ["scripts/prose_check.py"]),
@@ -464,6 +466,25 @@ def test_gate_6_needs_every_relative_link_to_resolve(gates, monkeypatch, tmp_pat
     readme.write_text("[a](docs/a.md)\n")
     (tmp_path / "docs" / "a.md").write_text("[gone](missing.md#x)\n")
     assert not gates.g6_links()[0]
+
+
+def test_gate_6_reads_the_links_of_the_readme_and_of_every_page_of_docs(gates, monkeypatch, tmp_path):
+    # also of pages whose names sort before and after those of the repository: a broken link
+    # in any one page fails the check and is named
+    monkeypatch.setattr(gates, "ROOT", tmp_path)
+    (tmp_path / "docs").mkdir()
+    pages = ["README.md"] + [f"docs/{n}.md" for n in ("aaa", "background", "claims", "primer", "review", "sources",
+                                                      "zzz")]
+
+    def write(broken=None):
+        for page in pages:
+            good = "README.md" if page == "README.md" else "../README.md"
+            (tmp_path / page).write_text(f"[x]({'gone.md' if page == broken else good})\n")
+    write()
+    assert gates.g6_links() == (True, "broken relative links: none")
+    for page in pages:
+        write(page)
+        assert gates.g6_links() == (False, f"broken relative links: ['{page.split('/')[-1]}: gone.md']"), page
 
 
 def test_the_runner_logs_every_check_and_fails_on_a_crash(gates, monkeypatch, tmp_path, capsys):
