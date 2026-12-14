@@ -4,9 +4,10 @@ the classification of the whole text after an instruction that Capstone cannot d
 D1 and D2 consistency rule, the output check of input, output and in-out buffers, the error
 of a run that does not return, D1 and D3 using every run, the secrets that the D3 driver marks
 undefined, the pairs of control and profile
-that the control self-tests run, the clauses of the self-tests that no planted fault reaches,
+that the control self-tests run and that each of their checks judges, the clauses of the self-tests that no planted fault reaches,
 the self-tests of Unicorn and of the smoke cells, which no planted fault makes fail,
-the functions that a cell reaches through calls and branches that leave it, the mapping
+the functions that a cell reaches through calls and branches that leave it, the instruction
+set and GlobalISel rules over every one of them, the exit status of D3, the mapping
 symbols, the core models of Unicorn, the sorting of Memcheck errors by kind, a cell with
 faulting runs, the case cell over all its files, the order in which `cell.run` merges D3 and judges a cell,
 the fixed tool paths, the environment of the build, check and version runs, of the
@@ -204,7 +205,7 @@ def test_each_arm_profile_runs_on_the_model_of_its_core():
     # (isa_m0plus). vadd.f32 runs on the Cortex-M4 and the Cortex-M33, whose FPU for single
     # precision Unicorn turns on, so the cells are built for soft float, and vadd.f64 faults
     # on all three. In its M-class mode Unicorn 2.1.4
-    # builds its Cortex-M33 model whatever model is asked for, and D1 refuses to run on a
+    # builds its Cortex-M33 model whatever Cortex-M model is asked for, and D1 refuses to run on a
     # model that the profile does not name.
     import dataclasses
 
@@ -231,8 +232,14 @@ def test_each_arm_profile_runs_on_the_model_of_its_core():
         got = [runs(PROFILES[name], code) for code in (sdiv, uadd8, lda, vadd_f32, vadd_f64, cbz, cbnz)]
         assert [g == "ran" for g in got] == list(ran), (name, got)
         assert not any("CPU model" in g for g in got), (name, got)
-    mclass = dataclasses.replace(PROFILES["m0plus"], uc_mode=unicorn.UC_MODE_THUMB | unicorn.UC_MODE_MCLASS)
-    assert runs(mclass, sdiv) == f"Unicorn built the CPU model 11, not {PROFILES['m0plus'].uc_cpu}"
+    # in the M-class mode every Cortex-M model of Unicorn that is asked for gives the
+    # Cortex-M33 model (11), which D1 refuses for every other model
+    for cpu in (A.UC_CPU_ARM_CORTEX_M0, A.UC_CPU_ARM_CORTEX_M3, A.UC_CPU_ARM_CORTEX_M4, A.UC_CPU_ARM_CORTEX_M7):
+        mclass = dataclasses.replace(PROFILES["m4"], uc_mode=unicorn.UC_MODE_THUMB | unicorn.UC_MODE_MCLASS, uc_cpu=cpu)
+        assert runs(mclass, sdiv) == f"Unicorn built the CPU model 11, not {cpu}", cpu
+    assert A.UC_CPU_ARM_CORTEX_M33 == 11
+    mclass = dataclasses.replace(PROFILES["m33"], uc_mode=unicorn.UC_MODE_THUMB | unicorn.UC_MODE_MCLASS)
+    assert runs(mclass, sdiv) == "ran"
 
 
 def test_expected_controls_hold_what_the_self_tests_check_for_every_control():
@@ -374,6 +381,125 @@ def test_the_control_self_tests_run_each_control_on_its_profiles(monkeypatch):
     assert sorted(selftest._controls_for("x86_64")) == sorted(c for c, p in pairs if p == "x86_64")
 
 
+def test_each_control_self_test_judges_every_pair(monkeypatch):
+    # controls_verdicts, controls_outputs and controls_d2 judge the record of every pair of
+    # control and profile that _run_controls gives, and controls_d3 every control of x86-64:
+    # one pair or control that is wrong in one way fails its check, whichever it is
+    from ctmcu import selftest
+    pairs = [(p, c) for p in selftest.EXPECTED["profiles"] for c in selftest._controls_for(p)]
+    assert len(pairs) == 25
+
+    def record(p, c, **change):
+        exp = selftest.EXPECTED["controls"][c]
+        n = exp.get("d2_candidates", exp.get("d2_candidates_at_least", 1))
+        return dict({"profile": p, "function": c, "d1": exp["d1"], "d1_runs": 30, "outputs_checked": 30,
+                     "output_mismatches": [], "d1_errors": [], "d2_candidates": ["0x10 b 0x20 [cond_branch]"] * n,
+                     "consistent": True, "consistency_note": ""}, **change)
+    valid = {"cc1_checked": True, "isa_problems": [], "output_mismatches": [], "outputs_checked": 1,
+             "globalisel_fallback": False, "d1": "clean", "d1_errors": []}
+
+    def evaluate(source, fn):
+        # the three functions of controls_outputs that are judged through cell.evaluate
+        if fn.name == "tst_udf_on_bit":
+            return dict(valid, d1="error", d1_errors=["run 1: fault"])
+        problem = "input buffer a changed" if fn.name == "tst_writes_input" else "buffer out differs"
+        return dict(valid, output_mismatches=[f"run 1: {problem}"])
+    monkeypatch.setattr(selftest, "_evaluate_m0plus", evaluate)
+    checks = {"verdicts": selftest.check_controls_verdicts, "outputs": selftest.check_controls_outputs,
+              "d2": selftest.check_controls_d2}
+    good = [record(p, c) for p, c in pairs]
+    monkeypatch.setattr(selftest, "_run_controls", lambda: good)
+    assert all(check()[0] for check in checks.values())
+    for i, (p, c) in enumerate(pairs):
+        exp = selftest.EXPECTED["controls"][c]
+        wrong = [("verdicts", {"d1": "clean" if exp["d1"] == "violation" else "violation"}),
+                 ("outputs", {"outputs_checked": 29}), ("outputs", {"output_mismatches": ["run 3: wrong return value"]}),
+                 ("outputs", {"d1_errors": ["run 3: fault"]}), ("d2", {"consistent": False})]
+        if "d2_candidates" in exp:
+            wrong.append(("d2", {"d2_candidates": ["0x10 b 0x20 [cond_branch]"] * (exp["d2_candidates"] + 1)}))
+        if exp.get("d2_candidates_at_least", 0) > 0:
+            wrong.append(("d2", {"d2_candidates": ["0x10 b 0x20 [cond_branch]"] * (exp["d2_candidates_at_least"] - 1)}))
+        for name, change in wrong:
+            records = good[:i] + [record(p, c, **change)] + good[i + 1:]
+            monkeypatch.setattr(selftest, "_run_controls", lambda records=records: records)
+            assert not checks[name]()[0], (p, c, name, change)
+    names = selftest._controls_for("x86_64")
+    assert len(names) == 6
+    monkeypatch.setattr(selftest.build, "assemble", lambda *a: None)
+
+    def d3(wrong=None, change=None):
+        def run_d3(fn, objects, work):
+            exp = selftest.EXPECTED["controls"][fn.name]
+            r = {"d3": exp["d3_x86_64"], "d3_output_mismatches": 0,
+                 "d3_report_counts": {"conditional": 0, "value": exp.get("d3_value_reports_at_least", 0), "other": 0}}
+            return dict(r, **change(exp)) if fn.name == wrong else r
+        return run_d3
+    monkeypatch.setattr(selftest.native, "run_d3", d3())
+    assert selftest.check_controls_d3()[0]
+    for name in names:
+        least = selftest.EXPECTED["controls"][name].get("d3_value_reports_at_least", 0)
+        changes = [lambda exp: {"d3": "clean" if exp["d3_x86_64"] == "flagged" else "flagged"},
+                   lambda exp: {"d3_output_mismatches": 1}]
+        if least:
+            changes.append(lambda exp: {"d3_report_counts": {"conditional": 0, "value": least - 1, "other": 0}})
+        for change in changes:
+            monkeypatch.setattr(selftest.native, "run_d3", d3(name, change))
+            assert not selftest.check_controls_d3()[0], (name, change(selftest.EXPECTED["controls"][name]))
+
+
+def test_the_rules_over_reached_functions_read_every_one(monkeypatch):
+    # the instruction set problems of the functions that a cell reaches are collected from
+    # every one of them: with two reached functions, a problem only in the one whose name
+    # sorts last is still found
+    problems = {"g": [], "h": ["cbz r0, 0x10 is not in ARMv6-M"]}
+    monkeypatch.setattr(static, "analyse_function", lambda profile, image, name: {"isa_problems": problems[name]})
+    assert static.callee_isa_problems(PROFILES["m0plus"], None, {"g", "h"}) == ["h: cbz r0, 0x10 is not in ARMv6-M"]
+    problems.update(g=["ldr.w r0, [r1] is not in ARMv6-M"])
+    assert static.callee_isa_problems(PROFILES["m0plus"], None, {"g", "h"}) == [
+        "g: ldr.w r0, [r1] is not in ARMv6-M", "h: cbz r0, 0x10 is not in ARMv6-M"]
+
+
+def test_a_globalisel_fallback_in_any_reached_function_counts(monkeypatch):
+    # a GlobalISel fallback reported for the function under test or for any function that it
+    # reaches makes the fallback field true, also in the reached function whose name sorts
+    # last, and one in a function that it does not reach does not
+    fn = BY_NAME["ct_eq"]
+    code = bytes.fromhex("7047")
+    image = build.Image(Path("t.elf"), [(0x10000, code, len(code))], {fn.name: build.Symbol(fn.name, 0x10000, 2, "STT_FUNC")},
+                        0x10000, code, [])
+    monkeypatch.setattr(cell.emulate, "run", lambda *a, **k: (0, {}, [0x10000]))
+    monkeypatch.setattr(cell.static, "reachable_functions", lambda *a: {"g", "h"})
+    monkeypatch.setattr(cell.static, "callee_isa_problems", lambda *a: [])
+    for fallback, found in (([], False), (["g"], True), (["h"], True), (["k"], False), ([fn.name], True)):
+        record = cell.evaluate({"function": fn.name, "profile": "m4"}, image, {"globalisel_fallback_functions": fallback})
+        assert record["globalisel_fallback"] == found, fallback
+
+
+def test_the_d3_exit_status_must_match_the_errors(monkeypatch, tmp_path):
+    # with --error-exitcode=99 Valgrind exits with 99 when Memcheck reported an error and
+    # otherwise with the status of the driver, which is 0: a status of 99 without an error,
+    # 0 with an error and any other status make the cell an error, and so does a fatal signal
+    import types
+    from ctmcu import native
+    fn = BY_NAME["ct_eq"]
+    right = "".join(f"ret {fn.reference(v)['ret'] & 0xFFFFFFFF}\n" for v in inputs.generate(fn))
+    branch = [("UninitCondition", "Conditional jump", "0x1", fn.name)]
+
+    def run(cmd, **kw):
+        if cmd[0] == native.DRIVER_CC:
+            return types.SimpleNamespace(returncode=0, stdout="", stderr="")
+        return types.SimpleNamespace(returncode=status, stdout=right, stderr="")
+    monkeypatch.setattr(native.subprocess, "run", run)
+    monkeypatch.setattr(native, "valgrind_version", lambda: native._tool("memcheck")["version"])
+    for errors, status, fatal, verdict in (([], 0, False, "clean"), ([], 99, False, "error"), ([], 3, False, "error"),
+                                           (branch, 99, False, "flagged"), (branch, 0, False, "error"),
+                                           (branch, 3, False, "error"), (branch, 99, True, "error")):
+        monkeypatch.setattr(native, "_xml", lambda path, e=errors, f=fatal: (e, [
+            "--tool=memcheck", "-q", "--error-exitcode=99", "--xml=yes", f"--xml-file={path}"], f))
+        r = native.run_d3(fn, [], tmp_path)
+        assert (r["d3"], r["d3_output_mismatches"]) == (verdict, 0), (errors, status, fatal)
+
+
 def test_calls_and_branches_that_leave_a_function_are_followed():
     # f calls g, g calls h, and f leaves to k with a conditional branch, outside an IT block
     # on Thumb. The calls of f are g and k, and f reaches g, h and k.
@@ -414,14 +540,17 @@ def test_the_self_tests_of_unicorn_and_the_smoke_cells_can_fail(monkeypatch):
     want = [fn.reference(v)["ret"] for v in inputs.generate(fn)]
 
     def m0_run(profile, image, entry, args, buffers, it_blocks, collect_trace=True):
-        calls.append(1)
+        calls.append(profile.uc_cpu)
         if mode == "fault":
             raise emulate.EmulationError("fault")
         return want[len(calls) - 1] ^ (mode == "wrong"), {}, [0x10000]
     monkeypatch.setattr(selftest.emulate, "run", m0_run)
+    from unicorn import arm_const as A
     for mode, ok in (("right", True), ("fault", False), ("wrong", False)):
         calls.clear()
         assert selftest.check_m0_model_runs_it()[0] == ok, mode
+        # every run is on the Cortex-M0 model, whose behaviour the self-test is about
+        assert calls and set(calls) == {A.UC_CPU_ARM_CORTEX_M0}, mode
     good = {"compiler": "c", "profile": "m4", "valid": True, "consistent": True}
     for bad, ok in (({}, True), ({"valid": False}, False), ({"consistent": False}, False)):
         monkeypatch.setattr(selftest, "_smoke_cells", lambda: [good, dict(good, **bad)])
@@ -917,7 +1046,8 @@ def test_each_rule_of_the_invocation_check_can_fail():
         p = PROFILES[name]
         good = _good_cc1(p)
         assert check(p, "-O2", (), good) == (True, []), name
-        broken = [_with(good, "-O2", "-O0"), _with(good, "static", "pic"),
+        # a second level after the asked one counts as a wrong level as well
+        broken = [_with(good, "-O2", "-O0"), good + ["-O0"], _with(good, "static", "pic"),
                   _with(good, "-mframe-pointer=none", "-mframe-pointer=all"), good + ["-fcf-protection=full"],
                   good + ["-mllvm", "-foo"], good + ["-target-feature", "+zicond" if p.arch == "riscv" else "+mve"]]
         # written out here, not read from ctmcu/toolchains.py

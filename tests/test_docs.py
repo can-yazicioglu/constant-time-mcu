@@ -1,5 +1,6 @@
 """The listing in docs/primer.md is the one that scripts/primer_listing.py writes to
-docs/primer-listings.txt, shortened only in its layout."""
+docs/primer-listings.txt, shortened only in its layout, and the check of that script fails
+when the file differs."""
 import re
 from pathlib import Path
 
@@ -31,3 +32,25 @@ def test_primer_listing_matches_the_listings_file():
     assert shown and set(shown) <= set(written)
     for profile, lines in shown.items():
         assert lines == written[profile], profile
+
+
+def test_the_listing_check_fails_when_the_file_differs(tmp_path, monkeypatch, capsys):
+    # scripts/primer_listing.py --check, on which gate check g6_primer_listing rests, fails
+    # when the file is missing or differs from the listing that the script builds and passes
+    # when it is the same. Without --check the script writes the listing
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("primer_listing", ROOT / "scripts" / "primer_listing.py")
+    pl = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(pl)
+    out = tmp_path / "docs" / "primer-listings.txt"
+    out.parent.mkdir()
+    built = "== m4, llvm-23.1.7, -O2\n   10000: movs r0, r1\n"
+    monkeypatch.setattr(pl, "ROOT", tmp_path)
+    monkeypatch.setattr(pl, "OUT", out)
+    monkeypatch.setattr(pl, "listing", lambda: built)
+    assert pl.main(["--check"]) == 1
+    for text, status in ((built.replace("r1", "r2"), 1), (built + "\n", 1), (built, 0)):
+        out.write_text(text)
+        assert pl.main(["--check"]) == status, text
+    out.unlink()
+    assert pl.main([]) == 0 and out.read_text() == built

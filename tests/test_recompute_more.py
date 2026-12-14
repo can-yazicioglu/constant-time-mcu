@@ -1,6 +1,7 @@
 """The recompute scripts must be able to fail: a wrong, missing or invalid cell gives
 "differs" in the RQ1 comparison, and each key counts what it names, also where the logs
-give all cells or none."""
+give all cells or none. The RQ1 page shows the verdict of every cell and the RQ3 page the
+cost of every variant on every profile."""
 import importlib.util
 from pathlib import Path
 
@@ -93,6 +94,104 @@ def test_no_expectation():
     assert status(full(), exp) == "no expectation"
 
 
+def test_an_expectation_without_cells_differs():
+    # an expectation that covers no cell, here because it names no compiler, is not reproduced
+    assert status(full(), dict(EXP, compilers=[])) == "differs"
+
+
+class _Echo(dict):
+    """Values that give every key that they lack as <key>, so that a page shows which key
+    stands where."""
+
+    def __missing__(self, key):
+        return f"<{key}>"
+
+
+def _tables(page):
+    """The rows of the tables of a page, by the title of their section and their first cell."""
+    sections = {}
+    for part in page.split("\n## ")[1:]:
+        title, _, body = part.partition("\n")
+        rows = {}
+        for line in body.splitlines():
+            if line.startswith("| ") and not line.startswith("|---"):
+                cells = [x.strip() for x in line.strip().strip("|").split("|")]
+                rows[cells[0]] = cells[1:]
+        sections[title] = rows
+    return sections
+
+
+def test_rq1_page_gives_the_verdict_of_every_cell():
+    # every cell of the RQ1 log has its verdict on docs/results/rq1.md: on x86-64 before and
+    # after the fix with D3, on RV64 with and without GlobalISel, and on the microcontroller
+    # profiles before and after the fix, where an entry lists the levels with a violation.
+    # The verdicts are drawn at random with a fixed seed, so that a table that shows the
+    # cells of another code, profile, compiler or flag set gives other entries
+    import random
+    rng = random.Random(26)
+    matrix = {"profiles": ["m0plus", "rv32imc"], "compilers": ["llvm-15.0.6", "llvm-23.1.7"], "levels": rm.LEVELS}
+    specs = []
+    for code in (rm.PRE, rm.POST):
+        for comp in matrix["compilers"]:
+            for flags in (["-O1"], ["-O3", "-fno-vectorize"], ["-Os", "-mllvm --x86-cmov-converter=false"]):
+                specs.append((code, "x86_64", comp, flags))
+        for lv in rm.LEVELS:
+            for extra in ([], ["-fglobal-isel"]):
+                specs.append((code, "rv64", "ubuntu-clang-18.1.3", [lv] + extra))
+            for p in matrix["profiles"]:
+                for comp in matrix["compilers"]:
+                    specs.append((code, p, comp, [lv]))
+    cases = []
+    for code, p, comp, flags in specs:
+        r = {"code": code, "profile": p, "compiler": comp, "level": flags[0], "extra": flags[1:],
+             "d1": rng.choice(("clean", "violation", "error"))}
+        if p == "x86_64":
+            r["d3"] = rng.choice(("clean", "flagged", "error"))
+        cases.append(r)
+    page = _tables(rm._markdown([], _Echo(), rm._index(cases), matrix, cases))
+    fix = {rm.PRE: "before the fix", rm.POST: "after the fix"}
+    rv64 = [(code, g) for code in (rm.PRE, rm.POST) for g in (False, True)]
+    for r in cases:
+        if r["profile"] == "x86_64":
+            row = page[f"x86-64, every compiler and flag set, {fix[r['code']]}"][rm._flags_text([r["level"]] + r["extra"])]
+            assert row[matrix["compilers"].index(r["compiler"])] == f"{r['d1']}, D3 {r['d3']}", r
+        elif r["profile"] == "rv64":
+            row = page["RV64IMAC, clang 18.1.3 (Ubuntu), with and without GlobalISel"][f"`{r['level']}`"]
+            assert row[rv64.index((r["code"], bool(r["extra"])))] == r["d1"], r
+        else:
+            row = page[f"Extension to the microcontroller profiles, {fix[r['code']]}"][rm.PROFILE_LABEL[r["profile"]]]
+            shown = row[matrix["compilers"].index(r["compiler"])].split()
+            assert (f"`{r['level']}`" in shown) == (r["d1"] == "violation"), r
+
+
+def test_rq3_page_gives_the_cost_of_every_variant_on_every_profile():
+    # docs/results/rq3.md gives, for every variant, measure and profile, the median and the
+    # largest change and the function with the largest change, each in its row and column
+    import json
+    from collections import Counter
+    m = json.loads((ROOT / "config" / "matrix.json").read_text())["rq3"]
+    page = rm._rq3_markdown(m, ["plain"] + m["variants"], Counter(), _Echo(), {f: "all removed" for f in m["functions"]})
+    cost, largest = page.split("## Cost against the plain form", 1)[1].split("Function with the largest change", 1)
+    for var in m["variants"]:
+        for meas, key in (("code size", "size"), ("executed instructions", "insns")):
+            row = " | ".join(f"<rq3_{key}_median_{var}_{p}> (max <rq3_{key}_max_{var}_{p}>)" for p in m["profiles"])
+            assert f"| {rm.VARIANT_LABEL[var]} | {meas} | {row} |" in cost.splitlines(), (var, meas)
+            row = " | ".join(f"`<rq3_{key}_max_function_{var}_{p}>`" for p in m["profiles"])
+            assert f"| {rm.VARIANT_LABEL[var]} | {meas} | {row} |" in largest.splitlines(), (var, meas)
+
+
+def test_outputs_give_the_fallback_cells_of_both_functions(monkeypatch):
+    # rq1_fallback_cells_invntt and rq1_fallback_cells_poly_frommsg are the counts that
+    # fallback_cells gives for their function over every RQ1 cell
+    calls = []
+    counts = {"invntt": 3, "poly_frommsg": 5}
+    monkeypatch.setattr(rm, "fallback_cells", lambda cases, name: calls.append((len(cases), name)) or counts[name])
+    _, v = rm.outputs(ROOT)
+    n = len(rm._load(ROOT / "results" / "cases.jsonl"))
+    assert (v["rq1_fallback_cells_invntt"], v["rq1_fallback_cells_poly_frommsg"]) == (3, 5)
+    assert n > 0 and sorted(calls) == [(n, "invntt"), (n, "poly_frommsg")]
+
+
 def rq3_setup(tmp_path, plain_d1, variant_d1, size=(10, 12), insns=(20, 25)):
     import json
     m = {"rq2": {}, "rq3": {"functions": ["f"], "compilers": ["c"], "profiles": ["m0plus"], "levels": ["-O1", "-O2"],
@@ -165,6 +264,24 @@ def _rq3(tmp_path, functions, profiles, levels, variants, table):
         prot += [dict(base, variant=v, **x) for v, x in by_variant.items()]
     (tmp_path / "results" / "protections.jsonl").write_text("\n".join(json.dumps(r) for r in prot) + "\n")
     return rm.rq3_outputs(tmp_path, cells)[1]
+
+
+def test_rq3_counts_invalid_and_inconsistent_cells_and_compares_the_verdict_words(tmp_path):
+    # invalid variant cells and those in which D1 and D2 disagree count apart, also a cell
+    # that is both, and two cells have the same verdict only when D1 gives the same word: an
+    # error is not the same verdict as a clean cell, for a variant against the plain form,
+    # for two barriers against each other and for all barriers together
+    a, b = "asm_barrier", "asm_volatile_barrier"
+    v = _rq3(tmp_path, ["f"], ["m0plus"], rm.LEVELS, [a, b], {
+        ("f", "m0plus", "-O1"): ({"d1": "clean"}, {a: {"d1": "error", "valid": False, "consistent": False},
+                                                    b: {"d1": "clean"}}),
+        ("f", "m0plus", "-O2"): ({"d1": "error"}, {a: {"d1": "clean", "consistent": False}, b: {"d1": "error"}}),
+        ("f", "m0plus", "-O3"): ({"d1": "violation"}, {a: {"d1": "violation", "valid": False}, b: {"d1": "violation"}}),
+        ("f", "m0plus", "-Os"): ({"d1": "clean"}, {a: {"d1": "clean"}, b: {"d1": "clean"}}),
+        ("f", "m0plus", "-Oz"): ({"d1": "error"}, {a: {"d1": "error"}, b: {"d1": "clean"}})})
+    assert (v["rq3_invalid"], v["rq3_inconsistent"]) == (2, 2)
+    assert (v[f"rq3_same_verdict_{a}"], v[f"rq3_same_verdict_{b}"], v[f"rq3_same_verdict_{a}_{b}"]) == (3, 4, 2)
+    assert v["rq3_barrier_same_verdict"] == 2
 
 
 def test_rq3_counts_of_each_barrier(tmp_path):
@@ -421,7 +538,8 @@ def test_facts_of_the_x86_cells():
 
 
 def test_counts_of_the_rq1_cells():
-    # invalid cells and cells in which D1 and D2 disagree count apart, an expectation with a
+    # invalid cells and cells in which D1 and D2 disagree count apart, and an invalid cell in
+    # which they disagree counts in both, an expectation with a
     # source counts and is reproduced when its row says so, and a post-fix cell counts as a
     # violation whenever D1 does not give clean, whatever D3 gives
     def c(code, valid=True, consistent=True, d1="clean", d3=None):
@@ -434,11 +552,13 @@ def test_counts_of_the_rq1_cells():
                    c(rm.POST, d3="clean"),                                       # 32
                    c(rm.POST, d1="violation", d3="clean"),                       # 64
                    c(rm.POST, d1="error", d3="error"),                           # 128
-                   c(rm.POST, d1="violation"))                                   # 256
+                   c(rm.POST, d1="violation"),                                   # 256
+                   c(rm.PRE, valid=False, consistent=False))                     # 512
     rows = [{"status": s} for s in ["reproduced", "differs", "no expectation", "reproduced", "reproduced",
                                     "no expectation", "reproduced", "differs", "no expectation", "reproduced"]]
     assert rm.case_values(cases, rows) == {
-        "rq1_cells": 511, "rq1_invalid": 1 + 2, "rq1_inconsistent": 4 + 8, "rq1_expectations": 7, "rq1_reproduced": 5,
+        "rq1_cells": 1023, "rq1_invalid": 1 + 2 + 512, "rq1_inconsistent": 4 + 8 + 512, "rq1_expectations": 7,
+        "rq1_reproduced": 5,
         "rq1_postfix_cells": 16 + 32 + 64 + 128 + 256, "rq1_postfix_violations": 64 + 128 + 256,
         "rq1_postfix_d3_flagged": 16}
 

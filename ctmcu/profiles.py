@@ -46,7 +46,7 @@ class Profile:
 
 
 # The Arm profiles leave out the M-class mode of Unicorn (UC_MODE_MCLASS). In that mode
-# Unicorn 2.1.4 builds its Cortex-M33 model whatever model is asked for. Without it, it
+# Unicorn 2.1.4 builds its Cortex-M33 model whatever Cortex-M model is asked for. Without it, it
 # builds the model asked for, an M-profile core, and emulate.run checks the model it built.
 PROFILES = {
     "m0plus": Profile(

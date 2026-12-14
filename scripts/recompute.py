@@ -208,6 +208,7 @@ def outputs():
         ROOT / "docs" / "figures" / "rq2_heatmap.svg": heatmap_svg(s, HEATMAP_COMPILER),
     }
     values = claims_rq2(s)
+    values["rq2_heatmap_compiler"] = COMPILER_LABEL[HEATMAP_COMPILER]
     extra = ROOT / "scripts" / "recompute_more.py"
     if extra.exists():
         sys.path.insert(0, str(ROOT / "scripts"))

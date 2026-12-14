@@ -1,4 +1,5 @@
-"""Tests of scripts/recompute.py: the marker check and the counts of the RQ2 cells."""
+"""Tests of scripts/recompute.py: the marker check, the counts of the RQ2 cells, the tables of
+the RQ2 page, the heat map and the check that make check runs."""
 import importlib.util
 from pathlib import Path
 
@@ -43,17 +44,17 @@ def test_value_shown_as_code(tmp_path):
 
 def test_rq2_counts_invalid_and_inconsistent_cells_apart():
     # only plain cells without extra flags count, and invalid cells and cells in which D1 and
-    # D2 disagree count apart
+    # D2 disagree count apart, an invalid cell in which they disagree in both
     m = rc.MATRIX["rq2"]
     f, p, c, lv = m["functions"][0], m["profiles"][0], m["compilers"][0], m["levels"]
 
     def r(level, **kw):
         return dict({"function": f, "profile": p, "compiler": c, "level": level, "variant": "plain", "extra": [],
                      "valid": True, "consistent": True, "d1": "clean"}, **kw)
-    s = rc.rq2([r(lv[0], valid=False), r(lv[1], valid=False, d1="violation"), r(lv[2], consistent=False),
+    s = rc.rq2([r(lv[0], valid=False), r(lv[1], valid=False, d1="violation", consistent=False), r(lv[2], consistent=False),
                 r(lv[3], variant="asm_barrier", consistent=False), r(lv[4], extra=["-x"], valid=False)])
     v = rc.claims_rq2(s)
-    assert (s["cells"], s["violations"], v["rq2_invalid"], v["rq2_inconsistent"]) == (3, 1, 2, 1)
+    assert (s["cells"], s["violations"], v["rq2_invalid"], v["rq2_inconsistent"]) == (3, 1, 2, 2)
 
 
 def test_rq2_compilers_that_affect_the_most_and_the_fewest_functions():
@@ -114,3 +115,100 @@ def test_make_check_covers_the_four_generated_files_and_every_page(tmp_path, mon
     (tmp_path / "docs" / "x.md").write_text("<!--c:key-->3<!--/c-->\n")
     monkeypatch.setattr(rc, "ROOT", tmp_path)
     assert [p.split(":")[0] for p in rc.check_claims({"key": 1})] == ["README.md", "x.md"]
+
+
+def test_make_check_fails_on_each_generated_file_and_each_page(tmp_path, monkeypatch, capsys):
+    # main(["--check"]), which make check runs, compares every generated file with the one
+    # on disk and checks the markers of the README and of every page of docs/: each file that
+    # differs or is missing and each page with a wrong value fails the check alone and is
+    # named, and a missing cell fails it too. Without --check, main writes every file
+    names = ["docs/figures/rq2_heatmap.svg", "docs/results/rq1.md", "docs/results/rq2.md", "docs/results/rq3.md"]
+    pages = ["README.md", "docs/background.md", "docs/claims.md"]
+    files = {tmp_path / n: f"{n}\n" for n in names}
+    missing = []
+    monkeypatch.setattr(rc, "ROOT", tmp_path)
+    monkeypatch.setattr(rc, "outputs", lambda: ({"missing": list(missing)}, dict(files), {"key": 1}))
+
+    def write(wrong=None, gone=None):
+        for path, content in files.items():
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(content + ("changed\n" if path == wrong else ""))
+            if path == gone:
+                path.unlink()
+        for page in pages:
+            (tmp_path / page).parent.mkdir(parents=True, exist_ok=True)
+            (tmp_path / page).write_text(f"<!--c:key-->{2 if page == wrong else 1}<!--/c-->\n")
+
+    def check():
+        status = rc.main(["--check"])
+        return status, capsys.readouterr().out
+    write()
+    status, out = check()
+    assert status == 0 and "recompute: PASS" in out
+    for path in files:
+        for change in ({"wrong": path}, {"gone": path}):
+            write(**change)
+            status, out = check()
+            assert status == 1 and f"{path.relative_to(tmp_path)} differs from the log" in out, change
+    for page in pages:
+        write(wrong=page)
+        status, out = check()
+        assert status == 1 and f"{Path(page).name}: claim key shows 2" in out, page
+    write()
+    missing.append(("f", "p", "c", "-O1"))
+    assert check()[0] == 1
+    missing.clear()
+    for path in files:
+        path.unlink()
+    assert rc.main([]) == 0 and all(path.read_text() == content for path, content in files.items())
+
+
+def test_the_heat_map_shows_the_compiler_that_its_title_and_the_readme_name():
+    # the heat map draws the cells of the compiler that its title names, make check draws it
+    # for HEATMAP_COMPILER, whose name the key rq2_heatmap_compiler gives to the marker of
+    # the README, and the image of the README names the same compiler
+    from collections import defaultdict
+    m = rc.MATRIX["rq2"]
+    f, p = m["functions"][0], m["profiles"][0]
+    grid = defaultdict(int)
+    for i, comp in enumerate(m["compilers"]):
+        grid[(f, p, comp)] = i + 1
+    for i, comp in enumerate(m["compilers"]):
+        svg = rc.heatmap_svg({"grid": grid}, comp)
+        assert f"{rc.COMPILER_LABEL[comp]}</text>" in svg, comp
+        assert f"<title>{f}, {rc.PROFILE_LABEL[p]}: {i + 1} of 5 levels</title>" in svg, comp
+    _, files, values = rc.outputs()
+    s = rc.rq2(rc.load(rc.CELLS))
+    assert files[ROOT / "docs" / "figures" / "rq2_heatmap.svg"] == rc.heatmap_svg(s, rc.HEATMAP_COMPILER)
+    assert values["rq2_heatmap_compiler"] == rc.COMPILER_LABEL[rc.HEATMAP_COMPILER]
+    image = [line for line in (ROOT / "README.md").read_text().splitlines() if "rq2_heatmap.svg" in line]
+    assert len(image) == 1 and values["rq2_heatmap_compiler"] in image[0]
+
+
+def test_rq2_page_gives_levels_per_function_and_cells_per_level():
+    # docs/results/rq2.md gives the functions with a violating level per profile and
+    # compiler, the violating levels per function, profile and compiler, and the violating
+    # cells per profile and level, each in its own table
+    from collections import defaultdict
+    m = rc.MATRIX["rq2"]
+    fs, ps, cs, lvs = m["functions"], m["profiles"], m["compilers"], m["levels"]
+    grid, by_level = defaultdict(int), defaultdict(int)
+    for i, f in enumerate(fs):
+        for j, p in enumerate(ps):
+            for k, c in enumerate(cs):
+                grid[(f, p, c)] = (i + 2 * j + 3 * k) % 6
+    for j, p in enumerate(ps):
+        for k, lv in enumerate(lvs):
+            by_level[(p, lv)] = 10 * j + k + 1
+    page = rc.table_md({"cells": 0, "violations": 0, "invalid": [], "inconsistent": [], "missing": [], "grid": grid,
+                        "by_level": by_level})
+    head, rest = page.split("## Violating optimisation levels (0 to 5) per function", 1)
+    levels, cells = rest.split("## Violating cells per optimisation level", 1)
+    for p in ps:
+        row = " | ".join(f"{sum(1 for f in fs if grid[(f, p, c)])} of {len(fs)}" for c in cs)
+        assert f"| {rc.PROFILE_LABEL[p]} | {row} |" in head.splitlines(), p
+        row = " | ".join(str(by_level[(p, lv)]) for lv in lvs)
+        assert f"| {rc.PROFILE_LABEL[p]} | {row} |" in cells.splitlines(), p
+    for f in fs:
+        row = " | ".join(" ".join(str(grid[(f, p, c)]) for c in cs) for p in ps)
+        assert f"| `{f}` | {row} |" in levels.splitlines(), f

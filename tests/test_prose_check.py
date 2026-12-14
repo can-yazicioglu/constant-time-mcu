@@ -34,24 +34,28 @@ def test_citation_file_keys_are_not_prose(tmp_path):
         assert check(tmp_path, "CITATION.cff", f'{key}: "We analyze it"\n')[0] == 1, key
 
 
+# a problem in each kind of file that the check reads: comments of assembly (/* */, //, @
+# and #), C (// as well), shell scripts (also after code), Makefiles, YAML (.yml and .yaml),
+# TOML, .cfg and .gitignore files, C headers, linker scripts and the lock file, the three
+# comment keys of JSON, Python comments and the docstrings of modules, classes and async
+# functions, plain text, Markdown and LICENSE
+KINDS = (("a.s", "    mov r0, r1  @ one; two\n"), ("b.S", "/* one; two */\n"),
+         ("c.sh", "# one; two\necho a\n"), ("Makefile", "# one; two\nall:\n\ttrue\n"),
+         ("d.yml", "# one; two\nkey: value\n"), ("e.json", '{"comment": "one; two"}\n'),
+         ("f.py", "x = 1  # one; two\n"), ("g.txt", "one; two\n"),
+         ("k.py", '"""A module docstring; one."""\nx = 1\n'), ("l.h", "/* one; two */\n"),
+         ("m.json", '{"note": "one; two"}\n'), ("n.json", '{"description": "one; two"}\n'),
+         ("o.sh", "echo a  # one; two\n"), ("LICENSE", "one; two\n"),
+         ("p.ld", "/* one; two */\nSECTIONS { . = 0x10000; }\n"), ("q.lock", "# one; two\npkg==1.0\n"),
+         ("y.c", "int x; // one; two\n"), ("z.s", "    nop  # one; two\n"), ("x.s", "    nop  // one; two\n"),
+         ("ka.py", 'class A:\n    """A class; one."""\n'), ("kb.py", 'async def f():\n    """Do it; now."""\n'),
+         (".gitignore", "# one; two\nbuild/\n"), ("t.yaml", "# one; two\nkey: value\n"),
+         ("u.toml", "# one; two\nkey = 1\n"), ("v.cfg", "# one; two\n[section]\n"), ("w.md", "one; two\n"),
+         ("CITATION.cff", 'title: "one; two"\n'))
+
+
 def test_reports_problems_in_every_kind_of_file_that_it_reads(tmp_path):
-    # comments of assembly (/* */, //, @ and #), C (// as well), shell scripts (also after code),
-    # Makefiles, YAML (.yml and .yaml), TOML, .cfg and .gitignore files, C headers, linker
-    # scripts and the lock file, the three comment keys of JSON, Python comments and the
-    # docstrings of modules, classes and async functions, plain text and LICENSE, besides the
-    # C comments, Markdown and docstrings above
-    for name, content in (("a.s", "    mov r0, r1  @ one; two\n"), ("b.S", "/* one; two */\n"),
-                          ("c.sh", "# one; two\necho a\n"), ("Makefile", "# one; two\nall:\n\ttrue\n"),
-                          ("d.yml", "# one; two\nkey: value\n"), ("e.json", '{"comment": "one; two"}\n'),
-                          ("f.py", "x = 1  # one; two\n"), ("g.txt", "one; two\n"),
-                          ("k.py", '"""A module docstring; one."""\nx = 1\n'), ("l.h", "/* one; two */\n"),
-                          ("m.json", '{"note": "one; two"}\n'), ("n.json", '{"description": "one; two"}\n'),
-                          ("o.sh", "echo a  # one; two\n"), ("LICENSE", "one; two\n"),
-                          ("p.ld", "/* one; two */\nSECTIONS { . = 0x10000; }\n"), ("q.lock", "# one; two\npkg==1.0\n"),
-                          ("y.c", "int x; // one; two\n"), ("z.s", "    nop  # one; two\n"), ("x.s", "    nop  // one; two\n"),
-                          ("ka.py", 'class A:\n    """A class; one."""\n'), ("kb.py", 'async def f():\n    """Do it; now."""\n'),
-                          (".gitignore", "# one; two\nbuild/\n"), ("t.yaml", "# one; two\nkey: value\n"),
-                          ("u.toml", "# one; two\nkey = 1\n"), ("v.cfg", "# one; two\n[section]\n")):
+    for name, content in KINDS:
         assert check(tmp_path, name, content)[0] == 1, name
     # code and other values in the same kinds of file are not prose
     for name, content in (("h.s", "    mov r0, r1\n"), ("i.sh", "echo a; echo b\n"), ("j.json", '{"value": "a; b"}\n'),
@@ -77,21 +81,24 @@ def test_commit_messages_are_prose(tmp_path):
 
 
 def test_without_arguments_the_check_reads_the_files_that_git_tracks(tmp_path):
-    # a problem in a file that git tracks fails the check, the same problem in a file that
-    # git does not track does not
+    # a problem in a file that git tracks fails the check, in a file of every kind that the
+    # check reads, the same problems in files that git does not track do not
     import shutil
     repo = tmp_path / "repo"
     (repo / "scripts").mkdir(parents=True)
     shutil.copy(ROOT / "scripts" / "prose_check.py", repo / "scripts")
-    (repo / "a.md").write_text("one; two\n")
+    for name, content in KINDS:
+        (repo / name).write_bytes(content.encode())
     git = ["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@example.org", "-c", "commit.gpgsign=false"]
     subprocess.run(git[:3] + ["init", "-q"], check=True)
     subprocess.run(git + ["add", "scripts/prose_check.py"], check=True)
     run = [sys.executable, "-I", "-B", str(repo / "scripts" / "prose_check.py")]
     assert subprocess.run(run, capture_output=True, text=True).returncode == 0
-    subprocess.run(git + ["add", "a.md"], check=True)
+    subprocess.run(git + ["add", "-f"] + [name for name, _ in KINDS], check=True)
     r = subprocess.run(run, capture_output=True, text=True)
-    assert r.returncode == 1 and "a.md" in r.stdout
+    assert r.returncode == 1
+    for name, _ in KINDS:
+        assert f"\n{name}:" in "\n" + r.stdout, name
 
 
 def test_table_rows_are_prose(tmp_path):

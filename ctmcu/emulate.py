@@ -87,7 +87,7 @@ def run(profile, image, entry, args, buffers, it_blocks, collect_trace=True):
     for lo, hi in merged:
         uc.mem_map(lo, hi - lo)
     # D1 runs only on the core model that the profile names (in its M-class mode Unicorn 2.1.4
-    # builds its Cortex-M33 model whatever model is asked for)
+    # builds its Cortex-M33 model whatever Cortex-M model is asked for)
     if profile.uc_cpu is not None and uc.ctl_get_cpu_model() != profile.uc_cpu:
         raise EmulationError(f"Unicorn built the CPU model {uc.ctl_get_cpu_model()}, not {profile.uc_cpu}")
     for vaddr, data, memsz in image.segments:
