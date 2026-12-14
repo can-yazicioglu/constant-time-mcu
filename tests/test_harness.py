@@ -2,8 +2,10 @@
 tail calls and its classification of every kind of branch, also calls through any register,
 the classification of the whole text after an instruction that Capstone cannot decode, the
 D1 and D2 consistency rule, the output check of input, output and in-out buffers, the error
-of a run that does not return, D1 and D3 using every run, the pairs of control and profile
+of a run that does not return, D1 and D3 using every run, the secrets that the D3 driver marks
+undefined, the pairs of control and profile
 that the control self-tests run, the clauses of the self-tests that no planted fault reaches,
+the self-tests of Unicorn and of the smoke cells, which no planted fault makes fail,
 the functions that a cell reaches through calls and branches that leave it, the mapping
 symbols, the core models of Unicorn, the sorting of Memcheck errors by kind, a cell with
 faulting runs, the case cell over all its files, the order in which `cell.run` merges D3 and judges a cell,
@@ -342,6 +344,17 @@ def test_d3_runs_every_input_and_checks_every_output(monkeypatch, tmp_path):
     for p in fn.params:
         values = ", ".join(str(int(v[p.name])) for v in runs)
         assert f"in_{p.name}[{len(runs)}] = {{{values}}};" in src
+
+
+def test_the_d3_driver_marks_each_secret_undefined():
+    # every secret parameter, a scalar or a buffer, and no public one
+    from ctmcu import native
+    from ctmcu.functions import CONTROLS, TIER_A
+    for fn in list(CONTROLS) + list(TIER_A) + [BY_NAME["pqcrystals_kyber512_ref_poly_frommsg"]]:
+        src = native._driver_source(fn, inputs.generate(fn)[:2])
+        for p in fn.params:
+            line = f"VALGRIND_MAKE_MEM_UNDEFINED(&{p.name}, sizeof({p.name}));"
+            assert (line in src) == (p.role == "secret"), (fn.name, p.name)
 
 
 def test_the_control_self_tests_run_each_control_on_its_profiles(monkeypatch):

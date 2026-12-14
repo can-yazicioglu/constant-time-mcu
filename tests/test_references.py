@@ -186,3 +186,22 @@ def test_restricted_secrets_are_drawn_again():
         values = [inputs._flip_bit(rng, p, start) for _ in range(64)]
         # drawn at random: inside the range, and more than one value over 64 draws
         assert all(lo <= v <= hi for v in values) and len(set(values)) >= min(4, hi - lo + 1)
+
+
+
+def test_structured_extremes_come_first():
+    # all zeros, all ones and, for a buffer, alternating bit patterns (0x55 and 0xAA in
+    # turn), and for a scalar of any value 0, 1, all ones, the sign bit and the largest
+    # positive value, written out here, in the first runs
+    from ctmcu import inputs
+    verify = F.BY_NAME["ct_verify"]
+    a = [p for p in verify.params if p.name == "a"][0]
+    alt = [0x55 if i % 2 == 0 else 0xAA for i in range(32)]
+    assert inputs._extremes(a) == [[0] * 32, [0xFF] * 32, alt]
+    x = [p for p in F.BY_NAME["ct_cmovznz_u64"].params if p.name == "x"][0]
+    assert inputs._extremes(x) == [[0] * 4, [M64] * 4, [0x5555555555555555, 0xAAAAAAAAAAAAAAAA] * 2]
+    eq = F.BY_NAME["ct_eq"]
+    a32 = [p for p in eq.params if p.name == "a"][0]
+    assert inputs._extremes(a32) == [0, 1, 0xFFFFFFFF, 0x80000000, 0x7FFFFFFF]
+    assert [r["a"] for r in generate(verify)[:3]] == [[0] * 32, [0xFF] * 32, alt]
+    assert [r["a"] for r in generate(eq)[:5]] == [0, 1, 0xFFFFFFFF, 0x80000000, 0x7FFFFFFF]

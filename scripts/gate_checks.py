@@ -392,7 +392,7 @@ def g3_two_runs_identical():
 
 
 def g3_recompute_planted():
-    return _recompute_caught("P15", "claim rq1_reproduced shows", "misreading")
+    return _recompute_caught("P15", "README.md: claim rq1_reproduced shows", "misreading")
 
 
 # ---------------------------------------------------------------- gate 4
@@ -473,7 +473,7 @@ def g4_two_runs_identical():
 
 
 def g4_recompute_planted():
-    return _recompute_caught("P16", "claim rq3_violations_plain shows", "miscount")
+    return _recompute_caught("P16", "README.md: claim rq3_violations_plain shows", "miscount")
 
 
 # ---------------------------------------------------------------- gate 6

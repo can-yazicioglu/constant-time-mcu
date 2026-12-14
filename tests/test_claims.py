@@ -98,4 +98,19 @@ def test_rq2_rows_follow_the_compiler_order_and_never_means_no_profile():
     v = rc.claims_rq2({"cells": 0, "violations": 0, "invalid": [], "inconsistent": [], "grid": grid})
     assert [v[f"rq2_row_{f[0]}_m0plus"], v[f"rq2_row_{f[1]}_m4"], v[f"rq2_row_{f[2]}_m33"]] == ["1 2 3 4", "0 0 1 0", "2 0 0 0"]
     assert [v[f"rq2_any_{fn}"] for fn in f[:4]] == [1, 1, 1, 0]
+    assert [v[f"rq2_violations_{p}"] for p in ("m0plus", "m4", "m33", "rv32imc")] == [10, 1, 2, 0]
     assert (v["rq2_functions_never"], v["rq2_functions_some"]) == (len(f) - 3, 3)
+
+
+
+def test_make_check_covers_the_four_generated_files_and_every_page(tmp_path, monkeypatch):
+    # the generated files are the three results pages and the heat map, written out here,
+    # and the marker check reads the README and every page of docs/ when no files are given
+    _, files, _ = rc.outputs()
+    assert sorted(str(p.relative_to(ROOT)) for p in files) == [
+        "docs/figures/rq2_heatmap.svg", "docs/results/rq1.md", "docs/results/rq2.md", "docs/results/rq3.md"]
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "README.md").write_text("<!--c:key-->2<!--/c-->\n")
+    (tmp_path / "docs" / "x.md").write_text("<!--c:key-->3<!--/c-->\n")
+    monkeypatch.setattr(rc, "ROOT", tmp_path)
+    assert [p.split(":")[0] for p in rc.check_claims({"key": 1})] == ["README.md", "x.md"]

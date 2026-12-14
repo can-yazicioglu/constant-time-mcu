@@ -76,6 +76,24 @@ def test_commit_messages_are_prose(tmp_path):
         assert r.returncode == status, (paragraphs, r.stdout)
 
 
+def test_without_arguments_the_check_reads_the_files_that_git_tracks(tmp_path):
+    # a problem in a file that git tracks fails the check, the same problem in a file that
+    # git does not track does not
+    import shutil
+    repo = tmp_path / "repo"
+    (repo / "scripts").mkdir(parents=True)
+    shutil.copy(ROOT / "scripts" / "prose_check.py", repo / "scripts")
+    (repo / "a.md").write_text("one; two\n")
+    git = ["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@example.org", "-c", "commit.gpgsign=false"]
+    subprocess.run(git[:3] + ["init", "-q"], check=True)
+    subprocess.run(git + ["add", "scripts/prose_check.py"], check=True)
+    run = [sys.executable, "-I", "-B", str(repo / "scripts" / "prose_check.py")]
+    assert subprocess.run(run, capture_output=True, text=True).returncode == 0
+    subprocess.run(git + ["add", "a.md"], check=True)
+    r = subprocess.run(run, capture_output=True, text=True)
+    assert r.returncode == 1 and "a.md" in r.stdout
+
+
 def test_table_rows_are_prose(tmp_path):
     # the rows of a Markdown table are prose, its separator row is not
     assert check(tmp_path, "w.md", "| a | b |\n|---|---|\n| one; two | c |\n")[0] == 1

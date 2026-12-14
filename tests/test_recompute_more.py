@@ -216,6 +216,18 @@ def test_rq3_changed_functions_and_levels_over_profiles_and_compilers(tmp_path):
         == ["f, g", "-O1, -O2", 14]
 
 
+def test_rq3_flag_variants_count_what_they_remove(tmp_path):
+    # the S3 flags remove one violation of the plain form and the S3 and S4 flags two, and
+    # neither introduces one
+    V, C = {"d1": "violation"}, {"d1": "clean"}
+    table = {("f", "m0plus", "-O1"): (V, {"asm_barrier": V, "flags_gm": C, "flags_gm_ctgrep": C}),
+             ("f", "m0plus", "-O2"): (V, {"asm_barrier": V, "flags_gm": V, "flags_gm_ctgrep": C}),
+             ("f", "m0plus", "-O3"): (V, {"asm_barrier": V, "flags_gm": V, "flags_gm_ctgrep": V})}
+    v = _rq3(tmp_path, ["f"], ["m0plus"], ["-O1", "-O2", "-O3"], ["asm_barrier", "flags_gm", "flags_gm_ctgrep"], table)
+    assert [v[f"rq3_{k}_{x}"] for x in ("flags_gm", "flags_gm_ctgrep") for k in ("removed", "kept", "introduced")] \
+        == [1, 2, 0, 2, 1, 0]
+
+
 def test_rq3_the_weakest_barrier_decides(tmp_path):
     # a function counts as all, some or none removed by what the barrier that leaves the most
     # of its violations leaves. The barriers disagree on most functions, so that the best
@@ -452,17 +464,21 @@ def test_prefix_cells_on_the_microcontroller_profiles():
                  c("m0plus", "-O2", "llvm-15.0.6", "violation"),                 # 2 cells
                  c("m0plus", "-O1", "llvm-17.0.6", "clean"),                     # 4
                  c("m0plus", "-Os", "ubuntu-clang-18.1.3", "violation", rm.POST),  # 8
-                 c("m4", "-O2", "llvm-15.0.6", "clean"),                         # 16
+                 c("m4", "-O2", "llvm-15.0.6", "violation"),                     # 16
                  c("m4", "-Oz", "llvm-17.0.6", "violation", rm.POST),            # 32
                  c("rv32imc", "-O2", "llvm-15.0.6", "violation"),                # 64
                  c("m0plus", "-Oz", "llvm-15.0.6", "error"),                     # 128
                  c("rv32imc", "-O1", "llvm-17.0.6", "clean"),                    # 256
-                 c("rv32imc", "-Os", "llvm-23.1.7", "clean", rm.POST))           # 512
-    v = rm.prefix_values(mcu, ["m0plus", "m4", "rv32imc"])
+                 c("rv32imc", "-Os", "llvm-23.1.7", "clean", rm.POST),           # 512
+                 c("m33", "-O1", "llvm-17.0.6", "violation"),                    # 1024
+                 c("x", "-Oz", "llvm-23.1.7", "clean"))                          # 2048, a profile without one
+    v = rm.prefix_values(mcu, ["m0plus", "m4", "m33", "rv32imc", "x"])
     keys = ("violations", "cells", "levels", "compilers")
     assert [v[f"rq1_prefix_{k}_m0plus"] for k in keys] == [1 + 2, 1 + 2 + 4 + 128, "-O2 and -O3",
                                                            "clang 15.0.6 and clang 23.1.7"]
-    assert [v[f"rq1_prefix_{k}_m4"] for k in keys] == [0, 16, "none", "none"]
+    assert [v[f"rq1_prefix_{k}_m4"] for k in keys] == [16, 16, "-O2", "clang 15.0.6"]
+    assert [v[f"rq1_prefix_{k}_m33"] for k in keys] == [1024, 1024, "-O1", "clang 17.0.6"]
+    assert [v[f"rq1_prefix_{k}_x"] for k in keys] == [0, 2048, "none", "none"]
     assert [v[f"rq1_prefix_{k}_rv32imc"] for k in keys] == [64, 64 + 256, "-O2", "clang 15.0.6"]
 
 
