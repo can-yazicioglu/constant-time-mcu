@@ -8,7 +8,7 @@ authors:
     orcid: "https://orcid.org/0009-0002-5685-7479"
 repository-code: "https://github.com/can-yazicioglu/constant-time-mcu"
 license: MIT
-version: "0.1.0"
+version: "0.1.1"
 keywords:
   - constant-time
   - side channels
